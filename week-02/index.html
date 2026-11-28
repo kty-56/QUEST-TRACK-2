@@ -4,214 +4,622 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>용어 퀴즈 레이스</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  /* 외계 테마 색 */
+  /* ===== 디자인 토큰 ===== */
   :root {
-    --bg: #07061a;
-    --card: rgba(22, 19, 54, .88);
-    --ink: #ebe8ff;
-    --muted: #9d97cc;
-    --line: #322d66;
-    --accent: #5cf2a6;
-    --accent-soft: rgba(92, 242, 166, .14);
-    --good: #5cf2a6;
-    --good-soft: rgba(92, 242, 166, .15);
-    --bad: #ff5f8a;
-    --bad-soft: rgba(255, 95, 138, .16);
-    --p1: #5cf2a6;
-    --p2: #b77cff;
-    --p3: #ffb84d;
+    color-scheme: dark;
+    --bg: #0a0a12;
+    --surface: #13131d;
+    --surface-2: #191926;
+    --surface-3: #222232;
+    --border: #25253a;
+    --border-strong: #35354f;
+    --text: #ececf4;
+    --text-2: #a4a4bb;
+    --text-3: #6c6c86;
+    --accent: #5ee6a8;
+    --accent-strong: #80f0be;
+    --accent-ink: #052b1b;
+    --accent-soft: rgba(94, 230, 168, .1);
+    --accent-line: rgba(94, 230, 168, .45);
+    --danger: #ff6b81;
+    --danger-ink: #2e0812;
+    --danger-soft: rgba(255, 107, 129, .1);
+    --danger-line: rgba(255, 107, 129, .5);
+    --p1: #5ee6a8;
+    --p2: #a78bfa;
+    --p3: #fbbf24;
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-in: cubic-bezier(.55, 0, 1, .45);
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+    --t-fast: 140ms;
+    --t: 220ms;
+    --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   }
-  * { box-sizing: border-box; }
+
+  /* ===== 기본 ===== */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
     min-height: 100vh;
-    background: radial-gradient(ellipse at 50% -10%, #2a1a6e 0%, #120d3a 35%, var(--bg) 75%) fixed;
-    color: var(--ink);
-    font-family: "IBM Plex Sans KR", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
     line-height: 1.6;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
   }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
-  /* 반짝이는 별 */
+  /* 별 (움직이지 않는 배경 한 장) */
   body::before {
-    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
     background-image:
-      radial-gradient(1px 1px at 23px 41px, #fff, transparent),
-      radial-gradient(1.5px 1.5px at 97px 133px, #cfc6ff, transparent),
-      radial-gradient(1px 1px at 151px 19px, #fff, transparent),
-      radial-gradient(2px 2px at 181px 171px, #9fffd0, transparent),
-      radial-gradient(1px 1px at 61px 189px, #fff, transparent),
-      radial-gradient(1px 1px at 131px 83px, #ffd9a0, transparent);
-    background-size: 210px 210px;
-    animation: twinkle 3s ease-in-out infinite alternate;
+      radial-gradient(1px 1px at 8% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 23% 62%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 37% 28%, #d9d2ff 50%, transparent 51%),
+      radial-gradient(1px 1px at 52% 81%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 64% 9%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 76% 47%, #bff7dc 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 72%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 94% 21%, #ffe2a8 50%, transparent 51%),
+      radial-gradient(1px 1px at 15% 90%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 45% 50%, #fff 50%, transparent 51%);
   }
-  @keyframes twinkle { from { opacity: .35; } to { opacity: .9; } }
-  h1 {
-    font-family: "Orbitron", "IBM Plex Sans KR", sans-serif; font-size: 1.8rem; margin: 0 0 4px;
-    color: var(--accent); text-shadow: 0 0 12px rgba(92, 242, 166, .6);
+  [hidden] { display: none !important; }
+  button {
+    font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
-  .sub { color: var(--muted); margin: 0 0 28px; }
-  button { font: inherit; color: inherit; cursor: pointer; }
-  .hidden { display: none !important; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :focus:not(:focus-visible) { outline: none; }
+  svg { display: block; }
+  h1, h2, h3, p { margin: 0; }
 
-  /* Part 고르기 */
+  .app { max-width: 720px; margin: 0 auto; padding: 16px 16px 64px; }
+  @media (min-width: 720px) { .app { padding-top: 24px; } }
+
+  kbd {
+    display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
+    border-radius: 6px; font: 600 11px/1 var(--font); background: rgba(0, 0, 0, .18); color: inherit; opacity: .75;
+  }
+  @media (hover: none) { kbd { display: none; } }
+
+  /* ===== 버튼 ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 20px; border-radius: var(--radius);
+    font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
+    transition: background-color var(--t), color var(--t), border-color var(--t), opacity var(--t), transform var(--t-fast) var(--ease-out);
+  }
+  .btn:not(:disabled):active { transform: scale(.97); }
+  .btn:disabled { opacity: .38; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-secondary { background: var(--surface-3); color: var(--text); }
+  .btn-ghost { color: var(--text-2); border: 1px solid var(--border-strong); }
+  .btn-danger { background: var(--danger); color: var(--danger-ink); }
+  .btn-sm { min-height: 36px; padding: 0 14px; font-size: 13.5px; border-radius: 10px; }
+  .btn-block { width: 100%; }
+  @media (hover: hover) {
+    .btn-primary:not(:disabled):hover { background: var(--accent-strong); }
+    .btn-secondary:not(:disabled):hover { background: #2b2b3e; }
+    .btn-ghost:not(:disabled):hover { background: var(--surface-2); color: var(--text); }
+    .btn-danger:not(:disabled):hover { background: #ff8597; }
+  }
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .actions .btn-primary { flex: 1; }
+
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none;
+    color: var(--text-2);
+    transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-fast) var(--ease-out);
+  }
+  .icon-btn svg { width: 20px; height: 20px; transition: transform var(--t) var(--ease-out); }
+  .icon-btn:active { transform: scale(.92); }
+  @media (hover: hover) {
+    .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+    .icon-btn.spin:hover svg { transform: rotate(90deg); }
+  }
+
+  /* ===== 공통 조각 ===== */
+  .eyebrow { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .01em; margin-bottom: 10px; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .section-head h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+  .section-head span { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 24px; }
+  @media (max-width: 480px) { .card { padding: 20px 16px; border-radius: var(--radius-lg); } }
+  .chip {
+    display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--surface-3); color: var(--text-2); white-space: nowrap;
+  }
+  .chip-num { background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  /* ===== 홈 ===== */
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 48px; margin-bottom: 32px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--text-2); letter-spacing: -0.01em; }
+  .brand svg { width: 28px; height: 28px; }
+  .hero h1 {
+    font-size: clamp(1.75rem, 1.25rem + 2.2vw, 2.4rem); font-weight: 800; line-height: 1.28;
+    letter-spacing: -0.03em; margin-bottom: 14px;
+  }
+  .hero-desc { color: var(--text-2); font-size: 15.5px; max-width: 32em; }
+  .rules { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 22px 0 44px; }
+  .rule {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+    font-size: 13px; color: var(--text-2);
+  }
+  .rule svg { width: 16px; height: 16px; }
+  .rule .i-ok { color: var(--accent); }
+  .rule .i-heart { color: var(--danger); }
+
   .parts { display: grid; gap: 12px; }
+  @media (min-width: 720px) { .parts { grid-template-columns: repeat(3, 1fr); } }
   .part {
-    text-align: left; background: var(--card); border: 1px solid var(--line);
-    border-left: 6px solid var(--pc); border-radius: 12px; padding: 16px 18px;
-    transition: transform .1s, box-shadow .1s;
+    display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 20px; text-align: left;
+    border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border);
+    transition: transform var(--t) var(--ease-out), border-color var(--t), background-color var(--t);
   }
-  .part:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,.08); }
-  .part b { display: block; font-size: 1.1rem; }
-  .part .tag { color: var(--pc); font-weight: 700; font-size: .85rem; }
-  .part small { color: var(--muted); }
+  .part:active { transform: scale(.985); }
+  @media (hover: hover) {
+    .part:hover { transform: translateY(-3px); background: var(--surface-2); border-color: color-mix(in srgb, var(--pc) 40%, var(--border)); }
+    .part:hover .part-go { transform: translateX(4px); color: var(--pc); }
+  }
+  .part-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .part-tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--pc); }
+  .part-best { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .part-best.has { color: var(--text-2); }
+  .part-title { font-size: 17px; font-weight: 700; line-height: 1.4; letter-spacing: -0.015em; }
+  .part-diff { display: flex; gap: 3px; }
+  .part-diff i { height: 4px; border-radius: 2px; background: var(--pc); flex-basis: 0; }
+  .part-diff .lv1 { opacity: .28; }
+  .part-diff .lv2 { opacity: .6; }
+  .part-lv { font-size: 12px; color: var(--text-3); margin-top: -8px; font-variant-numeric: tabular-nums; }
+  .part-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; font-size: 13px; color: var(--text-2); }
+  .part-go { width: 18px; height: 18px; color: var(--text-3); transition: transform var(--t) var(--ease-out), color var(--t); }
 
-  /* 문제 화면 */
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: .9rem; color: var(--muted); }
-  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
-  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 20px; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .chip { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
-  .chip.lv { background: transparent; border: 1px solid var(--line); color: var(--muted); }
-  .q { font-size: 1.15rem; font-weight: 500; margin: 0 0 18px; }
-  .blank { display: inline-block; min-width: 4em; border-bottom: 2px solid var(--accent); margin: 0 4px; }
+  /* ===== 퀴즈: 상단 ===== */
+  .qbar { display: flex; align-items: center; gap: 8px; height: 48px; margin: 0 0 14px -8px; }
+  .qbar-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hearts { display: flex; gap: 3px; flex: none; }
+  .heart { width: 19px; height: 19px; color: var(--danger); transition: color var(--t), opacity var(--t); }
+  .heart.off { color: var(--border-strong); }
+  .heart.lose { animation: heartLose .55s var(--ease-out); }
+  @keyframes heartLose { 0% { transform: scale(1); } 30% { transform: scale(1.4); } 100% { transform: scale(1); } }
+
+  .progress-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-3); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .progress-meta strong { color: var(--text); font-weight: 700; display: inline-block; }
+  .progress { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-bottom: 14px; }
+  .progress-fill { height: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0); transition: transform 520ms var(--ease-out); }
+
+  /* ===== 퀴즈: 달리기 무대 ===== */
+  .stage {
+    position: relative; height: 92px; margin-bottom: 14px; overflow: hidden;
+    border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border);
+  }
+  @media (max-width: 480px) { .stage { height: 80px; } }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; overflow: hidden; border-top: 1px solid var(--border-strong); }
+  .ground::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; right: -80px;
+    background: repeating-linear-gradient(90deg, var(--surface-3) 0 20px, transparent 20px 40px);
+  }
+  .stage.running .ground::before { animation: groundMove .6s linear; }
+  @keyframes groundMove { to { transform: translateX(-80px); } }
+  .goal { position: absolute; right: 12px; bottom: 20px; width: 40px; height: 40px; }
+  .lane { position: absolute; left: 12px; right: 100px; bottom: 14px; height: 52px; }
+  .mover { position: absolute; inset: 0; transform: translateX(calc(var(--p, 0) * 100%)); transition: transform 640ms var(--ease-out); will-change: transform; }
+  .alien { position: absolute; left: 0; bottom: 0; width: 40px; height: 48px; }
+  .alien svg { overflow: visible; }
+  .alien .leg { transform-box: fill-box; transform-origin: top center; }
+  .alien.run svg { animation: hop .32s var(--ease-out) 2; }
+  .alien.run .leg1 { animation: leg .16s linear 4 alternate; }
+  .alien.run .leg2 { animation: leg .16s linear 4 alternate-reverse; }
+  .alien.hit { animation: shake .45s var(--ease-out); }
+  .alien.hit svg { animation: blink .45s linear; }
+  @keyframes hop { 50% { transform: translateY(-12px); } }
+  @keyframes leg { from { transform: rotate(-30deg); } to { transform: rotate(30deg); } }
+  @keyframes blink { 25%, 75% { opacity: .35; } }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); }
+    40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); }
+  }
+  .rock { position: absolute; left: 50px; bottom: 0; width: 22px; height: 22px; animation: rockIn .32s var(--ease-in) both; transition: opacity .3s; }
+  .rock.out { opacity: 0; }
+  @keyframes rockIn { from { transform: translate(40px, -70px) rotate(-120deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ===== 퀴즈: 문제 카드 ===== */
+  .card.qcard { overflow: hidden; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .level { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12.5px; color: var(--text-3); }
+  .level i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+  .level i.on { background: var(--p3); }
+  .level span { margin-left: 4px; }
+  .question {
+    font-size: clamp(1.125rem, 1.02rem + .5vw, 1.3rem); font-weight: 650; line-height: 1.55;
+    letter-spacing: -0.02em; margin-bottom: 20px; overflow-wrap: anywhere;
+  }
+  .blank { display: inline-block; width: 4.2em; height: 1.1em; vertical-align: -0.2em; border-bottom: 2px solid var(--accent); margin: 0 .15em; }
+  .hint { font-size: 13px; color: var(--text-3); margin: -8px 0 14px; }
+
+  /* 보기 */
   .opts { display: grid; gap: 10px; }
   .opt {
-    text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
-    padding: 12px 14px; display: flex; gap: 10px; align-items: baseline;
+    position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px;
+    padding: 13px 16px; text-align: left; border-radius: var(--radius);
+    background: var(--surface-2); border: 1px solid var(--border); font-size: 15.5px; line-height: 1.5;
+    transition: background-color var(--t), border-color var(--t), opacity var(--t), transform var(--t-fast) var(--ease-out);
   }
-  .opt:hover:not(:disabled) { border-color: var(--accent); }
-  .opt:disabled { cursor: default; }
-  .opt .no { font-weight: 700; color: var(--muted); }
-  .opt.right { background: var(--good-soft); border-color: var(--good); }
-  .opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .opt:not(:disabled):active { transform: scale(.985); }
+  @media (hover: hover) {
+    .opt:not(:disabled):hover { background: var(--surface-3); border-color: var(--border-strong); transform: translateY(-1px); }
+    .opt:not(:disabled):hover .opt-key { color: var(--text); }
+  }
+  .opt-key {
+    flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; background: var(--surface-3); color: var(--text-2); font-variant-numeric: tabular-nums;
+    transition: background-color var(--t), color var(--t);
+  }
+  .opt-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .opt-mark { flex: none; width: 22px; height: 22px; opacity: 0; transform: scale(.5); transition: opacity var(--t), transform 320ms var(--ease-spring); }
+  .opt-mark svg { width: 100%; height: 100%; }
+  .opt.is-correct { background: var(--accent-soft); border-color: var(--accent-line); }
+  .opt.is-correct .opt-key { background: var(--accent); color: var(--accent-ink); }
+  .opt.is-correct .opt-mark { opacity: 1; transform: none; color: var(--accent); }
+  .opt.is-wrong { background: var(--danger-soft); border-color: var(--danger-line); }
+  .opt.is-wrong .opt-key { background: var(--danger); color: var(--danger-ink); }
+  .opt.is-wrong .opt-mark { opacity: 1; transform: none; color: var(--danger); }
+  .opt.is-dim { opacity: .42; }
+  .opt.burst::after {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; border: 2px solid var(--accent);
+    pointer-events: none; animation: burst .6s var(--ease-out) forwards;
+  }
+  @keyframes burst { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.03, 1.3); } }
+  .shake-sm { animation: shakeSm .38s var(--ease-out); }
+  @keyframes shakeSm { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(1px); } }
+
+  /* OX */
   .ox { grid-template-columns: 1fr 1fr; }
-  .ox .opt { justify-content: center; font-size: 2rem; font-weight: 700; padding: 18px; }
+  .ox .opt { flex-direction: column; justify-content: center; gap: 10px; min-height: 132px; text-align: center; }
+  .ox-glyph { width: 46px; height: 46px; color: var(--text); }
+  .ox-label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
+  .ox .opt-mark { position: absolute; top: 12px; right: 12px; }
 
   /* 순서 */
-  .slots { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-  .slot {
-    width: 52px; height: 52px; border: 2px dashed var(--line); border-radius: 10px;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; background: var(--bg);
+  .seq {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; padding: 10px;
+    border-radius: var(--radius); background: var(--bg); border: 1px dashed var(--border-strong);
   }
-  .slot.filled { border-style: solid; border-color: var(--accent); color: var(--accent); }
-  .arrow { align-self: center; color: var(--muted); }
+  .seq-slot {
+    position: relative; height: 48px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 17px; font-weight: 800; color: var(--text-3); background: var(--surface); border: 1px solid var(--border);
+    transition: background-color var(--t), border-color var(--t), color var(--t);
+  }
+  .seq-slot small { position: absolute; top: 3px; left: 7px; font-size: 10.5px; font-weight: 600; color: var(--text-3); }
+  .seq-slot.filled { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+  .seq-slot.is-correct { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+  .seq-slot.is-wrong { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-line); }
+  .pop { animation: pop .3s var(--ease-spring); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  .opt-order {
+    flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 800; background: var(--accent); color: var(--accent-ink); font-variant-numeric: tabular-nums;
+    transition: opacity var(--t), transform 300ms var(--ease-spring);
+  }
+  .opt-order:empty { opacity: 0; transform: scale(.4); }
+  .opt.is-used { border-color: var(--accent-line); background: var(--accent-soft); }
+  .opt.is-used .opt-key { background: transparent; color: var(--accent); }
 
   /* 짝 맞히기 */
-  .legend { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
-  .legend li { background: var(--bg); border-radius: 8px; padding: 8px 12px; }
-  .legend b { margin-right: 6px; }
-  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-  .row .left { flex: 1 1 140px; font-weight: 500; }
-  .pick { width: 44px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-weight: 700; }
-  .pick.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-  .row.right .left { color: var(--good); }
-  .row.wrong .left { color: var(--bad); }
-
-  .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-  .btn { border: 0; border-radius: 10px; padding: 11px 20px; background: var(--accent); color: var(--bg); font-weight: 700; box-shadow: 0 0 14px rgba(92, 242, 166, .35); }
-  .btn:disabled { opacity: .4; cursor: default; }
-  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-
-  .feedback { margin-top: 18px; border-radius: 10px; padding: 14px 16px; }
-  .feedback.right { background: var(--good-soft); }
-  .feedback.wrong { background: var(--bad-soft); }
-  .feedback strong { display: block; font-size: 1.05rem; }
-  .feedback.right strong { color: var(--good); }
-  .feedback.wrong strong { color: var(--bad); }
-  .feedback p { margin: 4px 0 0; }
-
-  /* 결과 */
-  .score { font-size: 3.2rem; font-weight: 700; margin: 8px 0; }
-  .score small { font-size: 1.4rem; color: var(--muted); }
-  .missed { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
-  .missed li { background: var(--bg); border-radius: 8px; padding: 8px 12px; font-size: .95rem; }
-
-  /* 달리기 무대 */
-  .stage {
-    position: relative; height: 130px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 14px;
-    overflow: hidden; background: linear-gradient(#0d0a2b, #1d1555 80%);
+  .legend { display: grid; gap: 8px; margin-bottom: 16px; }
+  .legend-item {
+    display: flex; gap: 12px; align-items: flex-start; padding: 11px 14px; border-radius: var(--radius);
+    background: var(--bg); border: 1px solid var(--border); font-size: 14.5px; line-height: 1.55;
+    transition: opacity var(--t);
   }
-  .stage .ground {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
-    background: repeating-linear-gradient(90deg, #3d2f86 0 18px, #2a2166 18px 36px);
-    border-top: 2px solid var(--p2);
+  .legend-item.is-taken { opacity: .5; }
+  .legend-key {
+    flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; background: var(--surface-3); color: var(--text);
   }
-  .stage.running .ground { animation: scroll .6s linear; }
-  @keyframes scroll { to { background-position: -72px 0; } }
-  .hearts { position: absolute; top: 8px; left: 12px; font-size: 1.2rem; letter-spacing: 3px; }
-  .heart { color: var(--bad); text-shadow: 0 0 8px rgba(255, 95, 138, .7); display: inline-block; }
-  .heart.off { color: var(--line); text-shadow: none; }
-  .heart.pop { animation: pop .5s; }
-  @keyframes pop { 50% { transform: scale(1.6); } }
-  .goal { position: absolute; right: 10px; bottom: 24px; font-size: 2.2rem; filter: drop-shadow(0 0 8px var(--p3)); }
-  .runner { position: absolute; bottom: 22px; left: 12px; width: 44px; height: 52px; transition: left .6s ease-out; }
-  .runner svg { display: block; overflow: visible; }
-  .runner.run svg { animation: hop .3s ease-in-out 2; }
-  .runner .leg { transform-box: fill-box; transform-origin: top center; }
-  .runner.run .leg1 { animation: legA .15s linear 4 alternate; }
-  .runner.run .leg2 { animation: legA .15s linear 4 alternate-reverse; }
-  .runner.hit { animation: shake .5s; }
-  .runner.hit svg { filter: drop-shadow(0 0 8px var(--bad)); }
-  @keyframes hop { 50% { transform: translateY(-12px); } }
-  @keyframes legA { from { transform: rotate(-30deg); } to { transform: rotate(30deg); } }
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); }
-    40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); }
+  .match-rows { display: grid; gap: 8px; }
+  .mrow {
+    display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: var(--radius);
+    background: var(--surface-2); border: 1px solid var(--border); transition: background-color var(--t), border-color var(--t);
   }
-  .rock { position: absolute; bottom: 22px; font-size: 1.9rem; animation: drop .35s ease-in; }
-  @keyframes drop { from { transform: translate(40px, -90px) rotate(-60deg); opacity: 0; } }
+  .mrow-label { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-weight: 600; }
+  .mrow-num { color: var(--text-3); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mrow-fix { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .pills { display: flex; gap: 6px; flex: none; }
+  .pill {
+    width: 44px; height: 44px; border-radius: 10px; font-weight: 700; background: var(--surface-3); color: var(--text-2);
+    border: 1px solid transparent;
+    transition: background-color var(--t), color var(--t), border-color var(--t), opacity var(--t), transform var(--t-fast) var(--ease-out);
+  }
+  .pill:not(:disabled):active { transform: scale(.9); }
+  @media (hover: hover) { .pill:not(:disabled):hover { color: var(--text); border-color: var(--border-strong); } }
+  .pill.taken { opacity: .38; }
+  .pill.on { background: var(--accent); color: var(--accent-ink); opacity: 1; }
+  .mrow.is-correct { background: var(--accent-soft); border-color: var(--accent-line); }
+  .mrow.is-wrong { background: var(--danger-soft); border-color: var(--danger-line); }
+  .mrow.is-wrong .pill.on { background: var(--danger); color: var(--danger-ink); }
+  .mrow.is-correct .pill:not(.on), .mrow.is-wrong .pill:not(.on) { opacity: .3; }
+  @media (max-width: 480px) {
+    .mrow { flex-wrap: wrap; padding: 12px; }
+    .mrow-label { flex-basis: 100%; }
+    .pills { width: 100%; }
+    .pill { flex: 1; width: auto; }
+  }
+
+  /* 정답·오답 피드백 */
+  .feedback { margin-top: 20px; padding: 18px; border-radius: var(--radius-lg); border: 1px solid; }
+  .feedback.is-correct { background: var(--accent-soft); border-color: var(--accent-line); }
+  .feedback.is-wrong { background: var(--danger-soft); border-color: var(--danger-line); }
+  .fb-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .fb-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; animation: popIcon .42s var(--ease-spring); }
+  .is-correct .fb-icon { background: var(--accent); color: var(--accent-ink); }
+  .is-wrong .fb-icon { background: var(--danger); color: var(--danger-ink); }
+  .fb-icon svg { width: 20px; height: 20px; }
+  .fb-icon path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .38s .12s var(--ease-out) forwards; }
+  @keyframes popIcon { from { transform: scale(.4); opacity: 0; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .fb-title { display: block; font-size: 16.5px; font-weight: 700; letter-spacing: -0.015em; }
+  .is-correct .fb-title { color: var(--accent); }
+  .is-wrong .fb-title { color: var(--danger); }
+  .fb-sub { display: block; font-size: 13px; color: var(--text-2); }
+  .fb-rows { display: grid; gap: 6px; margin: 0 0 12px; }
+  .fb-row { display: flex; gap: 12px; font-size: 14.5px; }
+  .fb-row dt { flex: none; width: 44px; color: var(--text-3); font-weight: 600; }
+  .fb-row dd { margin: 0; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .fb-ex { margin-bottom: 16px; padding: 12px 14px; border-radius: var(--radius); background: rgba(8, 8, 14, .5); font-size: 14.5px; line-height: 1.7; }
+  .fb-ex b { display: block; font-size: 12px; font-weight: 700; color: var(--text-3); margin-bottom: 2px; }
+
+  /* ===== 결과 ===== */
+  .result-card { text-align: center; padding-top: 32px; padding-bottom: 28px; }
+  .result-title { font-size: clamp(1.4rem, 1.2rem + 1vw, 1.7rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 6px; }
+  .result-msg { color: var(--text-2); max-width: 28em; margin: 0 auto; }
+  .ring { position: relative; width: 152px; height: 152px; margin: 26px auto 18px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-bg { stroke: var(--surface-3); }
+  .ring-fg { stroke: var(--accent); transition: stroke-dashoffset 1s var(--ease-out); }
+  .ring-num { position: absolute; inset: 0; display: grid; place-content: center; font-variant-numeric: tabular-nums; }
+  .ring-num b { font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .ring-num span { font-size: 14px; color: var(--text-3); margin-top: 6px; }
+  .badge-best {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px;
+    background: rgba(251, 191, 36, .12); color: var(--p3); font-size: 13px; font-weight: 700;
+  }
+  .badge-best svg { width: 14px; height: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 22px 0 4px; }
+  @media (max-width: 480px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { padding: 14px 8px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); }
+  .stat b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12.5px; color: var(--text-3); }
+  .stat.good b { color: var(--accent); }
+  .stat.bad b { color: var(--danger); }
+  @media (max-width: 480px) { .result-card .actions { flex-direction: column-reverse; } }
+
+  .review { margin-top: 28px; }
+  .empty { padding: 24px; text-align: center; color: var(--text-2); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+  .miss { margin-bottom: 8px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: border-color var(--t); }
+  .miss[open] { border-color: var(--border-strong); }
+  .miss summary {
+    display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none;
+    font-size: 14.5px; line-height: 1.55; -webkit-tap-highlight-color: transparent;
+  }
+  .miss summary::-webkit-details-marker { display: none; }
+  .miss-text { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-top: 1px; }
+  .chev { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--text-3); transition: transform var(--t) var(--ease-out); }
+  .miss[open] .chev { transform: rotate(180deg); }
+  @media (hover: hover) { .miss summary:hover .chev { color: var(--text); } }
+  .miss-body { padding: 0 16px 16px 16px; font-size: 14px; color: var(--text-2); display: grid; gap: 6px; }
+  .miss[open] .miss-body { animation: fadeDown .26s var(--ease-out); }
+  .miss-body strong { color: var(--accent); font-weight: 700; }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-4px); } }
+
+  /* ===== 모달 ===== */
+  .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; }
+  .scrim { position: absolute; inset: 0; background: rgba(4, 4, 10, .72); }
+  .sheet {
+    position: relative; width: 100%; max-width: 420px; max-height: calc(100vh - 32px); overflow-y: auto;
+    padding: 24px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border-strong);
+  }
+  @media (max-width: 480px) {
+    .modal { place-items: end center; padding: 0; }
+    .sheet { max-width: none; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 8px 0; }
+  .sheet h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .sheet-desc { color: var(--text-2); margin: 8px 0 4px; }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .setting:last-of-type { border-bottom: 0; }
+  .setting label, .setting > div { cursor: pointer; min-width: 0; }
+  .setting > div { cursor: default; }
+  .setting b { display: block; font-size: 15px; font-weight: 600; }
+  .setting span { display: block; font-size: 13px; color: var(--text-3); margin-top: 2px; }
+  .switch {
+    position: relative; flex: none; width: 48px; height: 28px; border-radius: 999px;
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    transition: background-color var(--t), border-color var(--t);
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--text-2); transition: transform 260ms var(--ease-spring), background-color var(--t);
+  }
+  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent-ink); }
+  .switch:active::after { width: 24px; }
+  .switch[aria-checked="true"]:active::after { transform: translateX(16px); }
+
+  /* ===== 움직임 줄이기 ===== */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+  html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
 </style>
 </head>
 <body>
-<main>
-  <section id="start">
-    <h1>👽 용어 퀴즈 레이스</h1>
-    <p class="sub">Part 를 고르면 한 문제씩 나옵니다. 맞히면 외계인이 행성을 향해 달리고, 틀리면 운석에 부딪혀 하트가 줄어요.</p>
+<main class="app">
+  <!-- ===== 홈 ===== -->
+  <section class="screen" id="home">
+    <header class="nav">
+      <div class="brand">
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <line x1="14" y1="2" x2="14" y2="7" stroke="#5ee6a8" stroke-width="1.6"/>
+          <circle cx="14" cy="2.5" r="2" fill="#fbbf24"/>
+          <ellipse cx="14" cy="16" rx="11" ry="9" fill="#5ee6a8"/>
+          <ellipse cx="9.5" cy="16" rx="3" ry="4" fill="#0a0a12"/>
+          <ellipse cx="18.5" cy="16" rx="3" ry="4" fill="#0a0a12"/>
+        </svg>
+        <span>QUEST TRACK · 용어 레이스</span>
+      </div>
+      <button class="icon-btn spin" id="openSettings" type="button" aria-label="설정 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </button>
+    </header>
+
+    <div class="hero">
+      <p class="eyebrow">week 02 · 용어 퀴즈</p>
+      <h1>오늘 배운 용어로<br>행성까지 달려 볼까요?</h1>
+      <p class="hero-desc">Part 를 고르면 한 문제씩 나와요. 맞히면 외계인이 앞으로 달리고, 틀리면 운석에 부딪혀 하트가 하나 줄어요.</p>
+      <ul class="rules">
+        <li class="rule"><svg class="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>맞히면 한 칸 전진</li>
+        <li class="rule"><svg class="i-heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5s-7.6-4.6-9.5-9.2C1 7.8 3.2 4.5 6.6 4.5c2 0 3.6 1.1 5.4 3.2 1.8-2.1 3.4-3.2 5.4-3.2 3.4 0 5.6 3.3 4.1 6.8-1.9 4.6-9.5 9.2-9.5 9.2z"/></svg>틀리면 하트 −1</li>
+        <li class="rule"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-18 20 20)"><ellipse cx="20" cy="20" rx="18" ry="5" fill="none" stroke="#a78bfa" stroke-width="2.4"/></g><circle cx="20" cy="20" r="10" fill="#fbbf24"/><g transform="rotate(-18 20 20)"><path d="M2 20a18 5 0 0 0 36 0" fill="none" stroke="#a78bfa" stroke-width="2.4"/></g></svg>다 맞히면 행성 도착</li>
+      </ul>
+    </div>
+
+    <div class="section-head"><h2>Part 고르기</h2><span id="totalInfo"></span></div>
     <div class="parts" id="parts"></div>
   </section>
 
-  <section id="quiz" class="hidden">
-    <div class="top"><span id="where"></span><span id="count"></span></div>
-    <div class="bar"><i id="barFill"></i></div>
-    <div class="stage" id="stage">
-      <div class="hearts" id="hearts"></div>
-      <div class="goal">🪐</div>
-      <div class="runner" id="runner">
-        <svg viewBox="0 0 44 52" width="44" height="52" aria-label="외계인">
-          <line x1="22" y1="3" x2="22" y2="11" stroke="#5cf2a6" stroke-width="2"/>
-          <circle cx="22" cy="3" r="3" fill="#ffb84d"/>
-          <ellipse cx="22" cy="20" rx="14" ry="11" fill="#5cf2a6"/>
-          <ellipse cx="16" cy="20" rx="4" ry="5.5" fill="#07061a"/>
-          <ellipse cx="28" cy="20" rx="4" ry="5.5" fill="#07061a"/>
-          <circle cx="17" cy="18" r="1.3" fill="#fff"/><circle cx="29" cy="18" r="1.3" fill="#fff"/>
-          <rect x="15" y="30" width="14" height="12" rx="5" fill="#3fd18a"/>
-          <rect class="leg leg1" x="16" y="41" width="4" height="10" rx="2" fill="#3fd18a"/>
-          <rect class="leg leg2" x="24" y="41" width="4" height="10" rx="2" fill="#3fd18a"/>
-        </svg>
+  <!-- ===== 퀴즈 ===== -->
+  <section class="screen" id="quiz" hidden>
+    <header class="qbar">
+      <button class="icon-btn" id="quitBtn" type="button" aria-label="그만하기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <span class="qbar-title" id="qTitle"></span>
+      <div class="hearts" id="hearts" role="img"></div>
+    </header>
+
+    <div class="progress-meta">
+      <span>문제 <strong id="qNow">1</strong> / <span id="qTotal">0</span></span>
+      <span>정답 <strong id="qScore">0</strong></span>
+    </div>
+    <div class="progress" id="progress" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="lane">
+        <div class="mover" id="mover">
+          <div class="alien" id="alien">
+            <svg viewBox="0 0 40 48" width="40" height="48">
+              <line x1="20" y1="3" x2="20" y2="10" stroke="#5ee6a8" stroke-width="2"/>
+              <circle cx="20" cy="3" r="3" fill="#fbbf24"/>
+              <ellipse cx="20" cy="19" rx="13" ry="10" fill="#5ee6a8"/>
+              <ellipse cx="14.5" cy="19" rx="3.6" ry="5" fill="#0a0a12"/>
+              <ellipse cx="25.5" cy="19" rx="3.6" ry="5" fill="#0a0a12"/>
+              <circle cx="15.5" cy="17" r="1.2" fill="#fff"/><circle cx="26.5" cy="17" r="1.2" fill="#fff"/>
+              <rect x="13.5" y="28" width="13" height="11" rx="5" fill="#3cc98a"/>
+              <rect class="leg leg1" x="14.5" y="38" width="4" height="9" rx="2" fill="#3cc98a"/>
+              <rect class="leg leg2" x="21.5" y="38" width="4" height="9" rx="2" fill="#3cc98a"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="goal">
+        <svg viewBox="0 0 40 40"><g transform="rotate(-18 20 20)"><ellipse cx="20" cy="20" rx="18" ry="5" fill="none" stroke="#a78bfa" stroke-width="2"/></g><circle cx="20" cy="20" r="10" fill="#fbbf24"/><circle cx="16" cy="17" r="2" fill="#e0a516"/><circle cx="23" cy="23" r="1.4" fill="#e0a516"/><g transform="rotate(-18 20 20)"><path d="M2 20a18 5 0 0 0 36 0" fill="none" stroke="#a78bfa" stroke-width="2"/></g></svg>
       </div>
       <div class="ground"></div>
     </div>
-    <div class="card" id="card"></div>
+
+    <article class="card qcard" id="card"></article>
   </section>
 
-  <section id="result" class="hidden">
-    <div class="card">
-      <p class="sub" id="resultPart" style="margin:0"></p>
-      <div class="score" id="score"></div>
-      <p id="resultMsg" style="margin:0"></p>
-      <ul class="missed" id="missed"></ul>
-      <div class="actions">
-        <button class="btn" id="retry">다시 풀기</button>
-        <button class="btn ghost" id="toStart">Part 다시 고르기</button>
+  <!-- ===== 결과 ===== -->
+  <section class="screen" id="result" hidden>
+    <article class="card result-card">
+      <p class="eyebrow r-in" id="rPart"></p>
+      <h2 class="result-title r-in" id="rTitle"></h2>
+      <p class="result-msg r-in" id="rMsg"></p>
+      <div class="ring r-in">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
+          <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+        </svg>
+        <div class="ring-num"><b id="rScore">0</b><span id="rTotal"></span></div>
       </div>
-    </div>
+      <div class="r-in" id="rBestWrap" hidden><span class="badge-best"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z"/></svg><span id="rBest"></span></span></div>
+      <div class="stats r-in">
+        <div class="stat good"><b id="sRight">0</b><span>정답</span></div>
+        <div class="stat bad"><b id="sWrong">0</b><span>오답</span></div>
+        <div class="stat"><b id="sHearts">0</b><span>남은 하트</span></div>
+        <div class="stat"><b id="sDone">0</b><span>푼 문제</span></div>
+      </div>
+      <div class="actions r-in">
+        <button class="btn btn-secondary" id="toHome" type="button">다른 Part 고르기</button>
+        <button class="btn btn-primary" id="retry" type="button">다시 풀기</button>
+      </div>
+    </article>
+
+    <section class="review r-in">
+      <div class="section-head"><h2>틀린 문제 다시 보기</h2><span id="rMissCount"></span></div>
+      <div id="missList"></div>
+    </section>
   </section>
 </main>
+
+<!-- ===== 설정 모달 ===== -->
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="settingsTitle">설정</h2>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="setting">
+      <label for="swMotion"><b>움직임 줄이기</b><span>화면 전환과 달리기 애니메이션을 최소로 줄여요.</span></label>
+      <button class="switch" id="swMotion" type="button" role="switch" aria-checked="false"></button>
+    </div>
+    <div class="setting">
+      <label for="swHearts"><b>하트를 다 잃으면 끝내기</b><span>끄면 하트가 0개여도 마지막 문제까지 풀어요.</span></label>
+      <button class="switch" id="swHearts" type="button" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="setting">
+      <div><b>최고 기록 지우기</b><span>Part 별 최고 점수를 모두 지워요.</span></div>
+      <button class="btn btn-ghost btn-sm" id="clearBest" type="button">지우기</button>
+    </div>
+    <button class="btn btn-primary btn-block" type="button" data-close data-autofocus style="margin-top:16px">완료</button>
+  </div>
+</div>
+
+<!-- ===== 그만하기 확인 모달 ===== -->
+<div class="modal" id="quitModal" role="dialog" aria-modal="true" aria-labelledby="quitTitle" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet">
+    <h2 id="quitTitle">퀴즈를 그만할까요?</h2>
+    <p class="sheet-desc">지금까지 푼 기록은 저장되지 않아요.</p>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" data-close data-autofocus style="flex:1">계속 풀기</button>
+      <button class="btn btn-danger" id="quitConfirm" type="button" style="flex:1">그만하기</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const PARTS = [
@@ -382,88 +790,223 @@ const QUESTIONS = [
 // ===== 문제 목록 끝 =====
 
 const CIRCLE = ['①', '②', '③', '④'];
-const LV = { 1: '★ 쉬움', 2: '★★ 보통', 3: '★★★ 어려움' };
+const LV_NAME = { 1: '쉬움', 2: '보통', 3: '어려움' };
 const KOR = ['가', '나', '다', '라'];
+const MAX_HEARTS = 5;
+const RING_C = 326.73; // 2 × π × 52
+const EASE_OUT = 'cubic-bezier(.22, 1, .36, 1)';
+const EASE_IN = 'cubic-bezier(.55, 0, 1, .45)';
 
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5s-7.6-4.6-9.5-9.2C1 7.8 3.2 4.5 6.6 4.5c2 0 3.6 1.1 5.4 3.2 1.8-2.1 3.4-3.2 5.4-3.2 3.4 0 5.6 3.3 4.1 6.8-1.9 4.6-9.5 9.2-9.5 9.2z"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  rock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l4-5h7l4 5-1 8-5 4H9l-5-4z" fill="#6c6c86"/><circle cx="10" cy="10" r="1.7" fill="#4b4b62"/><circle cx="15" cy="15" r="2.1" fill="#4b4b62"/></svg>',
+  O: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="24" cy="24" r="15"/></svg>',
+  X: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M12 12l24 24M36 12L12 36"/></svg>',
+};
+
+// ===== 작은 도우미 =====
 const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => {
+function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
+}
+function svg(markup, cls) {
+  const t = document.createElement('template');
+  t.innerHTML = markup;
+  const node = t.content.firstElementChild;
+  if (cls) node.classList.add(cls);
+  return node;
+}
+const kbd = (t) => el('kbd', '', t);
+
+// 저장소 (막혀 있어도 페이지는 그대로 동작)
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem('qt2-w02-' + key); return v === null ? fallback : JSON.parse(v); }
+    catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem('qt2-w02-' + key, JSON.stringify(value)); } catch (e) { /* 저장 못 해도 계속 */ }
+  },
 };
+const settings = Object.assign({ reduceMotion: false, heartsEnd: true }, store.get('settings', {}));
+let best = store.get('best', {});
 
-const MAX_HEARTS = 5;
-let state = { part: null, list: [], idx: 0, score: 0, missed: [], hearts: MAX_HEARTS };
+// ===== 모션 =====
+const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const motionOff = () => settings.reduceMotion || reduceMQ.matches;
 
-function show(id) {
-  ['start', 'quiz', 'result'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
-  window.scrollTo(0, 0);
+function play(node, keyframes, opts) {
+  if (!node || motionOff() || !node.animate) return null;
+  return node.animate(keyframes, Object.assign({ duration: 240, easing: EASE_OUT }, opts));
+}
+const settle = (a) => (a ? a.finished.then(() => {}, () => {}) : Promise.resolve());
+function enter(node, delay, dist) {
+  play(node, [{ opacity: 0, transform: 'translateY(' + (dist || 10) + 'px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 340, delay: delay || 0, fill: 'backwards' });
+}
+// CSS 애니메이션 클래스를 처음부터 다시 재생
+function replay(node, cls) {
+  node.classList.remove(cls);
+  void node.getBoundingClientRect();
+  node.classList.add(cls);
+}
+function smoothScroll(top) {
+  window.scrollTo({ top: Math.max(0, top), behavior: motionOff() ? 'auto' : 'smooth' });
 }
 
-// Part 고르기 화면
-PARTS.forEach((p) => {
-  const qs = QUESTIONS.filter((q) => q.part === p.id);
-  const b = el('button', 'part');
-  b.style.setProperty('--pc', p.color);
-  b.append(el('span', 'tag', 'Part ' + p.id), el('b', '', p.name), el('small', '', qs.length + '문제'));
-  b.onclick = () => startPart(p.id);
-  $('parts').append(b);
-});
+// ===== 화면 전환 =====
+let current = 'home';
+let navigating = false;
+async function goTo(id, beforeShow) {
+  if (navigating || id === current) return;
+  navigating = true;
+  const from = $(current), to = $(id);
+  const out = play(from, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }],
+    { duration: 160, easing: EASE_IN, fill: 'forwards' });
+  await settle(out);
+  from.hidden = true;
+  if (out) out.cancel();
+  if (beforeShow) beforeShow();
+  to.hidden = false;
+  current = id;
+  window.scrollTo(0, 0);
+  play(to, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380 });
+  navigating = false;
+}
+
+// ===== 홈: Part 카드 =====
+function renderParts() {
+  const box = $('parts');
+  box.textContent = '';
+  $('totalInfo').textContent = '모두 ' + QUESTIONS.length + '문제';
+  PARTS.forEach((p) => {
+    const qs = QUESTIONS.filter((q) => q.part === p.id);
+    const typeCount = new Set(qs.map((q) => q.type)).size;
+    const lv = [1, 2, 3].map((l) => qs.filter((q) => q.lv === l).length);
+    const rec = best[p.id];
+
+    const b = el('button', 'part');
+    b.type = 'button';
+    b.style.setProperty('--pc', p.color);
+
+    const top = el('div', 'part-top');
+    top.append(el('span', 'part-tag', 'PART ' + p.id),
+      el('span', 'part-best' + (rec != null ? ' has' : ''), rec != null ? '최고 ' + rec + ' / ' + qs.length : '첫 도전'));
+
+    const diff = el('div', 'part-diff');
+    diff.setAttribute('aria-hidden', 'true');
+    lv.forEach((n, k) => { if (n) { const s = el('i', 'lv' + (k + 1)); s.style.flexGrow = n; diff.append(s); } });
+
+    const foot = el('div', 'part-foot');
+    foot.append(el('span', '', qs.length + '문제 · 유형 ' + typeCount + '가지'), svg(ICON.arrow, 'part-go'));
+
+    b.append(top, el('span', 'part-title', p.name), diff,
+      el('span', 'part-lv', '쉬움 ' + lv[0] + ' · 보통 ' + lv[1] + ' · 어려움 ' + lv[2]), foot);
+    b.setAttribute('aria-label', 'Part ' + p.id + ' ' + p.name + ', ' + qs.length + '문제' + (rec != null ? ', 최고 기록 ' + rec + '점' : ''));
+    b.onclick = () => startPart(p.id);
+    box.append(b);
+  });
+}
+
+// ===== 퀴즈 상태 =====
+let state = null;
+let advancing = false;
 
 function startPart(id) {
-  state = { part: id, list: QUESTIONS.filter((q) => q.part === id), idx: 0, score: 0, missed: [], hearts: MAX_HEARTS };
-  show('quiz');
-  drawHearts();
-  placeRunner();
-  renderQuestion();
+  if (navigating) return;
+  const part = PARTS.find((p) => p.id === id);
+  state = {
+    part: id, list: QUESTIONS.filter((q) => q.part === id), idx: 0, score: 0,
+    missed: [], hearts: MAX_HEARTS, answered: false, over: false, keys: null,
+  };
+  advancing = false;
+  goTo('quiz', () => {
+    $('qTitle').textContent = 'Part ' + part.id + ' · ' + part.name;
+    $('qTotal').textContent = state.list.length;
+    $('qScore').textContent = '0';
+    $('progress').setAttribute('aria-valuemax', state.list.length);
+    $('mover').querySelectorAll('.rock').forEach((r) => r.remove());
+    $('alien').classList.remove('run', 'hit');
+    drawHearts();
+    placeRunner(true);
+    renderQuestion(true);
+  });
+}
+
+function setProgress(done) {
+  const total = state.list.length;
+  $('progressFill').style.transform = 'scaleX(' + (done / total) + ')';
+  $('progress').setAttribute('aria-valuenow', done);
+}
+
+// ===== 하트 =====
+function drawHearts() {
+  const box = $('hearts');
+  box.textContent = '';
+  for (let i = 0; i < MAX_HEARTS; i++) {
+    const h = svg(ICON.heart, 'heart');
+    if (i >= state.hearts) h.classList.add('off');
+    box.append(h);
+  }
+  box.setAttribute('aria-label', '남은 하트 ' + state.hearts + '개');
+}
+function loseHeart() {
+  if (state.hearts <= 0) return false;
+  state.hearts--;
+  const h = $('hearts').children[state.hearts];
+  h.classList.add('off');
+  replay(h, 'lose');
+  $('hearts').setAttribute('aria-label', '남은 하트 ' + state.hearts + '개');
+  return true;
 }
 
 // ===== 달리기 =====
-function drawHearts(popIndex) {
-  const box = $('hearts');
-  box.innerHTML = '';
-  for (let i = 0; i < MAX_HEARTS; i++) {
-    const h = el('span', 'heart' + (i >= state.hearts ? ' off' : '') + (i === popIndex ? ' pop' : ''), '♥');
-    box.append(h);
+// 맞힌 수만큼 행성 쪽으로 나아간다 (transform 으로만 움직임)
+function placeRunner(instant) {
+  const m = $('mover');
+  const p = state.score / state.list.length;
+  if (instant) {
+    m.style.transition = 'none';
+    m.style.setProperty('--p', p);
+    void m.getBoundingClientRect();
+    m.style.transition = '';
+  } else {
+    m.style.setProperty('--p', p);
   }
 }
-
-// 맞힌 수만큼 행성 쪽으로 나아간다
-function placeRunner() {
-  const frac = state.score / state.list.length;
-  $('runner').style.left = 'calc(12px + (100% - 110px) * ' + frac + ')';
-}
-
-function replay(node, cls) {
-  node.classList.remove(cls);
-  void node.offsetWidth; // 애니메이션을 처음부터 다시
-  node.classList.add(cls);
-}
-
 function runForward() {
-  placeRunner();
-  replay($('runner'), 'run');
+  placeRunner(false);
+  replay($('alien'), 'run');
   replay($('stage'), 'running');
 }
-
 function hitRock() {
-  const runner = $('runner');
-  const rock = el('div', 'rock', '☄️');
-  rock.style.left = 'calc(' + runner.style.left + ' + 40px)';
-  $('stage').append(rock);
-  setTimeout(() => replay(runner, 'hit'), 300);
-  setTimeout(() => rock.remove(), 1400);
-  state.hearts--;
-  drawHearts(state.hearts);
+  const rock = svg(ICON.rock, 'rock');
+  $('mover').append(rock);
+  setTimeout(() => replay($('alien'), 'hit'), motionOff() ? 0 : 280);
+  setTimeout(() => {
+    rock.classList.add('out');
+    setTimeout(() => rock.remove(), 320);
+  }, 1100);
 }
 
+// ===== 문제 그리기 =====
 function questionText(q) {
-  const p = el('p', 'q');
+  const p = el('p', 'question stagger');
   const pieces = q.q.split('(    )');
   pieces.forEach((t, i) => {
     p.append(document.createTextNode(t));
-    if (i < pieces.length - 1) p.append(el('span', 'blank', '\u00a0'));
+    if (i < pieces.length - 1) {
+      const b = el('span', 'blank');
+      b.setAttribute('aria-label', '빈칸');
+      p.append(b);
+    }
   });
   return p;
 }
@@ -475,210 +1018,553 @@ function answerText(q) {
   if (q.type === '짝 맞히기') return q.ans.map((k, i) => (i + 1) + '-' + k).join(' · ');
 }
 
-function renderQuestion() {
-  const q = state.list[state.idx];
-  const total = state.list.length;
-  const part = PARTS.find((p) => p.id === state.part);
-  $('where').textContent = 'Part ' + part.id + ' · ' + part.name;
-  $('count').textContent = (state.idx + 1) + ' / ' + total;
-  $('barFill').style.width = (state.idx / total * 100) + '%';
+function buildQuestion(q) {
+  const body = el('div', 'q-body');
+  const meta = el('div', 'meta stagger');
+  meta.append(el('span', 'chip chip-num', 'Q' + q.n), el('span', 'chip', q.type));
+  const lv = el('span', 'level');
+  lv.setAttribute('aria-label', '난이도 ' + LV_NAME[q.lv]);
+  for (let i = 1; i <= 3; i++) lv.append(el('i', i <= q.lv ? 'on' : ''));
+  lv.append(el('span', '', LV_NAME[q.lv]));
+  meta.append(lv);
+  body.append(meta, questionText(q));
 
+  const area = el('div', 'answer');
+  if (q.opts) renderChoice(area, q);
+  else if (q.type === 'OX') renderOX(area, q);
+  else if (q.type === '순서') renderOrder(area, q);
+  else if (q.type === '짝 맞히기') renderMatch(area, q);
+  body.append(area);
+  return body;
+}
+
+async function renderQuestion(first) {
   const card = $('card');
-  card.innerHTML = '';
-  const meta = el('div', 'meta');
-  meta.append(el('span', 'chip', 'Q' + q.n), el('span', 'chip', q.type), el('span', 'chip lv', LV[q.lv]));
-  card.append(meta, questionText(q));
+  const q = state.list[state.idx];
+  state.answered = false;
+  state.keys = null;
+  $('qNow').textContent = state.idx + 1;
+  setProgress(state.idx);
 
-  if (q.opts) renderChoice(card, q);
-  else if (q.type === 'OX') renderOX(card, q);
-  else if (q.type === '순서') renderOrder(card, q);
-  else if (q.type === '짝 맞히기') renderMatch(card, q);
+  const old = card.firstElementChild;
+  if (old && !first) {
+    const out = play(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-28px)' }],
+      { duration: 170, easing: EASE_IN, fill: 'forwards' });
+    await settle(out);
+  }
+  const body = buildQuestion(q);
+  card.replaceChildren(body);
+  if (!first) play(body, [{ transform: 'translateX(28px)' }, { transform: 'none' }], { duration: 360 });
+  body.querySelectorAll('.stagger').forEach((n, i) => enter(n, (first ? 140 : 30) + i * 45, 8));
 }
 
 // 4지선다 · 빈칸 · 상황 · 부탁 고치기
-function renderChoice(card, q) {
+function renderChoice(area, q) {
   const box = el('div', 'opts');
   const btns = q.opts.map((t, i) => {
-    const b = el('button', 'opt');
-    b.append(el('span', 'no', CIRCLE[i]), el('span', '', t));
-    b.onclick = () => {
-      btns.forEach((x) => (x.disabled = true));
-      const ok = i + 1 === q.ans;
-      btns[q.ans - 1].classList.add('right');
-      if (!ok) b.classList.add('wrong');
-      finish(card, q, ok);
-    };
+    const b = el('button', 'opt stagger');
+    b.type = 'button';
+    b.append(el('span', 'opt-key', String(i + 1)), el('span', 'opt-text', t), el('span', 'opt-mark'));
+    b.onclick = () => choose(i);
     box.append(b);
     return b;
   });
-  card.append(box);
+  function choose(i) {
+    if (state.answered) return;
+    const ok = i + 1 === q.ans;
+    btns.forEach((x, j) => { x.disabled = true; if (j !== i && j !== q.ans - 1) x.classList.add('is-dim'); });
+    const right = btns[q.ans - 1];
+    right.classList.add('is-correct');
+    right.querySelector('.opt-mark').append(svg(ICON.check));
+    if (ok) replay(right, 'burst');
+    else {
+      const b = btns[i];
+      b.classList.add('is-wrong');
+      b.querySelector('.opt-mark').append(svg(ICON.x));
+      replay(b, 'shake-sm');
+    }
+    finish(q, ok, ok ? null : CIRCLE[i] + ' ' + q.opts[i]);
+  }
+  state.keys = (k) => {
+    const n = '1234'.indexOf(k);
+    if (n >= 0 && n < q.opts.length) { choose(n); return true; }
+    return false;
+  };
+  area.append(box);
 }
 
-function renderOX(card, q) {
+function renderOX(area, q) {
   const box = el('div', 'opts ox');
+  const LABEL = { O: '맞아요', X: '아니에요' };
   const btns = ['O', 'X'].map((v) => {
-    const b = el('button', 'opt', v);
-    b.onclick = () => {
-      btns.forEach((x) => (x.disabled = true));
-      const ok = v === q.ans;
-      btns[q.ans === 'O' ? 0 : 1].classList.add('right');
-      if (!ok) b.classList.add('wrong');
-      finish(card, q, ok);
-    };
+    const b = el('button', 'opt stagger');
+    b.type = 'button';
+    b.setAttribute('aria-label', v + ', ' + LABEL[v]);
+    const label = el('span', 'ox-label', LABEL[v]);
+    label.append(kbd(v));
+    b.append(svg(ICON[v], 'ox-glyph'), label, el('span', 'opt-mark'));
+    b.onclick = () => choose(v);
     box.append(b);
     return b;
   });
-  card.append(box);
+  function choose(v) {
+    if (state.answered) return;
+    const ok = v === q.ans;
+    btns.forEach((x) => (x.disabled = true));
+    const right = btns[q.ans === 'O' ? 0 : 1];
+    right.classList.add('is-correct');
+    right.querySelector('.opt-mark').append(svg(ICON.check));
+    if (ok) replay(right, 'burst');
+    else {
+      const b = btns[v === 'O' ? 0 : 1];
+      b.classList.add('is-wrong');
+      b.querySelector('.opt-mark').append(svg(ICON.x));
+      replay(b, 'shake-sm');
+    }
+    finish(q, ok, ok ? null : v);
+  }
+  state.keys = (k) => {
+    if (k === 'o' || k === 'O' || k === 'ㅐ') { choose('O'); return true; }
+    if (k === 'x' || k === 'X' || k === 'ㅌ') { choose('X'); return true; }
+    return false;
+  };
+  area.append(box);
 }
 
-function renderOrder(card, q) {
-  const picked = [];
+function renderOrder(area, q) {
   const keys = Object.keys(q.items);
-  const slots = el('div', 'slots');
-  const box = el('div', 'opts');
-  const actions = el('div', 'actions');
-  const submit = el('button', 'btn', '제출');
-  const undo = el('button', 'btn ghost', '하나 되돌리기');
-  let done = false;
+  const picked = [];
+  area.append(el('p', 'hint stagger', '먼저 일어나는 것부터 차례로 누르세요. 한 번 더 누르면 빠져요.'));
 
+  const seq = el('div', 'seq stagger');
+  const slots = keys.map((_, i) => {
+    const s = el('div', 'seq-slot');
+    s.append(el('small', '', String(i + 1)), el('span', '', ''));
+    seq.append(s);
+    return s;
+  });
+
+  const box = el('div', 'opts');
   const btns = {};
   keys.forEach((k) => {
-    const b = el('button', 'opt');
-    b.append(el('span', 'no', k), el('span', '', q.items[k]));
-    b.onclick = () => { if (!done && !picked.includes(k)) { picked.push(k); draw(); } };
+    const b = el('button', 'opt stagger');
+    b.type = 'button';
+    b.append(el('span', 'opt-key', k), el('span', 'opt-text', q.items[k]), el('span', 'opt-order'));
+    b.onclick = () => toggle(k);
     btns[k] = b;
     box.append(b);
   });
 
-  function draw() {
-    slots.innerHTML = '';
-    keys.forEach((_, i) => {
-      if (i > 0) slots.append(el('span', 'arrow', '→'));
-      const s = el('div', 'slot' + (picked[i] ? ' filled' : ''), picked[i] || (i + 1));
-      if (!picked[i]) s.style.color = 'var(--muted)';
-      slots.append(s);
-    });
-    keys.forEach((k) => (btns[k].disabled = done || picked.includes(k)));
-    submit.disabled = done || picked.length !== keys.length;
-    undo.disabled = done || picked.length === 0;
-  }
+  const actions = el('div', 'actions stagger');
+  const reset = el('button', 'btn btn-ghost', '다시 놓기');
+  reset.type = 'button';
+  const submit = el('button', 'btn btn-primary', '제출하기');
+  submit.type = 'button';
+  submit.append(kbd('Enter'));
+  actions.append(reset, submit);
 
-  undo.onclick = () => { picked.pop(); draw(); };
-  submit.onclick = () => {
-    done = true;
+  function toggle(k) {
+    if (state.answered) return;
+    const i = picked.indexOf(k);
+    if (i >= 0) picked.splice(i, 1);
+    else if (picked.length < keys.length) picked.push(k);
     draw();
+  }
+  function draw() {
+    slots.forEach((s, i) => {
+      const v = picked[i] || '';
+      const span = s.lastChild;
+      if (span.textContent !== v) {
+        span.textContent = v;
+        if (v) replay(span, 'pop');
+      }
+      s.classList.toggle('filled', !!v);
+    });
+    keys.forEach((k) => {
+      const i = picked.indexOf(k);
+      btns[k].classList.toggle('is-used', i >= 0);
+      btns[k].setAttribute('aria-pressed', i >= 0);
+      btns[k].querySelector('.opt-order').textContent = i >= 0 ? String(i + 1) : '';
+    });
+    submit.disabled = picked.length !== keys.length;
+    reset.disabled = picked.length === 0;
+  }
+  function doSubmit() {
+    if (state.answered || picked.length !== keys.length) return;
+    keys.forEach((k) => (btns[k].disabled = true));
+    slots.forEach((s, i) => s.classList.add(picked[i] === q.ans[i] ? 'is-correct' : 'is-wrong'));
     const ok = picked.join('') === q.ans.join('');
-    finish(card, q, ok, '내 답: ' + picked.join(' → '));
+    if (!ok) replay(seq, 'shake-sm');
     actions.remove();
+    finish(q, ok, picked.join(' → '));
+  }
+  reset.onclick = () => { if (!state.answered) { picked.length = 0; draw(); } };
+  submit.onclick = doSubmit;
+  state.keys = (k) => {
+    const u = k.toUpperCase();
+    if (keys.includes(u)) { toggle(u); return true; }
+    if (k === 'Backspace' && picked.length) { picked.pop(); draw(); return true; }
+    if (k === 'Enter') { doSubmit(); return true; }
+    return false;
   };
 
-  card.append(el('p', 'sub', '먼저 일어나는 것부터 차례로 누르세요.'), slots, box);
-  actions.append(submit, undo);
-  card.append(actions);
+  area.append(seq, box, actions);
   draw();
 }
 
-function renderMatch(card, q) {
-  const legend = el('ul', 'legend');
-  KOR.forEach((k) => {
-    const li = el('li');
-    li.append(el('b', '', k), document.createTextNode(q.right[k]));
-    legend.append(li);
+function renderMatch(area, q) {
+  const choice = q.left.map(() => null);
+  area.append(el('p', 'hint stagger', '용어마다 알맞은 설명의 글자를 고르세요. 같은 글자는 한 번만 쓸 수 있어요.'));
+
+  const legend = el('div', 'legend stagger');
+  const legendItems = KOR.map((k) => {
+    const it = el('div', 'legend-item');
+    it.append(el('span', 'legend-key', k), el('span', '', q.right[k]));
+    legend.append(it);
+    return it;
   });
-  card.append(legend);
 
-  const choice = [null, null, null, null];
-  const rows = [];
-  const submit = el('button', 'btn', '제출');
-  let done = false;
-
-  q.left.forEach((name, i) => {
-    const row = el('div', 'row');
-    row.append(el('span', 'left', (i + 1) + ' ' + name));
-    const picks = KOR.map((k) => {
-      const b = el('button', 'pick', k);
-      b.onclick = () => {
-        if (done) return;
-        // 한 설명은 한 용어에만: 다른 줄에서 고른 같은 글자는 풀어 준다
-        choice.forEach((c, j) => { if (c === k && j !== i) choice[j] = null; });
-        choice[i] = k;
-        draw();
-      };
-      row.append(b);
+  const rowsBox = el('div', 'match-rows');
+  const rows = q.left.map((name, i) => {
+    const row = el('div', 'mrow stagger');
+    const label = el('div', 'mrow-label');
+    label.append(el('span', 'mrow-num', String(i + 1)), el('span', '', name));
+    const pills = el('div', 'pills');
+    pills.setAttribute('role', 'group');
+    pills.setAttribute('aria-label', (i + 1) + ' ' + name + '의 짝');
+    const btns = KOR.map((k) => {
+      const b = el('button', 'pill', k);
+      b.type = 'button';
+      b.onclick = () => pick(i, k);
+      pills.append(b);
       return b;
     });
-    rows.push({ row, picks });
-    card.append(row);
+    row.append(label, pills);
+    rowsBox.append(row);
+    return { row, label, btns };
   });
 
-  function draw() {
-    rows.forEach(({ picks }, i) => picks.forEach((b, j) => {
-      b.classList.toggle('on', choice[i] === KOR[j]);
-      b.disabled = done;
-    }));
-    submit.disabled = done || choice.includes(null);
-  }
-
-  submit.onclick = () => {
-    done = true;
-    draw();
-    rows.forEach(({ row }, i) => row.classList.add(choice[i] === q.ans[i] ? 'right' : 'wrong'));
-    const ok = choice.every((c, i) => c === q.ans[i]);
-    finish(card, q, ok, '내 답: ' + choice.map((k, i) => (i + 1) + '-' + k).join(' · '));
-    actions.remove();
-  };
-
-  const actions = el('div', 'actions');
+  const actions = el('div', 'actions stagger');
+  const submit = el('button', 'btn btn-primary', '제출하기');
+  submit.type = 'button';
+  submit.append(kbd('Enter'));
   actions.append(submit);
-  card.append(actions);
+
+  function pick(i, k) {
+    if (state.answered) return;
+    if (choice[i] === k) choice[i] = null; // 같은 글자를 다시 누르면 풀기
+    else {
+      // 한 설명은 한 용어에만: 다른 줄에서 고른 같은 글자는 풀어 준다
+      choice.forEach((c, j) => { if (c === k) choice[j] = null; });
+      choice[i] = k;
+    }
+    draw();
+  }
+  function draw() {
+    rows.forEach(({ btns }, i) => btns.forEach((b, j) => {
+      const k = KOR[j];
+      b.classList.toggle('on', choice[i] === k);
+      b.classList.toggle('taken', choice[i] !== k && choice.includes(k));
+      b.setAttribute('aria-pressed', choice[i] === k);
+    }));
+    legendItems.forEach((it, j) => it.classList.toggle('is-taken', choice.includes(KOR[j])));
+    submit.disabled = choice.includes(null);
+  }
+  function doSubmit() {
+    if (state.answered || choice.includes(null)) return;
+    rows.forEach(({ row, label, btns }, i) => {
+      btns.forEach((b) => (b.disabled = true));
+      const good = choice[i] === q.ans[i];
+      row.classList.add(good ? 'is-correct' : 'is-wrong');
+      if (!good) label.append(el('span', 'mrow-fix', '정답 ' + q.ans[i]));
+    });
+    legendItems.forEach((it) => it.classList.remove('is-taken'));
+    actions.remove();
+    const ok = choice.every((c, i) => c === q.ans[i]);
+    finish(q, ok, choice.map((k, i) => (i + 1) + '-' + k).join(' · '));
+  }
+  submit.onclick = doSubmit;
+  state.keys = (k) => { if (k === 'Enter') { doSubmit(); return true; } return false; };
+
+  area.append(legend, rowsBox, actions);
   draw();
 }
 
-function finish(card, q, ok, mine) {
-  if (ok) { state.score++; runForward(); }
-  else { state.missed.push(q); hitRock(); }
-  const gameOver = state.hearts <= 0;
+// ===== 답한 뒤 =====
+function fbRow(dt, dd) {
+  const r = el('div', 'fb-row');
+  r.append(el('dt', '', dt), el('dd', '', dd));
+  return r;
+}
+function bump(node) {
+  play(node, [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 380 });
+}
 
-  const fb = el('div', 'feedback ' + (ok ? 'right' : 'wrong'));
-  fb.append(el('strong', '', ok ? '맞았어요!' : '틀렸어요'));
-  if (mine && !ok) fb.append(el('p', '', mine));
-  fb.append(el('p', '', '정답: ' + answerText(q)));
-  fb.append(el('p', '', q.ex));
-  card.append(fb);
+function finish(q, ok, mine) {
+  if (state.answered) return;
+  state.answered = true;
 
+  let lost = false;
+  if (ok) {
+    state.score++;
+    $('qScore').textContent = state.score;
+    bump($('qScore'));
+    runForward();
+  } else {
+    state.missed.push(q);
+    lost = loseHeart();
+    hitRock();
+  }
+  setProgress(state.idx + 1);
+  state.over = settings.heartsEnd && state.hearts <= 0;
   const last = state.idx === state.list.length - 1;
-  if (gameOver) fb.append(el('p', '', '💥 하트를 모두 잃었어요!'));
-  const next = el('button', 'btn', last || gameOver ? '점수 보기' : '다음 문제');
-  next.onclick = () => {
-    if (last || gameOver) showResult();
-    else { state.idx++; renderQuestion(); }
+
+  const fb = el('div', 'feedback ' + (ok ? 'is-correct' : 'is-wrong'));
+  fb.setAttribute('role', 'status');
+  const head = el('div', 'fb-head');
+  const icon = el('span', 'fb-icon');
+  icon.append(svg(ok ? ICON.check : ICON.x));
+  const txt = el('div', '');
+  txt.append(
+    el('strong', 'fb-title', ok ? '정답이에요' : '아쉬워요, 오답이에요'),
+    el('span', 'fb-sub', ok ? '외계인이 행성 쪽으로 한 칸 달렸어요.'
+      : state.over ? '💥 하트를 모두 잃었어요!'
+      : lost ? '운석에 부딪혀 하트가 하나 줄었어요.'
+      : '하트는 없지만 계속 달려요.'));
+  head.append(icon, txt);
+
+  const rows = el('dl', 'fb-rows');
+  if (!ok && mine) rows.append(fbRow('내 답', mine));
+  rows.append(fbRow('정답', answerText(q)));
+
+  const ex = el('p', 'fb-ex');
+  ex.append(el('b', '', '해설'), document.createTextNode(q.ex));
+
+  const next = el('button', 'btn btn-primary btn-block', last || state.over ? '점수 보기' : '다음 문제');
+  next.type = 'button';
+  next.append(kbd('Enter'));
+  next.onclick = () => goNext(next);
+
+  fb.append(head, rows, ex, next);
+  $('card').firstElementChild.append(fb);
+  play(fb, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320 });
+  state.keys = (k) => { if (k === 'Enter') { goNext(next); return true; } return false; };
+
+  next.focus({ preventScroll: true });
+  // 다음 버튼이 화면 밖이면 보이도록 내려 준다
+  requestAnimationFrame(() => {
+    const r = next.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 8) smoothScroll(window.scrollY + r.bottom - window.innerHeight + 24);
+  });
+}
+
+function goNext(btn) {
+  if (advancing || !state.answered) return;
+  advancing = true;
+  btn.disabled = true;
+  state.keys = null;
+  const last = state.idx === state.list.length - 1;
+  if (last || state.over) {
+    showResult();
+    return;
+  }
+  state.idx++;
+  const top = $('quiz').getBoundingClientRect().top;
+  if (top < 0) smoothScroll(window.scrollY + top);
+  renderQuestion(false).then(() => { advancing = false; });
+}
+
+// ===== 결과 =====
+let countRaf = 0;
+function countUp(node, to, dur) {
+  cancelAnimationFrame(countRaf);
+  if (motionOff() || to === 0) { node.textContent = to; return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / dur);
+    node.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) countRaf = requestAnimationFrame(step);
   };
-  const actions = el('div', 'actions');
-  actions.append(next);
-  card.append(actions);
-  next.focus();
+  countRaf = requestAnimationFrame(step);
 }
 
 function showResult() {
   const total = state.list.length;
   const part = PARTS.find((p) => p.id === state.part);
-  $('resultPart').textContent = 'Part ' + part.id + ' · ' + part.name;
-  $('score').innerHTML = '';
-  $('score').append(document.createTextNode(state.score + ' '), el('small', '', '/ ' + total));
-  const rate = state.score / total;
   const solved = state.idx + 1;
-  $('resultMsg').textContent =
-    state.hearts <= 0 ? '💥 하트를 모두 잃었어요. ' + solved + '번째 문제에서 멈췄어요. 다시 도전해 봐요!'
-    : rate === 1 ? '🪐 모두 맞혀서 행성에 도착했어요!'
-    : '🏁 끝까지 달렸어요! 남은 하트 ' + state.hearts + '개. ' + (rate >= 0.7 ? '틀린 문제만 다시 볼까요?' : '틀린 문제를 보고 다시 풀어 봐요.');
-  const ul = $('missed');
-  ul.innerHTML = '';
-  state.missed.forEach((q) => ul.append(el('li', '', 'Q' + q.n + ' · ' + q.q + ' → ' + answerText(q))));
-  show('result');
+  const rate = state.score / total;
+
+  // 최고 기록
+  const prev = best[state.part];
+  let bestText = '';
+  if (prev == null) bestText = '첫 기록이 저장됐어요';
+  else if (state.score > prev) bestText = '최고 기록 갱신! (이전 ' + prev + '점)';
+  if (prev == null || state.score > prev) {
+    best[state.part] = state.score;
+    store.set('best', best);
+    renderParts();
+  }
+
+  goTo('result', () => {
+    $('rPart').textContent = 'Part ' + part.id + ' · ' + part.name;
+    if (state.over) {
+      $('rTitle').textContent = '하트를 모두 잃었어요';
+      $('rMsg').textContent = solved + '번째 문제에서 멈췄어요. 다시 도전해 봐요!';
+    } else if (rate === 1) {
+      $('rTitle').textContent = '🪐 행성에 도착했어요!';
+      $('rMsg').textContent = '모든 문제를 맞혔어요.';
+    } else {
+      $('rTitle').textContent = '🏁 끝까지 달렸어요';
+      $('rMsg').textContent = '남은 하트 ' + state.hearts + '개. ' + (rate >= 0.7 ? '틀린 문제만 다시 볼까요?' : '틀린 문제를 보고 다시 풀어 봐요.');
+    }
+    $('rTotal').textContent = '/ ' + total + ' · ' + Math.round(rate * 100) + '%';
+    $('rScore').textContent = '0';
+    $('rBestWrap').hidden = !bestText;
+    $('rBest').textContent = bestText;
+    $('sRight').textContent = state.score;
+    $('sWrong').textContent = state.missed.length;
+    $('sHearts').textContent = state.hearts;
+    $('sDone').textContent = solved + '/' + total;
+
+    const fg = $('ringFg');
+    fg.style.transition = 'none';
+    fg.style.strokeDashoffset = RING_C;
+    void fg.getBoundingClientRect();
+    fg.style.transition = '';
+
+    const list = $('missList');
+    list.textContent = '';
+    $('rMissCount').textContent = state.missed.length ? state.missed.length + '문제' : '';
+    if (!state.missed.length) list.append(el('p', 'empty', '틀린 문제가 없어요. 완벽해요!'));
+    state.missed.forEach((q) => {
+      const d = el('details', 'miss');
+      const s = el('summary');
+      s.append(el('span', 'chip chip-num', 'Q' + q.n), el('span', 'miss-text', q.q), svg(ICON.chev, 'chev'));
+      const body = el('div', 'miss-body');
+      const ans = el('p');
+      ans.append(el('strong', '', '정답 '), document.createTextNode(answerText(q)));
+      body.append(ans, el('p', '', q.ex));
+      d.append(s, body);
+      list.append(d);
+    });
+
+    document.querySelectorAll('#result .r-in').forEach((n, i) => enter(n, 80 + i * 60, 12));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fg.style.strokeDashoffset = RING_C * (1 - rate);
+    }));
+    countUp($('rScore'), state.score, 900);
+    advancing = false;
+  });
 }
 
 $('retry').onclick = () => startPart(state.part);
-$('toStart').onclick = () => show('start');
+$('toHome').onclick = () => goTo('home');
+
+// ===== 모달 =====
+let openModal = null;
+let lastFocus = null;
+const isSheet = () => window.innerWidth <= 480;
+
+function showModal(id) {
+  if (openModal) return;
+  const m = $(id);
+  lastFocus = document.activeElement;
+  m.hidden = false;
+  openModal = m;
+  document.body.style.overflow = 'hidden';
+  play(m.querySelector('.scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  play(m.querySelector('.sheet'), isSheet()
+    ? [{ transform: 'translateY(100%)' }, { transform: 'none' }]
+    : [{ opacity: 0, transform: 'translateY(12px) scale(.97)' }, { opacity: 1, transform: 'none' }],
+    { duration: isSheet() ? 360 : 280 });
+  const f = m.querySelector('[data-autofocus]');
+  if (f) f.focus({ preventScroll: true });
+}
+async function closeModal() {
+  const m = openModal;
+  if (!m) return;
+  openModal = null;
+  const a = play(m.querySelector('.scrim'), [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: EASE_IN, fill: 'forwards' });
+  const b = play(m.querySelector('.sheet'), isSheet()
+    ? [{ transform: 'none' }, { transform: 'translateY(100%)' }]
+    : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.98)' }],
+    { duration: 180, easing: EASE_IN, fill: 'forwards' });
+  await Promise.all([settle(a), settle(b)]);
+  m.hidden = true;
+  if (a) a.cancel();
+  if (b) b.cancel();
+  document.body.style.overflow = '';
+  if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+}
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => {
+  if (e.target.closest('[data-close]')) closeModal();
+}));
+function trapFocus(e) {
+  const f = Array.from(openModal.querySelectorAll('button:not(:disabled)'));
+  if (!f.length) return;
+  const first = f[0], lastEl = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+  else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+}
+
+// 그만하기
+$('quitBtn').onclick = () => showModal('quitModal');
+$('quitConfirm').onclick = async () => {
+  if (!openModal) return;
+  await closeModal();
+  goTo('home');
+};
+
+// 설정
+function applyMotionSetting() {
+  document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
+}
+function syncSettings() {
+  $('swMotion').setAttribute('aria-checked', String(settings.reduceMotion));
+  $('swHearts').setAttribute('aria-checked', String(settings.heartsEnd));
+  $('clearBest').disabled = Object.keys(best).length === 0;
+}
+$('openSettings').onclick = () => { syncSettings(); showModal('settingsModal'); };
+$('swMotion').onclick = () => {
+  settings.reduceMotion = !settings.reduceMotion;
+  applyMotionSetting();
+  store.set('settings', settings);
+  syncSettings();
+};
+$('swHearts').onclick = () => {
+  settings.heartsEnd = !settings.heartsEnd;
+  store.set('settings', settings);
+  syncSettings();
+};
+$('clearBest').onclick = () => {
+  const b = $('clearBest');
+  best = {};
+  store.set('best', best);
+  renderParts();
+  b.textContent = '지웠어요';
+  b.disabled = true;
+  setTimeout(() => { b.textContent = '지우기'; }, 1500);
+};
+
+// ===== 키보드 =====
+document.addEventListener('keydown', (e) => {
+  if (openModal) {
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+    else if (e.key === 'Tab') trapFocus(e);
+    return;
+  }
+  if (current !== 'quiz' || !state || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.key === 'Escape') { showModal('quitModal'); return; }
+  // 버튼에 포커스가 있으면 Enter/Space 는 그 버튼이 처리
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button')) return;
+  if (state.keys && state.keys(e.key)) e.preventDefault();
+});
+
+// ===== 시작 =====
+applyMotionSetting();
+renderParts();
+document.querySelectorAll('#home .nav, #home .hero > *, #home .section-head, #home .part')
+  .forEach((n, i) => enter(n, i * 55, 12));
 </script>
 </body>
 </html>
