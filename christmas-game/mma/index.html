@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SANTA VS RUDOLPH: MMA CAREER</title>
+  <meta name="description" content="산타가 루돌프에게 도전하는 3D MMA 커리어 게임">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="floats"></div>
+
+  <!-- 불러오는 중 -->
+  <div id="loading" class="screen show">
+    <div class="center-box">
+      <div class="logo sm">SANTA <i>VS</i> RUDOLPH</div>
+      <div class="spinner"></div>
+      <p id="loading-text">Loading…</p>
+    </div>
+  </div>
+
+  <!-- 언어 선택 (첫 실행) -->
+  <section id="s-lang" class="screen">
+    <div class="center-box panel">
+      <div class="logo sm">SANTA <i>VS</i> RUDOLPH</div>
+      <h2>언어를 선택하세요</h2>
+      <p class="muted">Choose your language</p>
+      <div class="row gap">
+        <button class="btn big" data-lang="ko">한국어</button>
+        <button class="btn big" data-lang="en">English</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 메인 메뉴 -->
+  <section id="s-menu" class="screen">
+    <div class="menu-wrap">
+      <div class="logo-block">
+        <div class="logo">SANTA <i>VS</i> RUDOLPH</div>
+        <div class="logo-sub">MMA CAREER</div>
+        <p class="tagline" data-i18n="tagline"></p>
+      </div>
+      <nav class="menu-list">
+        <button class="mbtn" id="m-continue" data-i18n="m_continue"></button>
+        <button class="mbtn" id="m-new" data-i18n="m_career_new"></button>
+        <button class="mbtn" id="m-training" data-i18n="m_training"></button>
+        <button class="mbtn" id="m-profile" data-i18n="m_profile"></button>
+        <button class="mbtn" id="m-exh" data-i18n="m_exhibition"></button>
+        <button class="mbtn" id="m-settings" data-i18n="m_settings"></button>
+        <button class="mbtn" id="m-controls" data-i18n="m_controls"></button>
+      </nav>
+    </div>
+    <div class="menu-foot">Three.js · Web Audio · v1.0</div>
+  </section>
+
+  <!-- 커리어 -->
+  <section id="s-career" class="screen dim">
+    <div class="page">
+      <header class="page-head"><h1 data-i18n="career_title"></h1><div class="wallet" id="c-wallet"></div><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <div class="grid3">
+        <div class="card" id="c-event"></div>
+        <div class="card hero" id="c-next"></div>
+        <div class="card" id="c-rank"></div>
+      </div>
+      <div class="grid2">
+        <div class="card" id="c-record"></div>
+        <div class="card scroll" id="c-history"></div>
+      </div>
+      <div class="row end gap">
+        <button class="btn" id="c-train" data-i18n="go_training"></button>
+        <button class="btn primary big" id="c-fight" data-i18n="start_fight"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 훈련 -->
+  <section id="s-training" class="screen dim">
+    <div class="page">
+      <header class="page-head"><h1 data-i18n="training_title"></h1><div class="wallet" id="t-wallet"></div><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <div class="grid-train">
+        <div class="card" id="t-stats"></div>
+        <div class="card">
+          <div class="tabs" id="t-tabs">
+            <button data-tab="train" class="on" data-i18n="train_tab"></button>
+            <button data-tab="coach" data-i18n="coach_tab"></button>
+            <button data-tab="equip" data-i18n="equip_tab"></button>
+            <button data-tab="gym" data-i18n="gym_tab"></button>
+            <button data-tab="skill" data-i18n="skill_tab"></button>
+          </div>
+          <div id="t-body" class="scroll"></div>
+          <div id="t-log" class="log"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 선수 정보 -->
+  <section id="s-profile" class="screen dim">
+    <div class="page">
+      <header class="page-head"><h1 data-i18n="profile_title"></h1><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <div class="grid2" id="p-body"></div>
+    </div>
+  </section>
+
+  <!-- 빠른 대전 -->
+  <section id="s-exh" class="screen dim">
+    <div class="page">
+      <header class="page-head"><h1 data-i18n="exh_title"></h1><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <p class="muted" data-i18n="exh_pick"></p>
+      <div class="opp-grid" id="x-list"></div>
+      <div class="row gap center" id="x-diff"></div>
+      <div class="row end"><button class="btn primary big" id="x-start" data-i18n="exh_start"></button></div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="s-settings" class="screen dim">
+    <div class="page narrow">
+      <header class="page-head"><h1 data-i18n="settings_title"></h1><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <div class="card scroll" id="set-body"></div>
+    </div>
+  </section>
+
+  <!-- 키 설정 -->
+  <section id="s-keys" class="screen dim">
+    <div class="page narrow">
+      <header class="page-head"><h1 data-i18n="keys_title"></h1><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <p class="muted" data-i18n="key_hint"></p>
+      <div class="card scroll" id="keys-body"></div>
+      <div class="row end"><button class="btn" id="keys-reset" data-i18n="reset_keys"></button></div>
+    </div>
+  </section>
+
+  <!-- 조작법 -->
+  <section id="s-controls" class="screen dim">
+    <div class="page narrow">
+      <header class="page-head"><h1 data-i18n="controls_title"></h1><button class="btn ghost" data-back data-i18n="back"></button></header>
+      <div class="card scroll" id="ctl-body"></div>
+    </div>
+  </section>
+
+  <!-- 경기 전 -->
+  <section id="s-prefight" class="screen dim">
+    <div class="vs-wrap">
+      <div class="vs-side" id="vs-a"></div>
+      <div class="vs-mid"><div class="vs">VS</div><div id="vs-event" class="muted"></div><button class="btn primary big" id="vs-go" data-i18n="fight"></button><button class="btn ghost" data-back data-i18n="back"></button></div>
+      <div class="vs-side" id="vs-b"></div>
+    </div>
+  </section>
+
+  <!-- 경기 HUD -->
+  <section id="hud" class="screen">
+    <div class="hud-top">
+      <div class="hud-f left">
+        <div class="hud-name" id="h-name-a"></div>
+        <div class="bar hp"><i id="h-hp-a"></i><b id="h-hpd-a"></b></div>
+        <div class="bar st"><i id="h-st-a"></i></div>
+      </div>
+      <div class="hud-clock"><div id="h-round"></div><div id="h-time">5:00</div></div>
+      <div class="hud-f right">
+        <div class="hud-name" id="h-name-b"></div>
+        <div class="bar hp"><i id="h-hp-b"></i><b id="h-hpd-b"></b></div>
+        <div class="bar st"><i id="h-st-b"></i></div>
+      </div>
+    </div>
+    <div class="hud-special">
+      <div class="sp-label" data-i18n="special_gauge"></div>
+      <div class="bar sp"><i id="h-sp"></i><span class="tick" style="left:35%"></span><span class="tick" style="left:50%"></span></div>
+      <div class="sp-icons" id="h-sp-icons"></div>
+    </div>
+    <div id="h-notes"></div>
+    <div id="h-banner"><div class="b-main"></div><div class="b-sub"></div></div>
+    <div id="h-sub" hidden><div class="sub-name"></div><div class="bar subm"><i></i></div><div class="sub-hint"></div></div>
+    <div id="h-prompt" hidden></div>
+    <div id="h-hint"></div>
+  </section>
+
+  <!-- 휴식 -->
+  <section id="s-rest" class="screen dim">
+    <div class="center-box panel wide">
+      <h2 id="r-title"></h2>
+      <div class="grid2 tight" id="r-stats"></div>
+      <h3 data-i18n="corner"></h3>
+      <ul id="r-tips" class="tips"></ul>
+      <p id="r-count" class="muted"></p>
+      <button class="btn primary" id="r-skip" data-i18n="skip"></button>
+    </div>
+  </section>
+
+  <!-- 일시정지 -->
+  <section id="s-pause" class="screen dim">
+    <div class="center-box panel">
+      <h2 data-i18n="pause_title"></h2>
+      <div class="col gap">
+        <button class="btn primary" id="p-resume" data-i18n="resume"></button>
+        <button class="btn" id="p-controls" data-i18n="m_controls"></button>
+        <button class="btn" id="p-settings" data-i18n="m_settings"></button>
+        <button class="btn danger" id="p-forfeit" data-i18n="forfeit"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="s-result" class="screen dim">
+    <div class="center-box panel wide" id="res-body"></div>
+  </section>
+
+  <!-- 엔딩 -->
+  <section id="s-ending" class="screen dim">
+    <div class="center-box panel wide ending">
+      <div class="logo sm">SANTA <i>VS</i> RUDOLPH</div>
+      <h1 data-i18n="ending_title"></h1>
+      <p data-i18n="ending_text"></p>
+      <div class="champ-belt">🏆 <span data-i18n="champion_badge"></span></div>
+      <button class="btn primary" id="end-ok" data-i18n="continue_btn"></button>
+    </div>
+  </section>
+
+  <!-- 확인 창 -->
+  <div id="modal" class="screen dim">
+    <div class="center-box panel">
+      <p id="modal-text"></p>
+      <div class="row gap center"><button class="btn" id="modal-no" data-i18n="cancel"></button><button class="btn primary" id="modal-yes" data-i18n="confirm"></button></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+
+  <!-- 파일 순서를 바꾸지 마세요: 뒤 파일이 앞 파일을 사용합니다 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/rig.js"></script>
+  <script src="js/arena.js"></script>
+  <script src="js/fighter.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/match.js"></script>
+  <script src="js/career.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
