@@ -62,14 +62,10 @@
   <section id="s-career" class="screen dim">
     <div class="page">
       <header class="page-head"><h1 data-i18n="career_title"></h1><div class="wallet" id="c-wallet"></div><button class="btn ghost" data-back data-i18n="back"></button></header>
-      <div class="grid3">
-        <div class="card" id="c-event"></div>
+      <!-- 한 화면 요약 + 누르면 열리는 팝업 -->
+      <div class="career-main">
         <div class="card hero" id="c-next"></div>
-        <div class="card" id="c-rank"></div>
-      </div>
-      <div class="grid2">
-        <div class="card" id="c-record"></div>
-        <div class="card scroll" id="c-history"></div>
+        <div class="tile-grid" id="c-tiles"></div>
       </div>
       <div class="row end gap">
         <button class="btn" id="c-train" data-i18n="go_training"></button>
@@ -91,6 +87,7 @@
             <button data-tab="equip" data-i18n="equip_tab"></button>
             <button data-tab="gym" data-i18n="gym_tab"></button>
             <button data-tab="skill" data-i18n="skill_tab"></button>
+            <button data-tab="moves" data-i18n="tab_moves"></button>
           </div>
           <div id="t-body" class="scroll"></div>
           <div id="t-log" class="log"></div>
@@ -226,6 +223,12 @@
     <div class="center-box panel">
       <p id="modal-text"></p>
       <div class="row gap center"><button class="btn" id="modal-no" data-i18n="cancel"></button><button class="btn primary" id="modal-yes" data-i18n="confirm"></button></div>
+    </div>
+  </div>
+  <div id="popup" class="screen dim">
+    <div class="panel popup-box">
+      <div class="popup-head"><h2 id="pop-title"></h2><button class="btn ghost sm" id="pop-close" data-i18n="pop_close"></button></div>
+      <div id="pop-body"></div>
     </div>
   </div>
   <div id="toast"></div>

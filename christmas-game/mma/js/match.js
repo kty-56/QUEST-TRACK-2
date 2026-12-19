@@ -51,7 +51,7 @@
       const prof = o.profile;
       const santaDef = { look: D.SANTA_LOOK, stats: prof.stats, style: 'mma' };
       const oppDef = D.FIGHTERS[o.oppId];
-      this.santa = new MMA.Fighter({ id: 0, def: santaDef, isPlayer: true, scene: this.scene, name: t('profile_name'), unlocks: prof.unlocks });
+      this.santa = new MMA.Fighter({ id: 0, def: santaDef, isPlayer: true, scene: this.scene, name: t('profile_name'), unlocks: prof.unlocks, moveUp: prof.moveUp, styleMod: (D.SANTA_STYLES[prof.style] || {}).mod });
       this.opp = new MMA.Fighter({ id: 1, def: oppDef, scene: this.scene, name: oppDef.name[MMA.I18N.lang] || oppDef.name.en, noseLight: o.quality !== 'low' });
       this.fighters = [this.santa, this.opp];
       this.ai = new MMA.AI(this.opp, o.diff, prof.habits);
@@ -138,7 +138,9 @@
       this.resolveHit(att, def, mv, z.p.clone());
     }
     resolveHit(att, def, mv, pos) {
-      let dmg = mv.dmg * (0.55 + att.stats[mv.pow] / 90) * (att.st < 10 ? 0.7 : 1) * att.dmgMult * (att.rage ? 1.15 : 1);
+      const up = att.moveUp[att.act && att.act.name] || {};
+      let dmg = mv.dmg * (0.55 + att.stats[mv.pow] / 90) * att.fatigueDmg() * att.dmgMult * (att.rage ? 1.15 : 1)
+        * (1 + D.UPGRADE.powPer * (up.p || 0)) * (mv.kind === 'kick' ? att.sm.kickDmg : att.sm.punchDmg) * def.sm.taken;
       dmg *= 1 - def.stats.defense / 400;
       dmg *= 1 + 0.06 * Math.min(5, Math.max(0, att.combo - 1));
       let counter = false;
@@ -236,7 +238,7 @@
         return;
       }
       if (a === 'clinch') { // 이탈
-        const p = 0.45 + (f.stats.wrestling - o.stats.wrestling) / 150 + (o.st < 15 ? 0.2 : 0);
+        const p = 0.45 + (f.stats.wrestling - o.stats.wrestling) / 150 + (o.st < 15 ? 0.2 : 0) + f.sm.clinch - o.sm.clinch;
         f.st -= 4;
         if (rnd() < p) this.breakClinch(t('clinch_break'));
         return;
@@ -246,7 +248,7 @@
         f.st -= 10; f.fs.tdAtt++;
         if (f === this.santa) this.ai.observe('td', this.time);
         const body = !f.isSanta || f.hasMoveUnlock('bodylock');
-        const p = 0.4 + (f.stats.wrestling - o.stats.wrestling) / 110 + (o.st < 15 ? 0.2 : 0) + (body ? 0.1 : 0);
+        const p = 0.4 + (f.stats.wrestling - o.stats.wrestling) / 110 + (o.st < 15 ? 0.2 : 0) + (body ? 0.1 : 0) + f.sm.td - o.sm.td;
         if (rnd() < p) { f.fs.td++; this.rstat(f).td++; this.startGround(f, o, body ? 'side' : 'guard'); this.banner(t('takedown'), '', 900); MMA.Audio.play('thud'); MMA.Audio.cheer(0.6); }
         else { this.breakClinch(t('td_defended')); f.state = 'stumble'; f.stunT = 0.5; }
       }
@@ -384,10 +386,10 @@
         g.advT[idx] = 0.9; f.st -= 6;
         if (top) {
           if (g.pos === 'mount') return;
-          const p = 0.33 + (f.stats.ground - o.stats.ground) / 120 + (o.st < 15 ? 0.2 : 0) - (o.gdefT > 0 ? 0.15 : 0);
+          const p = 0.33 + (f.stats.ground - o.stats.ground) / 120 + (o.st < 15 ? 0.2 : 0) + f.sm.ground - o.sm.ground - (o.gdefT > 0 ? 0.15 : 0);
           if (rnd() < p) { g.pos = g.pos === 'guard' ? 'side' : 'mount'; g.idle = 0; this.note(t('pos_' + g.pos), 'info'); MMA.Audio.cheer(0.3); }
         } else {
-          const p = 0.3 + ((f.stats.ground + f.stats.wrestling) - (o.stats.ground + o.stats.wrestling)) / 240 + (o.st < 15 ? 0.2 : 0);
+          const p = 0.3 + ((f.stats.ground + f.stats.wrestling) - (o.stats.ground + o.stats.wrestling)) / 240 + (o.st < 15 ? 0.2 : 0) + f.sm.ground - o.sm.ground;
           if (rnd() < p) {
             g.idle = 0;
             if (g.pos === 'mount') { g.pos = 'side'; this.note(t('escape'), 'info'); }
@@ -405,6 +407,7 @@
         const name = top ? (g.pos === 'side' ? 'sub_armtri' : (rnd() < 0.5 ? 'sub_armbar' : 'sub_kimura')) : (rnd() < 0.5 ? 'sub_triangle' : 'sub_armbar');
         let prog = 28 + (f.stats.ground - o.stats.ground) * 0.35;
         if (f.isSanta && f.hasMoveUnlock('subs')) prog += 12;
+        prog += f.sm.sub * 100;
         g.sub = { att: f, def: o, prog: clamp(prog, 10, 60), t: 0, name };
         this.note(t('sub_attempt', { name: t(name) }), 'sub');
         MMA.Audio.cheer(0.5);
@@ -432,7 +435,7 @@
           if (!f.act.hit && f.act.t / f.act.dur >= f.act.mv.act[0]) {
             f.act.hit = true; g.idle = 0;
             const o = this.other(f), top = f === T;
-            let dmg = f.act.mv.dmg * (0.55 + f.stats.punch / 90) * f.dmgMult * (top ? { guard: 0.75, side: 1.0, mount: 1.35 }[g.pos] : 0.35);
+            let dmg = f.act.mv.dmg * (0.55 + f.stats.punch / 90) * f.dmgMult * f.fatigueDmg() * f.sm.punchDmg * this.other(f).sm.taken * (top ? { guard: 0.75, side: 1.0, mount: 1.35 }[g.pos] : 0.35);
             if (o.gdefT > 0) dmg *= 0.4;
             dmg *= 1 - o.stats.defense / 400;
             o.hp -= dmg * HP_SCALE * 1.2; o.rig.flashT = 0.12; f.fs.landed++; f.fs.sig++; this.rstat(f).sig++; this.rstat(f).dmg += dmg;

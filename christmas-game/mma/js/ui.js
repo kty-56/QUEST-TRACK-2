@@ -34,6 +34,9 @@
       $('#p-forfeit').onclick = () => { this.click(); this.confirm(t('forfeit_confirm'), () => MMA.App.forfeit()); };
       $('#r-skip').onclick = () => { this.click(); MMA.App.endRest(); };
       $('#end-ok').onclick = () => { this.click(); this.stack = []; this.go('s-menu', true); this.go('s-career'); };
+      $('#pop-close').onclick = () => { this.click(); this.closePopup(); };
+      $('#popup').addEventListener('click', e => { if (e.target.id === 'popup' && !this._spinning) this.closePopup(); });
+      window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#popup').classList.contains('show')) { e.stopPropagation(); if (!this._spinning) this.closePopup(); } }, true);
       $('#modal-no').onclick = () => { this.click(); $('#modal').classList.remove('show'); };
       $('#modal-yes').onclick = () => { this.click(); $('#modal').classList.remove('show'); if (this._yes) this._yes(); };
       // 키 설정: 다음에 누르는 키를 기록
@@ -47,6 +50,9 @@
     click() { MMA.Audio.init(); MMA.Audio.play('ui'); },
     setLang(l) { MMA.I18N.lang = l; MMA.I18N.apply(); if (this.cur) this.render(this.cur); },
     toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('on'), 2000); },
+    popup(title, html) { $('#pop-title').textContent = title; $('#pop-body').innerHTML = html; $('#popup').classList.add('show'); $('#pop-body').scrollTop = 0; },
+    closePopup() { $('#popup').classList.remove('show'); this._pop = null; if (this.cur === 's-career') this.renderCareer(); },
+    styleBadge(id) { const s = D.SANTA_STYLES.find(x => x.id === id) || D.SANTA_STYLES[0]; return `<span class="style-badge rar-${s.rar}">🎯 ${t('ss_' + s.id)} · ${t('rar_' + s.rar)}</span>`; },
     confirm(msg, yes) { $('#modal-text').textContent = msg; this._yes = yes; $('#modal').classList.add('show'); },
 
     /* 화면 이동 */
@@ -85,21 +91,76 @@
       const cur = C().current(p), op = D.FIGHTERS[cur.oppId];
       const diff = C().diffFor(cur.oppId, p, S().settings);
       $('#c-wallet').innerHTML = this.wallet(p);
-      const tiers = D.CAREER.map((td, i) => `<div class="kv"><span>${i < p.tier || p.champion ? '✅' : i === p.tier ? '▶' : '🔒'} ${t(td.key)}</span><b>${td.fights.length}</b></div>`).join('');
-      $('#c-event').innerHTML = `<h3>${t('current_event')}</h3><div class="opp-name">${cur.defense ? t('defend_title') : t(cur.tierDef.key)}</div>
-        <div class="muted">${cur.defense ? '' : t('stage_of', { a: cur.tier + 1, b: D.CAREER.length }) + ' · ' + t('fight_of', { a: cur.idx + 1, b: cur.total })}</div>
-        ${p.champion ? `<div class="tag gold">🏆 ${t('champion_badge')}</div>` : ''}<div style="margin-top:10px">${tiers}</div>`;
+      const st = D.SANTA_STYLES.find(x => x.id === p.style) || D.SANTA_STYLES[0];
       $('#c-next').innerHTML = `<h3>${t('next_opp')}</h3><div class="opp-name">${esc(C().oppName(cur.oppId))}</div>
         <div><span class="tag red">${t('st_' + op.style)}</span><span class="tag">${t('difficulty')}: ${t('diff_' + diff)}</span>${op.boss ? '<span class="tag gold">BOSS</span>' : ''}</div>
         <div class="row gap" style="margin:8px 0"><span class="muted">${t('height')} ${op.h}cm</span><span class="muted">${t('weight')} ${op.w}kg</span></div>
-        ${D.STATS.map(s => this.statBar(t('s_' + s), op.stats[s], 0, true)).join('')}`;
-      const rk = C().rankings(p);
-      $('#c-rank').innerHTML = `<h3>${t('ranking')}</h3>` + rk.map((r, i) => `<div class="rank-row${r.me ? ' me' : ''}"><span>${i === 0 ? 'C' : '#' + i}</span><span>${esc(r.name)}</span></div>`).join('') +
-        (rk.some(r => r.me) ? '' : `<div class="rank-row me"><span>—</span><span>${t('profile_name')} (${t('unranked')})</span></div>`);
-      const rec = p.record;
-      $('#c-record').innerHTML = `<h3>${t('record')}</h3><div class="big-num">${rec.w} - ${rec.l}</div><div class="muted">${t('win_methods', rec)}</div>
-        <div style="margin-top:10px">${D.STATS.map(s => this.statBar(t('s_' + s), p.stats[s], C().cap(p))).join('')}</div>`;
-      $('#c-history').innerHTML = `<h3>${t('history')}</h3>` + (p.history.length ? p.history.map(h => `<div class="hist"><span class="${h.win ? 'w' : 'l'}">${h.win ? 'W' : h.win === null ? 'D' : 'L'}</span><span>${esc(C().oppName(h.opp))}</span><span class="muted">${t('m_' + h.method)} · ${h.round}R ${h.time}</span></div>`).join('') : `<p class="muted">${t('no_history')}</p>`);
+        <div class="muted">${cur.defense ? t('defend_title') : t(cur.tierDef.key) + ' · ' + t('stage_of', { a: cur.tier + 1, b: D.CAREER.length }) + ' · ' + t('fight_of', { a: cur.idx + 1, b: cur.total })}</div>
+        ${p.champion ? `<div class="tag gold" style="margin-top:6px">🏆 ${t('champion_badge')}</div>` : ''}
+        <div style="margin-top:12px"><div class="muted" style="font-size:12px">${t('style')}</div>${this.styleBadge(p.style)}<div class="muted" style="font-size:12px;margin-top:4px">${t('ss_' + st.id + '_d')}</div></div>`;
+      const tiles = [
+        ['event', '🏟', t('pop_event'), t(cur.defense ? 'defend_title' : cur.tierDef.key)],
+        ['opp', '🥊', t('next_opp'), esc(C().oppName(cur.oppId))],
+        ['rank', '📊', t('pop_rank'), (r => r === 0 ? t('unranked') : r === 1 ? 'C' : '#' + (r - 1))(C().santaRank(p))],
+        ['record', '📈', t('pop_record'), `${p.record.w} - ${p.record.l}`],
+        ['history', '📜', t('pop_history'), p.history.length + ''],
+        ['roulette', '🎰', t('roulette'), t('spin_btn', { c: D.ROULETTE_COST })]
+      ];
+      $('#c-tiles').innerHTML = tiles.map(x => `<button class="tile" data-pop="${x[0]}"><div class="ic">${x[1]}</div><div class="tt">${x[2]}</div><div class="sub">${x[3]}</div></button>`).join('');
+      $('#c-tiles').querySelectorAll('[data-pop]').forEach(b => b.onclick = () => { this.click(); this.careerPopup(b.dataset.pop); });
+    },
+    careerPopup(kind) {
+      const p = S().profile; if (!p) return;
+      const cur = C().current(p), op = D.FIGHTERS[cur.oppId];
+      this._pop = kind;
+      if (kind === 'event') {
+        const tiers = D.CAREER.map((td, i) => `<div class="kv"><span>${i < p.tier || p.champion ? '✅' : i === p.tier ? '▶' : '🔒'} ${t(td.key)}</span><b>${td.fights.length}</b></div>`).join('');
+        this.popup(t('pop_event'), `<div class="opp-name">${cur.defense ? t('defend_title') : t(cur.tierDef.key)}</div>
+          <div class="muted">${cur.defense ? '' : t('stage_of', { a: cur.tier + 1, b: D.CAREER.length }) + ' · ' + t('fight_of', { a: cur.idx + 1, b: cur.total })}</div>
+          ${p.champion ? `<div class="tag gold">🏆 ${t('champion_badge')}</div>` : ''}<div style="margin-top:10px">${tiers}</div>`);
+      } else if (kind === 'opp') {
+        this.popup(t('next_opp'), `<div class="opp-name">${esc(C().oppName(cur.oppId))}</div>
+          <div><span class="tag red">${t('st_' + op.style)}</span>${op.boss ? '<span class="tag gold">BOSS</span>' : ''}</div>
+          <div style="margin-top:8px">${D.STATS.map(s => this.statBar(t('s_' + s), op.stats[s], 0, true)).join('')}</div>`);
+      } else if (kind === 'rank') {
+        const rk = C().rankings(p);
+        this.popup(t('pop_rank'), rk.map((r, i) => `<div class="rank-row${r.me ? ' me' : ''}"><span>${i === 0 ? 'C' : '#' + i}</span><span>${esc(r.name)}</span></div>`).join('') +
+          (rk.some(r => r.me) ? '' : `<div class="rank-row me"><span>—</span><span>${t('profile_name')} (${t('unranked')})</span></div>`));
+      } else if (kind === 'record') {
+        const rec = p.record;
+        this.popup(t('pop_record'), `<div class="big-num">${rec.w} - ${rec.l}</div><div class="muted">${t('win_methods', rec)}</div>
+          <div style="margin-top:10px">${D.STATS.map(s => this.statBar(t('s_' + s), p.stats[s], C().cap(p))).join('')}</div>`);
+      } else if (kind === 'history') {
+        this.popup(t('pop_history'), p.history.length ? p.history.map(h => `<div class="hist"><span class="${h.win ? 'w' : 'l'}">${h.win ? 'W' : h.win === null ? 'D' : 'L'}</span><span>${esc(C().oppName(h.opp))}</span><span class="muted">${t('m_' + h.method)} · ${h.round}R ${h.time}</span></div>`).join('') : `<p class="muted">${t('no_history')}</p>`);
+      } else if (kind === 'roulette') this.renderRoulette();
+    },
+    renderRoulette(resultHtml) {
+      const p = S().profile;
+      const cells = D.SANTA_STYLES.map(s => `<div class="cell rar-${s.rar}">${t('ss_' + s.id)}<small>${t('rar_' + s.rar)}</small></div>`).join('');
+      this.popup(t('roulette'), `<p class="muted">${t('roulette_d', { c: D.ROULETTE_COST })}</p>
+        <div>${t('style')}: ${this.styleBadge(p.style)} <span class="pill gold">🪙 ${p.money} KTY</span></div>
+        <div class="roulette"><div class="strip" id="rl-strip">${cells.repeat(8)}</div></div>
+        <div id="rl-res" style="min-height:22px;font-weight:800;text-align:center">${resultHtml || ''}</div>
+        <div class="row center" style="margin:8px 0 12px"><button class="btn primary" id="rl-spin" ${p.money < D.ROULETTE_COST ? 'disabled' : ''}>${t('spin_btn', { c: D.ROULETTE_COST })}</button></div>
+        <div class="style-list">${D.SANTA_STYLES.map(s => `<div class="${s.id === p.style ? 'me' : ''}"><b class="rar-${s.rar}">${t('ss_' + s.id)}</b> <span class="muted">(${t('rar_' + s.rar)})</span><br>${t('ss_' + s.id + '_d')}</div>`).join('')}</div>`);
+      const box = $('#pop-body .roulette'), strip = $('#rl-strip');
+      const W = 140, n = D.SANTA_STYLES.length, idx = Math.max(0, D.SANTA_STYLES.findIndex(s => s.id === p.style));
+      const place = (i, anim) => { strip.style.transition = anim ? 'transform 2.6s cubic-bezier(0.12,0.8,0.2,1)' : 'none'; strip.style.transform = `translateX(${box.clientWidth / 2 - (i * W + W / 2)}px)`; };
+      place(n + idx, false);
+      $('#rl-spin').onclick = () => {
+        if (this._spinning) return;
+        const r = C().spinStyle(p);
+        if (!r.ok) { MMA.Audio.play('deny'); this.toast(t(r.msg)); return; }
+        S().saveProfile(); this._spinning = true; $('#rl-spin').disabled = true; $('#rl-res').textContent = t('spinning');
+        MMA.Audio.play('ui');
+        const target = n * 6 + D.SANTA_STYLES.indexOf(r.style);
+        requestAnimationFrame(() => place(target, true));
+        let ticks = 0; const tk = setInterval(() => { if (++ticks > 14) clearInterval(tk); else MMA.Audio.play('ui'); }, 150);
+        setTimeout(() => {
+          this._spinning = false; MMA.Audio.play(r.style.rar === 'legend' || r.style.rar === 'epic' ? 'bell' : 'train');
+          if (this._pop === 'roulette') this.renderRoulette(r.same ? t('same_style') : t('got_style', { s: t('ss_' + r.style.id) }));
+        }, 2800);
+      };
     },
     renderTraining() {
       const p = S().profile; if (!p) return;
@@ -123,6 +184,16 @@
         const c = D.GYM.cost(p.gym);
         h = `<div class="item"><div class="grow"><div class="nm">${t('gym_name', { l: p.gym })}</div><div class="ds">${t('gym_desc')} · ${t('cap_info', { n: cap, l: p.gym })}</div></div>
           ${p.gym >= D.GYM.maxLevel ? `<span class="tag gold">${t('gym_max')}</span>` : `<button class="btn sm primary" data-gym ${p.money < c ? 'disabled' : ''}>${t('gym_up', { c })}</button>`}</div>`;
+      } else if (this.trainTab === 'moves') {
+        const pips = n => `<span class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+        h = D.STRIKES.map(name => {
+          const mv = D.MOVES[name], has = C().hasMove(p, name), u = p.moveUp[name] || { p: 0, s: 0 };
+          const btn = k => { const lv = u[k] || 0; return lv >= D.UPGRADE.max ? `<span class="tag gold">${t(k === 'p' ? 'up_pow' : 'up_spd')} ${t('up_max')}</span>`
+            : `<button class="btn sm" data-up="${name}" data-k="${k}" ${!has || p.money < D.UPGRADE.cost(lv) ? 'disabled' : ''}>${t('up_btn', { k: t(k === 'p' ? 'up_pow' : 'up_spd'), c: D.UPGRADE.cost(lv) })}</button>`; };
+          return `<div class="item"><div class="grow"><div class="nm">${t('a_' + name)} ${mv.special ? '<span class="tag gold">SP</span>' : ''}${has ? '' : ' 🔒'}</div>
+            <div class="ds">${t('up_pow')} ${pips(u.p || 0)} +${Math.round((u.p || 0) * D.UPGRADE.powPer * 100)}% · ${t('up_spd')} ${pips(u.s || 0)} +${Math.round((u.s || 0) * D.UPGRADE.spdPer * 100)}%${has ? '' : ' · ' + t('up_need')}</div></div>
+            <div class="up-row">${btn('p')}${btn('s')}</div></div>`;
+        }).join('');
       } else {
         h = D.UNLOCKS.map(u => { const ok = p.stats[u.req[0]] >= u.req[1]; return `<div class="item"><div class="grow"><div class="nm">${t(u.name)}</div><div class="ds">${t(u.desc)} · ${t('sk_req', { stat: t('s_' + u.req[0]), n: u.req[1] })}</div></div>
           ${p.unlocks.includes(u.id) ? `<span class="tag gold">${t('unlocked')}</span>` : `<button class="btn sm" data-unlock="${u.id}" ${!ok || p.money < u.cost ? 'disabled' : ''}>${ok ? t('unlock_btn', { c: u.cost }) : '🔒 ' + t('locked')}</button>`}</div>`; }).join('');
@@ -133,6 +204,7 @@
       body.querySelectorAll('[data-hire]').forEach(b => b.onclick = () => done(C().hire(p, b.dataset.hire)));
       body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => done(C().buy(p, b.dataset.buy)));
       body.querySelectorAll('[data-gym]').forEach(b => b.onclick = () => done(C().upgradeGym(p)));
+      body.querySelectorAll('[data-up]').forEach(b => b.onclick = () => done(C().upgradeMove(p, b.dataset.up, b.dataset.k)));
       body.querySelectorAll('[data-unlock]').forEach(b => b.onclick = () => done(C().unlock(p, b.dataset.unlock)));
     },
     renderProfile() {
@@ -219,7 +291,7 @@
       const op = D.FIGHTERS[opts.oppId];
       const side = (cls, name, sub, stats) => `<div class="opp-name">${esc(name)}</div><div class="muted">${sub}</div>${D.STATS.map(s => this.statBar(t('s_' + s), stats[s], 0, cls === 'b')).join('')}`;
       $('#vs-a').className = 'vs-side a'; $('#vs-b').className = 'vs-side b';
-      $('#vs-a').innerHTML = side('a', t('profile_name'), t('profile_nick') + (S().profile ? ` · ${p.record.w}-${p.record.l}` : ''), p.stats);
+      $('#vs-a').innerHTML = side('a', t('profile_name'), t('profile_nick') + (S().profile ? ` · ${p.record.w}-${p.record.l}` : '') + ` · 🎯 ${t('ss_' + (p.style || 'allround'))}`, p.stats);
       $('#vs-b').innerHTML = side('b', C().oppName(opts.oppId), `${t('st_' + op.style)} · ${t('diff_' + diff)}`, op.stats);
       const cur = opts.career ? C().current(p) : null;
       $('#vs-event').textContent = opts.career ? (cur.defense ? t('defend_title') : t(cur.tierDef.key)) : t('exh_label');

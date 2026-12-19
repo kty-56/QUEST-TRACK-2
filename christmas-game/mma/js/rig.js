@@ -73,6 +73,16 @@
     gift: Object.assign({ hips: [0, 0.25, 0], spine: [0.15, 0.35, 0], chest: [0.08, 0.5, 0], neck: [-0.05, -0.45, 0], head: [0, -0.3, 0], rSh: [-1.55, 0, 0.04], rEl: [-0.04, 0, 0], pz: 0.3, rF: -0.1 }, G_L),
     sackW: { lSh: [-2.9, 0, -0.25], rSh: [-2.9, 0, 0.25], lEl: [-0.5, 0, 0], rEl: [-0.5, 0, 0], spine: [-0.3, 0, 0], chest: [-0.1, 0, 0], hips: [0, 0, 0], py: 0.02 },
     sack: { lSh: [-1.2, 0, -0.25], rSh: [-1.2, 0, 0.25], lEl: [-0.3, 0, 0], rEl: [-0.3, 0, 0], spine: [0.55, 0, 0], chest: [0.2, 0, 0], hips: [0, 0, 0], py: -0.22, pz: 0.15 },
+    overhandW: { rSh: [-0.2, 0, -0.7], rEl: [-1.7, 0, 0], chest: [0.06, -0.15, 0], py: -0.1 },
+    overhand: Object.assign({ hips: [0, 0.1, 0], spine: [0.3, 0.35, 0], chest: [0.12, 0.45, 0], neck: [-0.3, -0.35, 0], rSh: [-2.0, 0, 0.2], rEl: [-0.35, 0, 0], py: -0.14, pz: 0.14, rF: -0.12 }, G_L),
+    supW: { rHip: [-0.8, 0, 0], rKnee: [1.4, 0, 0], ikR: 0, py: -0.05, rSh: [-0.3, 0, 0.3], rEl: [-1.9, 0, 0] },
+    superman: Object.assign({ hips: [0, 0.1, 0], spine: [0.15, 0.35, 0], chest: [0.08, 0.4, 0], neck: [-0.1, -0.35, 0], rSh: [-1.55, 0, 0.06], rEl: [-0.06, 0, 0], py: 0.1, pz: 0.25, lFy: 0.15, rFy: 0.22, rF: -0.4, lF: 0.1 }, G_L),
+    spinW: { chest: [0.06, 0.3, 0], rSh: [-0.2, 0, -0.3], rEl: [-1.8, 0, 0] },
+    spinfist: Object.assign({ hips: [0, 0, 0], spine: [0.05, 0.5, 0], chest: [0, 0.4, 0], neck: [0, -0.6, 0], rSh: [0, 0, -1.5], rEl: [-0.15, 0, 0] }, G_L),
+    flyW: { py: -0.15, rHip: [-0.4, 0, 0], rKnee: [0.8, 0, 0], ikR: 0 },
+    flyknee: { py: 0.25, hips: [0, 0.2, 0], spine: [-0.1, 0, 0], rHip: [-1.6, 0, 0], rKnee: [2.2, 0, 0], lHip: [-0.3, 0, 0.1], lKnee: [1.6, 0, 0], ikR: 0, ikL: 0, pz: 0.25, lSh: [-1.5, 0, -0.45], lEl: [-1.3, 0, 0], rSh: [-1.5, 0, 0.45], rEl: [-1.3, 0, 0] },
+    sbkCh: { rHip: [-0.9, 0, 0], rKnee: [1.8, 0, 0], ikR: 0, spine: [0.2, 0, 0], lF: 0.05 },
+    sbk: { rHip: [1.35, 0, 0], rKnee: [0.1, 0, 0], rAnk: [0.6, 0, 0], ikR: 0, spine: [0.75, 0, 0], chest: [0.1, 0, 0], neck: [-0.7, 0, 0], lF: 0.08, hips: [0, 0, 0], py: -0.05 },
     taunt1: { hips: [0, 0, 0], spine: [0, 0.1, 0], rSh: [-0.45, 0, 0.55], rEl: [-2.65, 0, 0], lSh: [-0.2, 0, 0.6], lEl: [-1.3, 0, 0], neck: [0, 0.2, 0], lF: 0.1, rF: -0.1 },
     taunt2: { hips: [0, 0, 0], spine: [-0.25, 0, 0], neck: [-0.3, 0, 0], lSh: [-0.3, 0, -0.15], lEl: [-1.3, 0, 0], rSh: [-0.3, 0, 0.15], rEl: [-1.3, 0, 0], py: -0.04, lF: 0.1, rF: -0.1 },
     hitHead: { neck: [-0.38, 0, 0], head: [-0.3, 0, 0], spine: [-0.12, 0.15, 0], chest: [-0.1, 0.15, 0], py: -0.05, pz: -0.1 },
@@ -121,6 +131,11 @@
     giftpunch: [[0, null], [0.3, 'giftW'], [0.5, 'gift'], [0.72, 'gift'], [1, null]],
     powerkick: [[0, null, 0], [0.3, 'hkCh', PI], [0.5, 'highkick', 2 * PI], [0.68, 'highkick', 2 * PI], [1, null, 2 * PI]],
     sackslam: [[0, null], [0.32, 'sackW'], [0.55, 'sack'], [0.75, 'sack'], [1, null]],
+    overhand: [[0, null], [0.22, 'overhandW'], [0.4, 'overhand'], [0.62, 'overhand'], [1, null]],
+    superman: [[0, null], [0.3, 'supW'], [0.48, 'superman'], [0.68, 'superman'], [1, null]],
+    spinfist: [[0, null, 0], [0.3, 'spinW', PI * 0.8], [0.48, 'spinfist', 2 * PI], [0.68, 'spinfist', 2 * PI], [1, null, 2 * PI]],
+    flyknee: [[0, null], [0.25, 'flyW'], [0.46, 'flyknee'], [0.68, 'flyknee'], [1, null]],
+    spinkick: [[0, null, 0], [0.3, 'sbkCh', PI * 0.8], [0.46, 'sbk', PI], [0.66, 'sbk', PI], [1, null, 2 * PI]],
     taunt: [[0, null], [0.15, 'taunt1'], [0.4, 'taunt2'], [0.62, 'taunt2'], [0.82, 'taunt1'], [1, null]],
     gpunch: [[0, null], [0.4, 'gpW'], [0.55, 'gp'], [0.75, 'gp'], [1, null]]
   };
@@ -141,7 +156,12 @@
     highkick: { yaw: [['hips', 1, 1]], pitch: [['rHip', 2, 1]], max: [0.6, 0.8] },
     powerkick: { yaw: [['hips', 1, 1]], pitch: [['rHip', 2, 1]], max: [0.6, 0.8] },
     frontkick: { yaw: [['hips', 1, 1]], pitch: [['lHip', 0, 1]], max: [0.5, 0.6] },
-    knee: { yaw: [['hips', 1, 1]], pitch: [['rHip', 0, 1]], max: [0.5, 0.5] }
+    knee: { yaw: [['hips', 1, 1]], pitch: [['rHip', 0, 1]], max: [0.5, 0.5] },
+    overhand: { yaw: [['chest', 1, 0.6], ['spine', 1, 0.4]], pitch: [['rSh', 0, 1]], max: [0.7, 0.8] },
+    superman: { yaw: [['chest', 1, 0.6], ['spine', 1, 0.4]], pitch: [['rSh', 0, 1]], max: [0.7, 0.8] },
+    spinfist: { yaw: [['chest', 1, 0.6], ['spine', 1, 0.4]], pitch: [['rSh', 2, 1]], max: [0.8, 0.8] },
+    flyknee: { yaw: [['hips', 1, 1]], pitch: [['rHip', 0, 1]], max: [0.5, 0.6] },
+    spinkick: { yaw: [['hips', 1, 1]], pitch: [['rHip', 0, 1]], max: [0.7, 0.7] }
   };
   function addAim(pose, aim, a, b) {
     for (const j of aim.yaw) pose[j[0]][j[1]] += a * j[2];

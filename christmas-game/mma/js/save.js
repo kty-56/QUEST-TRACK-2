@@ -14,7 +14,7 @@
       tier: 0, fight: 0, champion: false, defenses: 0,
       record: { w: 0, l: 0, ko: 0, tko: 0, sub: 0, dec: 0 },
       history: [], met: [],
-      coaches: [], equipment: [], gym: 1, unlocks: [],
+      coaches: [], equipment: [], gym: 1, unlocks: [], style: 'allround', moveUp: {},
       habits: { jab: 0, power: 0, kick: 0, td: 0, clinch: 0, total: 0, aggr: 0 }
     };
   }

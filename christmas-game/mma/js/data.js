@@ -26,6 +26,12 @@
     giftpunch: { kind: 'punch', limb: 'rHand',  zone: 'head', dur: 0.80, act: [0.50, 0.70], dmg: 18, st: 6,  pow: 'punch', step: 0.35, anim: 'giftpunch', cat: 'special', special: true, sp: 35, cd: 8, push: 1.4 },
     powerkick: { kind: 'kick',  limb: 'rShin',  zone: 'head', dur: 1.00, act: [0.50, 0.68], dmg: 26, st: 10, pow: 'kick',  step: 0.3,  anim: 'powerkick', cat: 'special', special: true, sp: 50, cd: 12, unlock: 'powerkick', push: 1.2 },
     sackslam:  { kind: 'punch', limb: 'sack',   zone: 'head', dur: 1.25, act: [0.55, 0.72], dmg: 30, st: 12, pow: 'punch', step: 0.2,  anim: 'sackslam', cat: 'special', special: true, sp: 100, cd: 20, unlock: 'sack', knockdown: 0.6 },
+    // 새 기술 (훈련 → 기술에서 해금)
+    overhand:  { kind: 'punch', limb: 'rHand',  zone: 'head', dur: 0.62, act: [0.40, 0.60], dmg: 13, st: 8,  pow: 'punch', step: 0.2,  anim: 'overhand', cat: 'power', unlock: 'overhand' },
+    superman:  { kind: 'punch', limb: 'rHand',  zone: 'head', dur: 0.70, act: [0.48, 0.66], dmg: 11, st: 9,  pow: 'punch', step: 0.65, anim: 'superman', cat: 'power', unlock: 'superman' },
+    spinfist:  { kind: 'punch', limb: 'rHand',  zone: 'head', dur: 0.72, act: [0.48, 0.66], dmg: 12, st: 8,  pow: 'punch', step: 0.15, anim: 'spinfist', cat: 'power', unlock: 'spinfist' },
+    flyknee:   { kind: 'kick',  limb: 'rKnee',  zone: 'body', dur: 0.78, act: [0.46, 0.66], dmg: 18, st: 12, pow: 'kick',  step: 0.7,  anim: 'flyknee',  cat: 'kick', unlock: 'flyknee', knockdown: 0.15 },
+    spinkick:  { kind: 'kick',  limb: 'rFoot',  zone: 'body', dur: 0.82, act: [0.46, 0.64], dmg: 16, st: 11, pow: 'kick',  step: 0.15, anim: 'spinkick', cat: 'kick', unlock: 'spinkick', push: 1.0 },
     // 그라운드 파운딩
     gpunch:    { kind: 'ground', dur: 0.45, act: [0.45, 0.6], dmg: 6, st: 4, pow: 'punch', anim: 'gpunch' }
   };
@@ -44,13 +50,13 @@
     boxer:     { range: 0.90, w: { jab: 5, cross: 4, lhook: 3, rhook: 3, upper: 2, body: 3, lowkick: 0.3, midkick: 0.2, frontkick: 0.2, knee: 0.3, elbow: 0.3 }, td: 0.05, clinch: 0.1, aggr: 0.6 },
     kickboxer: { range: 1.21, w: { jab: 3, cross: 3, lhook: 2, rhook: 1, upper: 1, body: 1, lowkick: 4, midkick: 4, highkick: 2, frontkick: 2, knee: 2 }, td: 0.05, clinch: 0.3, aggr: 0.6 },
     wrestler:  { range: 1.09,  w: { jab: 3, cross: 2, lhook: 1, rhook: 2, upper: 1, body: 1, lowkick: 1, frontkick: 0.5, knee: 1 }, td: 0.9, clinch: 0.6, aggr: 0.7 },
-    mma:       { range: 1.05, w: { jab: 4, cross: 3, lhook: 2, rhook: 2, upper: 1, body: 2, lowkick: 2, midkick: 2, highkick: 1, frontkick: 1, knee: 1, elbow: 1 }, td: 0.4, clinch: 0.4, aggr: 0.6 },
-    brawler:   { range: 0.94,  w: { jab: 2, cross: 4, lhook: 4, rhook: 5, upper: 3, body: 2, lowkick: 1, knee: 1 }, td: 0.15, clinch: 0.4, aggr: 0.85 },
+    mma:       { range: 1.05, w: { jab: 4, cross: 3, lhook: 2, rhook: 2, upper: 1, body: 2, lowkick: 2, midkick: 2, highkick: 1, frontkick: 1, knee: 1, elbow: 1, overhand: 1, spinkick: 0.5 }, td: 0.4, clinch: 0.4, aggr: 0.6 },
+    brawler:   { range: 0.94,  w: { jab: 2, cross: 4, lhook: 4, rhook: 5, upper: 3, body: 2, lowkick: 1, knee: 1, overhand: 3, superman: 1 }, td: 0.15, clinch: 0.4, aggr: 0.85 },
     speed:     { range: 1.25,  w: { jab: 5, cross: 3, lhook: 2, lowkick: 3, midkick: 2, frontkick: 3, highkick: 1 }, td: 0.1, clinch: 0.1, aggr: 0.45, hitrun: true },
     tank:      { range: 0.98, w: { jab: 2, cross: 3, rhook: 3, body: 4, upper: 2, frontkick: 2, knee: 1, midkick: 1 }, td: 0.15, clinch: 0.5, aggr: 0.5 },
     grappler:  { range: 1.09,  w: { jab: 3, cross: 2, lowkick: 2, frontkick: 1, knee: 1 }, td: 0.8, clinch: 0.5, aggr: 0.55, subs: true },
     trickster: { range: 1.17,  w: { jab: 3, cross: 2, frontkick: 4, lowkick: 2, body: 2, upper: 1 }, td: 0.2, clinch: 0.2, aggr: 0.45, hitrun: true },
-    boss:      { range: 1.09,  w: { jab: 4, cross: 4, lhook: 3, rhook: 4, upper: 3, body: 3, lowkick: 3, midkick: 3, highkick: 2, frontkick: 2, knee: 2, elbow: 2 }, td: 0.55, clinch: 0.5, aggr: 0.75 }
+    boss:      { range: 1.09,  w: { jab: 4, cross: 4, lhook: 3, rhook: 4, upper: 3, body: 3, lowkick: 3, midkick: 3, highkick: 2, frontkick: 2, knee: 2, elbow: 2, overhand: 2, flyknee: 1, spinkick: 1, spinfist: 1 }, td: 0.55, clinch: 0.5, aggr: 0.75 }
   };
 
   const S = (punch, kick, speed, move, health, stamina, wrestling, ground, defense, recovery) =>
@@ -166,8 +172,32 @@
     { id: 'bodylock', name: 'sk_bodylock', desc: 'sk_bodylock_d', cost: 250, req: ['wrestling', 48] },
     { id: 'powerkick', name: 'sk_powerkick', desc: 'sk_powerkick_d', cost: 450, req: ['kick', 55] },
     { id: 'subs', name: 'sk_subs', desc: 'sk_subs_d', cost: 400, req: ['ground', 55] },
-    { id: 'sack', name: 'sk_sack', desc: 'sk_sack_d', cost: 700, req: ['punch', 62] }
+    { id: 'sack', name: 'sk_sack', desc: 'sk_sack_d', cost: 700, req: ['punch', 62] },
+    { id: 'overhand', name: 'sk_overhand', desc: 'sk_overhand_d', cost: 220, req: ['punch', 44] },
+    { id: 'superman', name: 'sk_superman', desc: 'sk_superman_d', cost: 300, req: ['move', 48] },
+    { id: 'spinfist', name: 'sk_spinfist', desc: 'sk_spinfist_d', cost: 320, req: ['speed', 50] },
+    { id: 'flyknee', name: 'sk_flyknee', desc: 'sk_flyknee_d', cost: 420, req: ['kick', 54] },
+    { id: 'spinkick', name: 'sk_spinkick', desc: 'sk_spinkick_d', cost: 380, req: ['kick', 50] }
   ];
+  // 기술 강화 대상 (훈련 → 기술 탭에 나오는 순서)
+  const STRIKES = ['jab', 'cross', 'lhook', 'rhook', 'upper', 'body', 'elbow', 'overhand', 'superman', 'spinfist',
+    'lowkick', 'midkick', 'highkick', 'frontkick', 'knee', 'flyknee', 'spinkick', 'giftpunch', 'powerkick', 'sackslam'];
+  // 힘·속도 강화: 단계마다 힘 +10%, 속도 +6% (최대 5단계)
+  const UPGRADE = { max: 5, powPer: 0.10, spdPer: 0.06, cost: lv => 60 + lv * 60 };
+
+  /* 산타 싸움 스타일 (룰렛) — 실제 경기 능력에 곱해진다 */
+  const SANTA_STYLES = [
+    { id: 'allround', w: 30, rar: 'common', mod: {} },
+    { id: 'boxer', w: 16, rar: 'rare', mod: { punchDmg: 1.15, punchSpd: 1.1 } },
+    { id: 'kicker', w: 16, rar: 'rare', mod: { kickDmg: 1.15, kickSpd: 1.1 } },
+    { id: 'wrestler', w: 14, rar: 'rare', mod: { td: 0.15, clinch: 0.15, ground: 0.1 } },
+    { id: 'tank', w: 10, rar: 'epic', mod: { taken: 0.85, move: 0.95 } },
+    { id: 'speedster', w: 8, rar: 'epic', mod: { move: 1.15, punchSpd: 1.08, kickSpd: 1.08 } },
+    { id: 'marathon', w: 8, rar: 'epic', mod: { stCost: 0.8, stRegen: 1.25 } },
+    { id: 'jiujitsu', w: 6, rar: 'epic', mod: { sub: 0.15, ground: 0.2 } },
+    { id: 'reindeer', w: 2, rar: 'legend', mod: { punchDmg: 1.15, kickDmg: 1.15, taken: 0.9, stRegen: 1.15 } }
+  ];
+  const ROULETTE_COST = 100;
 
   /* 조작 — 기본 키 (설정에서 바꿀 수 있음) */
   const KEYS_EXPERT = {
@@ -175,12 +205,13 @@
     jab: 'KeyJ', cross: 'KeyK', lhook: 'KeyU', rhook: 'KeyI', upper: 'KeyO', body: 'KeyH', elbow: 'KeyL',
     lowkick: 'KeyN', midkick: 'KeyM', highkick: 'Comma', frontkick: 'KeyB', knee: 'KeyY',
     guard: 'Space', bodyguard: 'KeyC', slipL: 'KeyQ', slipR: 'KeyE', back: 'ShiftLeft',
-    clinch: 'KeyF', takedown: 'KeyG', special1: 'KeyR', special2: 'KeyT', special3: 'KeyV', taunt: 'KeyX'
+    clinch: 'KeyF', takedown: 'KeyG', special1: 'KeyR', special2: 'KeyT', special3: 'KeyV', taunt: 'KeyX',
+    overhand: 'Digit1', superman: 'Digit2', spinfist: 'Digit3', flyknee: 'Digit4', spinkick: 'Digit5'
   };
   const KEYS_EASY = {
     up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
     attack: 'KeyJ', strong: 'KeyK', guard: 'Space', dodge: 'ShiftLeft', grapple: 'KeyF', special: 'KeyR', taunt: 'KeyX'
   };
 
-  MMA.Data = { STATS, MOVES, DIFFS, DIFF_ORDER, STYLES, FIGHTERS, SANTA_LOOK, CAREER, RANK_FILLERS, TRAINING, COACHES, EQUIPMENT, GYM, UNLOCKS, KEYS_EXPERT, KEYS_EASY };
+  MMA.Data = { STATS, MOVES, DIFFS, DIFF_ORDER, STYLES, FIGHTERS, SANTA_LOOK, CAREER, RANK_FILLERS, TRAINING, COACHES, EQUIPMENT, GYM, UNLOCKS, STRIKES, UPGRADE, SANTA_STYLES, ROULETTE_COST, KEYS_EXPERT, KEYS_EASY };
 })();

@@ -8,7 +8,7 @@
   const rnd = Math.random;
 
   // 기술별 대략적인 사거리 (선수 중심 사이 거리, 키 1 기준) — tests/smoke.js 의 측정값으로 맞춤
-  const REACH = { jab: 1.1, cross: 1.1, lhook: 1.0, rhook: 1.0, upper: 0.9, body: 1.05, elbow: 0.85, lowkick: 1.1, midkick: 1.15, highkick: 1.15, frontkick: 1.25, knee: 0.9 };
+  const REACH = { jab: 1.1, cross: 1.1, lhook: 1.0, rhook: 1.0, upper: 0.9, body: 1.05, elbow: 0.85, lowkick: 1.1, midkick: 1.15, highkick: 1.15, frontkick: 1.25, knee: 0.9, overhand: 1.05, superman: 1.5, spinfist: 1.05, flyknee: 1.4, spinkick: 1.2 };
 
   function pickWeighted(w, filter) {
     let sum = 0; const keys = [];

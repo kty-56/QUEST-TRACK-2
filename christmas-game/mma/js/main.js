@@ -198,9 +198,11 @@
       }
       if (a === 'strong') {
         if (f.state === 'clinch') return push(f.hasMove('elbow') ? 'elbow' : 'knee');
-        if (d < 1.1) return push(comboIdx % 2 ? 'rhook' : 'upper');
-        if (d < 1.65) return push(f.hasMove('highkick') && o.guard === 'body' ? 'highkick' : 'midkick');
-        return push('frontkick');
+        // 해금한 새 기술도 섞어서 쓴다
+        const pick = list => { const ok = list.filter(n => f.hasMove(n)); return ok[comboIdx % ok.length]; };
+        if (d < 1.1) return push(pick(['upper', 'rhook', 'overhand', 'spinfist']));
+        if (d < 1.65) return push(o.guard === 'body' && f.hasMove('highkick') ? 'highkick' : pick(['midkick', 'spinkick', 'flyknee', 'overhand']));
+        return push(f.hasMove('superman') && comboIdx % 2 === 0 ? 'superman' : 'frontkick');
       }
       if (a === 'dodge') {
         if (o.state === 'attack' && o.act) { const mv = o.act.mv; if (mv.kind === 'kick') return push('back'); return push(o.act.name === 'jab' || o.act.name === 'lhook' ? 'slipR' : 'slipL'); }

@@ -111,6 +111,26 @@
       if (p.stats[u.req[0]] < u.req[1]) return { ok: false, msg: 'req' };
       if (p.money < u.cost) return { ok: false, msg: 'no_money' };
       p.money -= u.cost; p.unlocks.push(id); return { ok: true };
+    },
+    // 기술 사용 가능 여부 (해금이 필요 없는 기술은 항상 가능)
+    hasMove(p, name) { const m = D.MOVES[name]; return !!m && (!m.unlock || p.unlocks.includes(m.unlock)); },
+    // 기술 강화: kind 'p'(힘) 또는 's'(속도)
+    upgradeMove(p, name, kind) {
+      if (!this.hasMove(p, name)) return { ok: false, msg: 'up_need' };
+      const u = p.moveUp[name] || (p.moveUp[name] = { p: 0, s: 0 });
+      const lv = u[kind] || 0; if (lv >= D.UPGRADE.max) return { ok: false };
+      const c = D.UPGRADE.cost(lv); if (p.money < c) return { ok: false, msg: 'no_money' };
+      p.money -= c; u[kind] = lv + 1; return { ok: true };
+    },
+    // 스타일 룰렛: 가중치 추첨
+    spinStyle(p, rnd) {
+      if (p.money < D.ROULETTE_COST) return { ok: false, msg: 'no_money' };
+      p.money -= D.ROULETTE_COST;
+      const list = D.SANTA_STYLES, total = list.reduce((a, s) => a + s.w, 0);
+      let r = (rnd || Math.random)() * total, pick = list[0];
+      for (const s of list) { if (r < s.w) { pick = s; break; } r -= s.w; }
+      const same = p.style === pick.id; p.style = pick.id;
+      return { ok: true, style: pick, same };
     }
   };
   MMA.Career = Career;

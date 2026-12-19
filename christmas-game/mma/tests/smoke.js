@@ -76,6 +76,29 @@ function step(s) { console.log('▶ ' + s); }
     await shot('04-training');
     await ev('MMA.UI.back(), true'); await sleep(200);
 
+    step('KTY · 스타일 룰렛 · 기술 강화 · 팝업');
+    check(/KTY/.test(await ev('document.querySelector("#c-wallet").textContent')), '화폐 단위 KTY 표시');
+    const fit = await ev('(() => { const s = document.querySelector("#s-career"); return s.scrollHeight <= s.clientHeight + 2; })()');
+    check(fit, '커리어 화면이 스크롤 없이 한 화면에 들어감');
+    await ev('document.querySelector("[data-pop=rank]").click(), true'); await sleep(300);
+    check(await ev('document.querySelector("#popup").classList.contains("show") && document.querySelectorAll("#pop-body .rank-row").length > 3'), '랭킹 팝업 열림');
+    await ev('document.querySelector("#pop-close").click(), true'); await sleep(200);
+    check(await ev('!document.querySelector("#popup").classList.contains("show")'), '팝업 닫기');
+    await ev('MMA.Save.profile.money = 1000, MMA.UI.renderCareer(), document.querySelector("[data-pop=roulette]").click(), true'); await sleep(300);
+    await shot('04b-roulette');
+    await ev('document.querySelector("#rl-spin").click(), true'); await sleep(3400);
+    const rl = await ev('({ money: MMA.Save.profile.money, style: MMA.Save.profile.style, txt: document.querySelector("#rl-res").textContent })');
+    check(rl.money === 900 && ['allround','boxer','kicker','wrestler','tank','speedster','marathon','jiujitsu','reindeer'].includes(rl.style) && rl.txt.length > 0, '룰렛 100 KTY 차감 + 스타일 결정 (' + rl.style + ')');
+    await shot('04c-roulette-result');
+    await ev('MMA.UI.closePopup(), true');
+    const up = await ev(`(() => { const p = MMA.Save.profile; const a = MMA.Career.upgradeMove(p, 'jab', 'p'); const b = MMA.Career.upgradeMove(p, 'overhand', 'p');
+      return { a: a.ok, b: b.ok, lv: p.moveUp.jab.p, money: p.money }; })()`);
+    check(up.a && !up.b && up.lv === 1 && up.money === 840, '기술 강화: 잽 힘 Lv1 (60 KTY), 미해금 기술은 강화 불가');
+    await ev('MMA.UI.go("s-training"), MMA.UI.trainTab = "moves", MMA.UI.renderTraining(), true'); await sleep(300);
+    check(await ev('document.querySelectorAll("[data-up]").length >= 20'), '훈련 → 기술 강화 탭 표시');
+    await shot('04d-moves');
+    await ev('MMA.UI.trainTab = "train", MMA.UI.back(), true'); await sleep(200);
+
     step('경기 시작');
     await ev('MMA.Save.settings.quality = "low"; MMA.Save.settings.autoQuality = false; MMA.App.applyQuality(true), true'); // 소프트웨어 렌더링이 느려서 낮음으로
     await ev('document.querySelector("#c-fight").click(), true'); await sleep(400);
@@ -100,12 +123,13 @@ function step(s) { console.log('▶ ' + s); }
     step('타격 판정 점검 (거리별)');
     const hitTest = await ev(`(() => {
       const m = MMA.App.match, S = m.santa, O = m.opp, out = {};
-      const moves = ['jab','cross','lhook','rhook','upper','body','lowkick','midkick','frontkick','knee'];
+      const moves = ['jab','cross','lhook','rhook','upper','body','lowkick','midkick','frontkick','knee','overhand','superman','spinfist','flyknee','spinkick'];
+      S.unlocks = S.unlocks.concat(['overhand','superman','spinfist','flyknee','spinkick']);
       m.ai.update = () => {}; // 상대 AI 잠시 정지
       for (const mv of moves) {
         let hitAt = null;
         for (const d of [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.45, 1.6]) {
-          S.resetState(); O.resetState(); O.hp = O.maxHp; S.st = S.maxSt; m.clinch = null; m.ground = null;
+          S.resetState(); O.resetState(); O.hp = O.maxHp; S.st = S.maxSt; m.clinch = null; m.ground = null; m.clock = m.roundLen;
           S.pos.set(0,0,0); O.pos.set(0,0,d); S.yaw = 0; O.yaw = Math.PI; S.cmd.actions.length = 0; O.cmd.actions.length = 0; O.cmd.guard = null;
           for (let i = 0; i < 20; i++) m.update(1/60);
           S.pos.set(0,0,0); O.pos.set(0,0,d);
@@ -121,6 +145,10 @@ function step(s) { console.log('▶ ' + s); }
     })()`);
     console.log('  맞는 거리:', JSON.stringify(hitTest));
     Object.keys(hitTest).forEach(k => check(hitTest[k] !== 'MISS', k + ' 판정 작동'));
+    const fat = await ev(`(() => { const S = MMA.App.match.santa, O = MMA.App.match.opp, r = {};
+      S.st = S.maxSt; r.sf = S.speedMul(); r.df = S.fatigueDmg(); S.st = 0; r.s0 = S.speedMul(); r.d0 = S.fatigueDmg();
+      O.st = 0; r.o0 = O.fatigueDmg(); S.st = S.maxSt; O.st = O.maxSt; return r; })()`);
+    check(fat.s0 < fat.sf * 0.6 && fat.d0 < 0.45 && fat.o0 < 0.45, '스태미나 0 → 공격 속도·힘 감소 (속도 ' + fat.sf.toFixed(2) + '→' + fat.s0.toFixed(2) + ', 힘 ×' + fat.d0 + ', 상대도 ×' + fat.o0 + ')');
     const blockTest = await ev(`(() => {
       const m = MMA.App.match, S = m.santa, O = m.opp;
       S.resetState(); O.resetState(); O.hp = O.maxHp; S.pos.set(0,0,0); O.pos.set(0,0,1.0); S.yaw = 0; O.yaw = Math.PI;
@@ -225,7 +253,7 @@ function step(s) { console.log('▶ ' + s); }
     await tap('KeyJ'); await ev('(() => { const m = MMA.App.match; m.update(1/60); m.update(1/60); return true; })()');
     check(await ev('MMA.App.match.santa.state === "attack" && ["jab","cross","lhook","upper","body","lowkick","frontkick"].includes(MMA.App.match.santa.act.name)'), '간편 조작: J 로 상황별 자동 공격');
     await ev('MMA.App.match.santa.resetState(), true');
-    await key('Space', 'keyDown'); await sleep(250);
+    await key('Space', 'keyDown'); await sleep(100); await ev('(() => { MMA.App.readHeld(); MMA.App.match.update(1/60); return true; })()');
     check(await ev('MMA.App.match.santa.guard === "high" || MMA.App.match.santa.guard === "body"'), '간편 조작: Space 로 자동 높이 가드');
     await key('Space', 'keyUp');
     await ev('MMA.Save.settings.control = "expert", true');

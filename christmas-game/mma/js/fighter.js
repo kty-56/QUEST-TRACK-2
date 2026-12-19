@@ -13,7 +13,8 @@
     constructor(o) {
       this.id = o.id; this.def = o.def; this.isPlayer = !!o.isPlayer; this.isSanta = o.def.look.species === 'santa';
       this.name = o.name; this.stats = Object.assign({}, o.def.stats);
-      this.unlocks = o.unlocks || [];
+      this.unlocks = o.unlocks || []; this.moveUp = o.moveUp || {};
+      this.sm = Object.assign({ punchDmg: 1, punchSpd: 1, kickDmg: 1, kickSpd: 1, td: 0, clinch: 0, ground: 0, taken: 1, move: 1, stCost: 1, stRegen: 1, sub: 0 }, o.styleMod || {});
       this.rig = R.build(o.def.look, { noseLight: o.noseLight });
       o.scene.add(this.rig.root);
       this.s = this.rig.s; this.radius = 0.3 * this.s * Math.sqrt(o.def.look.girth || 1);
@@ -41,8 +42,12 @@
     }
     get hpRatio() { return Math.max(0, this.hp / this.maxHp); }
     get stRatio() { return Math.max(0, this.st / this.maxSt); }
-    speedMul() { return (0.82 + this.stats.speed / 220) * (this.st < 12 ? 0.8 : 1); }
-    moveSpeed() { return (1.6 + this.stats.move * 0.012) * (1 - Math.min(0.35, this.legDmg / 120)) * (this.st < 8 ? 0.8 : 1); }
+    // 스태미나가 40% 아래로 떨어지면 점점 느려지고(최저 55%) 약해진다(최저 40%) — 플레이어·상대 모두 적용
+    stFactor() { return Math.min(1, this.stRatio / 0.4); }
+    fatigueSpd() { return 0.55 + 0.45 * this.stFactor(); }
+    fatigueDmg() { return 0.4 + 0.6 * this.stFactor(); }
+    speedMul() { return (0.82 + this.stats.speed / 220) * this.fatigueSpd(); }
+    moveSpeed() { return (1.6 + this.stats.move * 0.012) * (1 - Math.min(0.35, this.legDmg / 120)) * (0.75 + 0.25 * this.stFactor()) * this.sm.move; }
     canAct() { return this.state === 'free' || (this.state === 'attack' && this.act && this.act.t / this.act.dur > 0.62); }
     hasMove(name) { const m = D.MOVES[name]; if (!m) return false; if (!m.unlock) return true; return !this.isSanta || this.unlocks.includes(m.unlock); }
 
@@ -59,10 +64,12 @@
       }
       const chained = this.state === 'attack';
       this.combo = chained || this.comboT > 0 ? this.combo + 1 : 1;
-      const spd = this.speedMul() * (chained ? 1.1 : 1);
+      const up = this.moveUp[name] || {}, isKick = mv.kind === 'kick';
+      const spd = this.speedMul() * (chained ? 1.1 : 1) * (1 + D.UPGRADE.spdPer * (up.s || 0)) * (isKick ? this.sm.kickSpd : this.sm.punchSpd);
       this.state = 'attack';
       this.act = { name, mv, t: 0, dur: mv.dur / spd, hit: false, done: false, chained };
-      this.st -= mv.st * (this.st < 15 ? 1.2 : 1);
+      this.st -= mv.st * (this.st < 15 ? 1.2 : 1) * this.sm.stCost;
+      if (this.isPlayer && this.stRatio < 0.25 && !mv.special && !(this._tiredN > 0)) { match.note(MMA.t('tired'), 'warn'); this._tiredN = 6; } else if (this._tiredN > 0) this._tiredN--;
       this.fs.thrown++;
       this.guard = null;
       if (this.rig.extras.gift) this.rig.extras.gift.visible = name === 'giftpunch';
@@ -96,7 +103,7 @@
         if (g !== this.guard) { this.guard = g; if (g) this.guardT = 0; }
         this.locomote(dt, match, opp, this.guard ? 0.62 : 1);
         // 스태미나 회복
-        const regen = (2.6 + this.stats.recovery * 0.05) * (this.guard ? 0.55 : 1);
+        const regen = (2.6 + this.stats.recovery * 0.05) * (this.guard ? 0.55 : 1) * this.sm.stRegen;
         this.st = Math.min(this.stCap, this.st + regen * dt);
         if (this.buffer) { const b = this.buffer; this.buffer = null; this.startAttack(b, match); }
       } else if (st === 'attack') {
@@ -245,9 +252,9 @@
           a.aimN = (a.aimN || 0) + 1;
           if ((a.aimN === 1 || a.aimN % 3 === 0) && nt < mv.act[1]) {
             const ext = this._ext || (this._ext = R.newPose());
-            R.sampleAnim(mv.anim, (mv.act[0] + mv.act[1]) / 2, base, ext);
+            const midSpin = R.sampleAnim(mv.anim, (mv.act[0] + mv.act[1]) / 2, base, ext);
             rig.root.position.set(this.pos.x, 0, this.pos.z); rig.root.rotation.y = this.yaw;
-            const sp = rig.spinner.rotation.y; rig.spinner.rotation.y = 0;
+            const sp = rig.spinner.rotation.y; rig.spinner.rotation.y = midSpin;
             const z = match.zonePos(opp, mv.zone, this._aimT || (this._aimT = new THREE.Vector3()));
             rig.solveAim(ext, mv.limb, aim, z.p, a.aim);
             rig.spinner.rotation.y = sp;
