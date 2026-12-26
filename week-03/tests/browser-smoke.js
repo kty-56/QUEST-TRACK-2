@@ -158,6 +158,20 @@ async function main() {
     check('입질 → 당기기 → 잡기', seen.join() === 'waiting,bite,reeling,caught', seen);
     check('잡으면 물고기 팝업', await a.ev("!document.getElementById('catch').classList.contains('hidden') && document.getElementById('catchName').textContent.includes('cm')"));
     await a.shot('09-caught');
+
+    // 진짜 마우스 (Space 로만 점검하면 클릭이 안 먹는 걸 놓친다)
+    const mouse = (type, x, y, buttons) => a.send('Input.dispatchMouseEvent', { type, x, y, button: buttons || type === 'mouseReleased' ? 'left' : 'none', buttons, clickCount: 1 });
+    const click = async () => { await mouse('mousePressed', 400, 200, 1); await mouse('mouseReleased', 400, 200, 0); await sleep(400); };
+    await click();
+    check('PC: 클릭하면 마우스가 잠긴다', await a.ev("!!document.pointerLockElement"));
+    const yaw0 = (await a.state()).pos.yaw;
+    await mouse('mouseMoved', 460, 200, 0); await mouse('mouseMoved', 520, 200, 0); await sleep(300);
+    const yaw1 = (await a.state()).pos.yaw;
+    check('PC: 마우스를 움직이면 시점이 돈다', Math.abs(yaw1 - yaw0) > .05, [yaw0, yaw1]);
+    await click();
+    check('PC: 한 번 더 클릭하면 던진다', (await a.state()).fishing.phase === 'waiting', (await a.state()).fishing);
+    await a.ev('document.exitPointerLock()');
+
     for (const id of ['river', 'reservoir', 'sea']) { await a.ev(`__game.go('${id}')`); await sleep(1500); await a.shot('10-' + id); }
     await a.ev("__game.go('lake')");
     await sleep(2500);

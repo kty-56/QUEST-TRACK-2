@@ -244,9 +244,10 @@
   // 손가락이 버튼 밖으로 나가도 떼는 순간까지 따라간다
   function hold(el, down, moved, up) {
     el.addEventListener('pointerdown', e => {
+      // 안 받는 입력(PC 의 화면 클릭)은 건드리지 않는다. preventDefault 하면 mousedown 이 아예 안 온다
+      if (down(e) === false) return;
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* 이미 떨어진 손가락 */ }
-      down(e);
     });
     if (moved) el.addEventListener('pointermove', moved);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, up);
@@ -264,7 +265,7 @@
   hold($('btnFish'), () => { fishHeld = true; act(); }, null, () => { fishHeld = false; });
 
   hold($('view'), e => {
-    if (control !== 'touch' || lookId !== null) return;
+    if (control !== 'touch' || lookId !== null) return false;
     if (typing()) closeChat();
     lookId = e.pointerId;
     lookX = e.clientX;
