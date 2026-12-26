@@ -1,6 +1,6 @@
 /* 브라우저 자동 점검 (Node.js 22+, 크롬, 인터넷 필요)
  * 실행: node tests/browser-smoke.js [스크린샷 저장 폴더] [게임 주소]
- * 크롬에 창 두 개(두 사람)를 띄워 실제 중계 서버를 거쳐 서로 보이기·채팅·차단·나가기와 낚시를 확인한다.
+ * 크롬에 PC 두 사람과 휴대폰 한 사람을 띄워 실제 중계 서버를 거쳐 서로 보이기·채팅·차단·나가기와 낚시를 확인한다.
  * 점검용 방(?room=test-...)을 써서 실제 낚시터에는 섞이지 않는다. */
 'use strict';
 const { spawn } = require('child_process');
@@ -104,7 +104,7 @@ async function main() {
     '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
   // 어디서 멈춰도 크롬을 끄고 끝낸다
-  setTimeout(() => { console.log('시간 초과', errors); chrome.kill(); process.exit(1); }, 170000).unref();
+  setTimeout(() => { console.log('시간 초과', errors); chrome.kill(); process.exit(1); }, 280000).unref();
   try {
     for (let i = 0; i < 100; i++) { await sleep(200); try { await fetch(`http://127.0.0.1:${PORT}/json/version`); break; } catch (e) { /* 아직 */ } }
     const a = await player('A'), b = await player('B');
@@ -135,9 +135,9 @@ async function main() {
     check('채팅 중에는 안 움직인다', before.z === after.z, { before, after });
     await a.ev("document.getElementById('chatLine').value = '월척이다 <img src=x> 010-1234-5678'");
     await a.key('Enter');
-    check('보내면 창이 닫히고 다시 열리지 않는다', await a.ev("document.getElementById('chatLine').classList.contains('hidden') && document.activeElement.id !== 'chatLine'"));
-    const got = "document.getElementById('chatLog').textContent.includes('갑돌이월척이다 <img src=x> ***')";
-    check('상대에게 도착, 번호는 가림', await b.until(got), await b.ev("document.getElementById('chatLog').textContent"));
+    check('보내면 창이 닫히고 다시 열리지 않는다', await a.ev("document.getElementById('chatEntry').classList.contains('hidden') && document.activeElement.id !== 'chatLine'"));
+    const got = "document.getElementById('chatLog').textContent.includes('갑돌이월척이다 <img src=x> 010-1234-5678')";
+    check('상대에게 친 그대로 도착', await b.until(got), await b.ev("document.getElementById('chatLog').textContent"));
     check('태그는 글자로만 보인다', await b.ev("!document.querySelector('#chatLog img')"));
     check('보낸 사람 화면에도 남는다', await a.ev(got));
     await sleep(300);
@@ -156,6 +156,12 @@ async function main() {
         if (s.phase === 'reeling' && (s.tension < 0.5) !== holding) press(!holding);
         requestAnimationFrame(f); })(); })`);
     check('입질 → 당기기 → 잡기', seen.join() === 'waiting,bite,reeling,caught', seen);
+    check('잡으면 물고기 팝업', await a.ev("!document.getElementById('catch').classList.contains('hidden') && document.getElementById('catchName').textContent.includes('cm')"));
+    await a.shot('09-caught');
+    for (const id of ['river', 'reservoir', 'sea']) { await a.ev(`__game.go('${id}')`); await sleep(1500); await a.shot('10-' + id); }
+    await a.ev("__game.go('lake')");
+    await sleep(2500);
+    await a.shot('10-lake');
 
     // 나가기와 차단
     await a.ev("document.getElementById('btnMap').click()");
@@ -182,6 +188,84 @@ async function main() {
     await a.until('!!window.__game', 30000);
     const s = await a.state();
     check('새로고침해도 닉네임과 도감이 남는다', s.nick === '갑돌이' && Object.keys(s.save.dex).length === 1, s);
+
+    // ---- 휴대폰 ----
+    const m = await player('M');
+    await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+    await m.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await m.send('Page.navigate', { url });
+    await m.until('!!window.__game && document.querySelectorAll("#places button").length === 4', 30000);
+    check('휴대폰은 자동으로 터치 조작', (await m.state()).control === 'touch', (await m.state()).control);
+    await m.shot('04-mobile-menu');
+    const center = id => m.ev(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    const touch = (type, points) => m.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    const tap = async id => { const p = await center(id); await touch('touchStart', [p]); await touch('touchEnd', []); };
+
+    await m.ev("document.getElementById('nick').value = '병식이'; __game.go('lake')");
+    check('휴대폰: 채팅 서버 연결', await m.until('__game.state().online', 20000));
+    check('조이스틱과 버튼이 보인다', await m.ev("['stick', 'btnFish', 'btnChat'].every(id => document.getElementById(id).offsetParent !== null)"));
+
+    // 조이스틱으로 걷는 동안 다른 손가락으로 둘러본다
+    const s0 = (await m.state()).pos, c = await center('stick');
+    await touch('touchStart', [{ x: c.x, y: c.y, id: 1 }]);
+    await touch('touchStart', [{ x: c.x, y: c.y, id: 1 }, { x: 520, y: 180, id: 2 }]);
+    await touch('touchMove', [{ x: c.x, y: c.y - 60, id: 1 }, { x: 560, y: 180, id: 2 }]);
+    const reached = await m.until('__game.state().pos.z < 1');
+    await touch('touchEnd', []);
+    const s1 = (await m.state()).pos;
+    check('조이스틱을 위로 밀면 앞으로 간다', reached, s1);
+    check('다른 손가락을 끌면 시점이 돈다', Math.abs(s1.yaw - s0.yaw) > .1, [s0.yaw, s1.yaw]);
+    await sleep(500);
+    const s2 = (await m.state()).pos;
+    check('손을 떼면 멈춘다', s2.z === s1.z && s2.x === s1.x, [s1, s2]);
+
+    // 낚시 버튼 (입질·당기기는 페이지 안에서 누르고 뗀다)
+    await tap('btnFish');
+    check('낚시 버튼을 누르면 던진다', (await m.state()).fishing.phase === 'waiting', (await m.state()).fishing);
+    const caught = await m.ev(`new Promise(done => {
+      const b = document.getElementById('btnFish'); const seen = []; let holding = false; const end = performance.now() + 30000;
+      const press = on => { holding = on; b.dispatchEvent(new PointerEvent(on ? 'pointerdown' : 'pointerup', { pointerId: 9, bubbles: true })); };
+      (function f() {
+        const s = __game.state().fishing;
+        if (seen[seen.length - 1] !== s.phase) seen.push(s.phase);
+        if (s.phase === 'caught' || s.phase === 'lost' || performance.now() > end) { press(false); return done(seen); }
+        if (s.phase === 'bite' && !holding) press(true);
+        if (s.phase === 'reeling' && (s.tension < 0.5) !== holding) press(!holding);
+        requestAnimationFrame(f); })(); })`);
+    check('버튼으로 입질 → 당기기 → 잡기', caught.join() === 'waiting,bite,reeling,caught', caught);
+    await m.shot('05-mobile-field');
+    await a.shot('11-pc-menu');
+
+    // 채팅
+    await a.ev("__game.go('lake')");
+    await m.until('__game.state().peers.length === 1');
+    await tap('btnChat');
+    check('채팅 버튼을 누르면 입력칸에 커서', await m.until("document.activeElement.id === 'chatLine'", 3000));
+    await m.send('Input.insertText', { text: '폰에서 인사' });
+    await m.shot('06-mobile-chat');
+    await tap('btnSend');
+    check('보내기 버튼으로 PC 쪽에 도착', await a.until("document.getElementById('chatLog').textContent.includes('병식이폰에서 인사')"));
+    check('보낸 뒤 입력칸이 닫힌다', await m.ev("document.getElementById('chatEntry').classList.contains('hidden')"));
+
+    // 조작법 직접 고르기
+    await tap('btnMap');
+    await m.ev(`document.querySelector('[data-control="pc"]').click()`);
+    check('PC 를 고르면 터치 버튼이 사라진다', (await m.state()).control === 'pc' && !(await m.ev("document.body.classList.contains('touch')")));
+    await m.send('Page.reload');
+    await sleep(500);
+    await m.until('!!window.__game', 30000);
+    check('고른 조작법이 남는다', (await m.state()).control === 'pc', (await m.state()).control);
+    await m.ev(`document.querySelector('[data-control="auto"]').click()`);
+    check('자동으로 되돌리면 다시 터치', (await m.state()).control === 'touch', (await m.state()).control);
+
+    // 세로 화면
+    await m.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await sleep(500);
+    check('세로 메뉴가 옆으로 안 넘친다', await m.ev("document.getElementById('menu').scrollWidth <= 390"), await m.ev("document.getElementById('menu').scrollWidth"));
+    await m.shot('07-portrait-menu');
+    await m.ev("__game.go('sea')");
+    await sleep(800);
+    await m.shot('08-portrait-field');
 
     check('콘솔 오류 0', errors.length === 0, errors);
   } finally {

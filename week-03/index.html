@@ -2,39 +2,63 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>온라인 낚시터</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="view"></canvas>
 
   <section id="menu" class="screen">
-    <h1>온라인 낚시터</h1>
-    <p class="sub">낚시하면서 같은 곳에 있는 사람이랑 떠들자.</p>
+    <h1 data-text="온라인 낚시터">온라인 낚시터</h1>
+    <p class="sub">월척도 낚고 수다도 떨고! 오리배 상시 운행중</p>
     <div id="nickRow" class="row">
       <label for="nick">닉네임</label>
       <input id="nick" maxlength="12" autocomplete="off">
     </div>
     <div id="places"></div>
+    <div id="controlRow" class="row">
+      <span>조작법</span>
+      <button data-control="auto">자동</button>
+      <button data-control="pc">PC</button>
+      <button data-control="touch">모바일</button>
+    </div>
     <div class="row"><button id="btnDex">도감</button></div>
-    <p class="help">WASD 이동 · 마우스 시점 · 클릭(또는 Space) 낚시 · Enter 채팅 · M 지도 · PC 전용</p>
+    <p class="help pcOnly">WASD 이동 · 마우스 시점 · 클릭(또는 Space) 낚시 · Enter 채팅 · M 지도</p>
+    <p class="help touchOnly">왼쪽 조이스틱 이동 · 화면 끌어서 둘러보기 · 버튼으로 낚시와 채팅</p>
     <p class="help">누구나 들어올 수 있는 공개 채팅이야. 실명·학교·연락처는 쓰지 마.</p>
   </section>
 
   <section id="hud" class="hidden">
     <div id="info"><span id="hudPlace"></span> · <span id="hudNet"></span></div>
-    <div id="hudButtons"><button id="btnMap">지도 (M)</button></div>
+    <div id="hudButtons"><button id="btnMap">지도<span class="pcOnly"> (M)</span></button></div>
     <div id="people"></div>
     <div id="cross">+</div>
     <div id="chat">
       <div id="chatLog"></div>
-      <input id="chatLine" class="hidden" maxlength="100" autocomplete="off" placeholder="Enter 보내기 · Esc 닫기">
+      <div id="chatEntry" class="hidden">
+        <input id="chatLine" maxlength="100" autocomplete="off" enterkeyhint="send" placeholder="할 말 쓰기">
+        <button id="btnSend">보내기</button>
+      </div>
     </div>
     <div id="fishing" class="hidden">
       <div class="bar tension"><div class="zone"></div><div id="needle"></div></div>
       <div class="bar"><div id="progress"></div></div>
+    </div>
+    <div id="touch">
+      <div id="stick"><div id="knob"></div></div>
+      <div id="touchButtons">
+        <button id="btnChat">채팅</button>
+        <button id="btnFish">던지기</button>
+      </div>
+    </div>
+    <div id="catch" class="hidden">
+      <div id="rays"></div>
+      <strong id="catchShout"></strong>
+      <canvas id="catchFish" width="320" height="180"></canvas>
+      <span id="catchName"></span>
     </div>
     <div id="toast"></div>
     <div id="prompt"></div>
@@ -54,6 +78,8 @@
   <script src="js/save.js"></script>
   <script src="js/fishing.js"></script>
   <script src="js/net.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/props.js"></script>
   <script src="js/world.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/ui.js"></script>

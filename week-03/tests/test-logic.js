@@ -107,11 +107,14 @@ test('닉네임과 채팅을 다듬는다', () => {
   assert.strictEqual(Net.cleanText('가'.repeat(300)).length, 100);
 });
 
-test('전화번호처럼 보이는 숫자는 가린다', () => {
-  for (const t of ['010-1234-5678', '01012345678', '010 1234 5678', '０１０.１２３４.５６７８', '02-123-4567'])
-    assert.strictEqual(Net.cleanText('번호 ' + t), '번호 ***', t);
-  for (const t of ['붕어 55cm 3마리', '2026년 12월', '123456'])
+test('채팅은 검열하지 않고 친 그대로 보낸다', () => {
+  for (const t of ['010-1234-5678', 'ㅋㅋㅋ ㅠㅠ ㅇㅈ', '👨‍👩‍👧 ！？', '붕어 55cm'])
     assert.strictEqual(Net.cleanText(t), t, t);
+});
+
+test('화면을 망가뜨리는 보이지 않는 문자만 뺀다', () => {
+  assert.strictEqual(Net.cleanText('안\u202E녕\u0007\u200B'), '안녕');
+  assert.strictEqual(Net.cleanNick('\u200B\u2066'), '낚시꾼');
 });
 
 test('이상한 메시지는 버린다', () => {
@@ -181,10 +184,36 @@ test('장소마다 다른 방을 쓰고, 옮길 때 인사하고 나간다', () 
   f.handlers.message('r/sea', pose(A), {});
   f.handlers.message('r/lake', pose(A), { retain: true });
   assert.strictEqual(got.length, 1, '다른 방과 저장된(retain) 메시지는 무시');
-  assert.strictEqual(link.chat('나', ' 010-1111-2222 ', 1000), '***');
+  assert.strictEqual(link.chat('나', ' 010-1111-2222 ', 1000), '010-1111-2222');
   assert.strictEqual(link.chat('나', '너무 빨리', 1500), null);
-  assert.deepStrictEqual(f.sent.pop(), ['r/lake', { id: B, n: '나', t: '***' }]);
+  assert.deepStrictEqual(f.sent.pop(), ['r/lake', { id: B, n: '나', t: '010-1111-2222' }]);
   link.join('sea');
   assert.deepStrictEqual(f.sent.pop(), ['r/lake', { id: B, bye: 1 }]);
   assert.deepStrictEqual(f.subs.slice(-2), [['unsub', 'r/lake'], ['sub', 'r/sea']]);
+});
+
+// ---- 조작 ----
+const Controls = require('../js/controls.js');
+
+test('조작법: 고른 값이 우선이고, 자동이면 터치 기기는 모바일', () => {
+  assert.strictEqual(Controls.resolve('auto', true), 'touch');
+  assert.strictEqual(Controls.resolve('auto', false), 'pc');
+  assert.strictEqual(Controls.resolve('pc', true), 'pc');
+  assert.strictEqual(Controls.resolve('touch', false), 'touch');
+  assert.strictEqual(Controls.resolve('이상한값', true), 'touch');
+});
+
+test('조이스틱: 가운데 근처는 정지, 위는 앞으로, 끝을 넘어도 1', () => {
+  assert.deepStrictEqual(Controls.stick(3, -3, 60), { fwd: 0, side: 0 });
+  assert.deepStrictEqual(Controls.stick(0, -60, 60), { fwd: 1, side: 0 });
+  assert.deepStrictEqual(Controls.stick(30, 0, 60), { fwd: 0, side: 0.5 });
+  const far = Controls.stick(300, 300, 60);
+  assert.ok(Math.abs(Math.hypot(far.fwd, far.side) - 1) < 1e-9 && far.fwd < 0 && far.side > 0);
+});
+
+test('키보드: 대각선도 속도는 1, 반대 키는 상쇄', () => {
+  assert.deepStrictEqual(Controls.keys({}), { fwd: 0, side: 0 });
+  assert.deepStrictEqual(Controls.keys({ KeyW: true, KeyS: true }), { fwd: 0, side: 0 });
+  const d = Controls.keys({ KeyW: true, KeyD: true });
+  assert.ok(Math.abs(Math.hypot(d.fwd, d.side) - 1) < 1e-9);
 });

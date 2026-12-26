@@ -73,5 +73,37 @@
     toastTimer = setTimeout(() => text('toast', ''), 2500);
   }
 
-  root.UI = { $, show, text, menu, dex, chat, clearChat, people, field, toast };
+  // 왕눈 물고기 한 마리
+  function drawFish(cm) {
+    const c = $('catchFish'), g = c.getContext('2d');
+    const s = Math.min(1.15, .55 + cm / 200);
+    g.clearRect(0, 0, c.width, c.height);
+    g.save();
+    g.translate(160, 90);
+    g.scale(s, s);
+    g.lineWidth = 7;
+    g.strokeStyle = '#141414';
+    const paint = color => { g.fillStyle = color; g.fill(); g.stroke(); };
+    g.beginPath(); g.moveTo(-70, 0); g.lineTo(-135, -52); g.lineTo(-118, 0); g.lineTo(-135, 52); g.closePath(); paint('#ff7a00');
+    g.beginPath(); g.moveTo(-20, -48); g.lineTo(20, -84); g.lineTo(46, -46); g.closePath(); paint('#ff7a00');
+    g.beginPath(); g.ellipse(0, 0, 105, 60, 0, 0, 7); paint('#8fd3ff');
+    g.beginPath(); g.arc(56, -16, 27, 0, 7); paint('#fff');
+    g.beginPath(); g.arc(66, -12, 11, 0, 7); g.fillStyle = '#141414'; g.fill();
+    g.beginPath(); g.arc(92, 18, 15, -.4, 2.4); paint('#e8231a');
+    g.restore();
+  }
+
+  let catchTimer;
+  function caught(f) {
+    text('catchShout', f.cm >= 80 ? '대~물!!!' : f.cm >= 40 ? '월척이다!!' : f.cm < 15 ? '애걔…' : '잡았다!');
+    text('catchName', `${f.name} ${f.cm}cm`);
+    drawFish(f.cm);
+    show('catch', true);
+    clearTimeout(catchTimer);
+    catchTimer = setTimeout(() => show('catch', false), 2600);
+  }
+
+  const hideCatch = () => show('catch', false);
+
+  root.UI = { $, show, text, menu, dex, chat, clearChat, people, field, toast, caught, hideCatch };
 })(this);

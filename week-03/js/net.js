@@ -4,9 +4,8 @@
   const NICK_MAX = 12, TEXT_MAX = 100, RAW_MAX = 1000, PEER_MAX = 30, GONE_MS = 7000;
   const CHAT_WINDOW = 5000, CHAT_BURST = 5, SEND_GAP = 800;
 
-  // 숫자가 7개 이상 이어지면(사이에 -, ., 공백, 괄호 허용) 전화번호로 보고 가린다
-  const tidy = s => String(s).normalize('NFKC').replace(/\s+/g, ' ').replace(/\p{C}/gu, '')
-    .replace(/\d(?:[\s\-.()]*\d){6,}/g, '***').trim();
+  // 내용은 검열하지 않는다. 줄바꿈은 빈칸으로, 화면을 망가뜨리는 제어 문자만 뺀다
+  const tidy = s => String(s).replace(/\s+/g, ' ').replace(/[\p{Cc}\u200B\u202A-\u202E\u2066-\u2069]/gu, '').trim();
   const cut = (s, n) => Array.from(s).slice(0, n).join('').trim();
   const cleanText = s => cut(tidy(s), TEXT_MAX);
   const cleanNick = s => cut(tidy(s), NICK_MAX) || '낚시꾼';
