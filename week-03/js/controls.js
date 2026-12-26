@@ -21,7 +21,19 @@
     return { fwd: fwd / len, side: side / len };
   }
 
-  const Controls = { resolve, stick, keys };
+  // 걸을 수 있는 곳: 물가 땅과, 물로 뻗은 부두
+  const DOCK = { x: 5.5, half: 1.1, end: -10.5 }, SHORE = -3.4;
+  const onDock = p => p.z < SHORE && p.z >= DOCK.end && Math.abs(p.x - DOCK.x) <= DOCK.half;
+  const onLand = p => p.z >= SHORE && p.z <= 16 && Math.abs(p.x) <= 18;
+
+  // pos 에서 (dx, dz) 만큼. 막히면 벽을 따라 미끄러진다
+  function walk(pos, dx, dz) {
+    for (const next of [{ x: pos.x + dx, z: pos.z + dz }, { x: pos.x + dx, z: pos.z }, { x: pos.x, z: pos.z + dz }])
+      if (onLand(next) || onDock(next)) return next;
+    return { x: pos.x, z: pos.z };
+  }
+
+  const Controls = { resolve, stick, keys, walk, onDock, DOCK };
   if (typeof module !== 'undefined') module.exports = Controls;
   else root.Controls = Controls;
 })(this);

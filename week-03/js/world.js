@@ -1,379 +1,915 @@
-// 1인칭 3D 낚시터 (Three.js r128). 물은 -z 쪽, 물가는 z = -4.
+// 1인칭 낚시터 (Three.js r128). 물은 -z 쪽, 걸을 수 있는 물가는 z >= -3.4 와 부두.
 (function (root) {
   'use strict';
-  const LOOK = {
-    lake: { sky: ['#2f9bff', '#d8f3ff'], fog: 0xd8f3ff, ground: 0x7ed321, water: '#12b5c9', wave: .05, sun: 'grin',
-      trees: 34, hills: 0x3fae5a, ducks: 3, banner: '★ 제1회 동네 낚시왕 선발대회 ★',
-      signs: [['낚시 금지', '(아님)'], ['오리배 30분', '5,000원']] },
-    river: { sky: ['#36c5f0', '#fff6c2'], fog: 0xfff6c2, ground: 0x9ccc3c, water: '#1e9be0', wave: .10, sun: 'wink',
-      trees: 20, hills: 0x6aa84f, farBank: true, rocks: 22, ducks: 1, banner: '♨ 물 좋고 고기 좋은 강 ♨',
-      signs: [['물이 흐름', '진짜로'], ['메기 조심', '수염 있음']] },
-    reservoir: { sky: ['#ff5f6d', '#ffd27a'], fog: 0xffd27a, ground: 0xd9a441, water: '#4f9e58', wave: .025, sun: 'sleepy',
-      trees: 14, hills: 0xb0603a, reeds: 90, dam: true, ducks: 2, banner: '◆ 월척 기원 · 대박 나세요 ◆',
-      signs: [['수영 금지', '(진지함)'], ['잉어빵 팜', '(잉어 아님)']] },
-    sea: { sky: ['#1450d8', '#9fe8ff'], fog: 0x9fe8ff, ground: 0xf2d08a, water: '#0b5fd0', wave: .24, sun: 'cool',
-      trees: 0, lighthouse: true, pods: 36, ducks: 1, shark: true, banner: '※ 상어는 연출입니다 ※',
-      signs: [['상어 조심', '^^'], ['방파제 위', '춤 금지']] }
-  };
-  const EYE = 1.65;
+  const PI = Math.PI, EYE = 1.65, LAND = .25, DECK = .46;
 
-  let renderer, scene, camera, water, waterBase, foam, bobber, alarm, line, rod;
-  let yaw = 0, pitch = 0, clock = 0, phase = 'idle', look = LOOK.lake;
-  let clouds = [], ducks = [], fins = null, leapers = [], nextLeap = 2, sunSprite;
+  const PLACES = {
+    lake: {
+      water: { deep: '#123f4f', shallow: '#3f8f85', amp: .022, flow: [0, 0] },
+      grass: ['#6c9a45', '#59883a', '#86ab50'], sand: '#c2ad7c', bed: '#3d4f3c',
+      pines: [['#2b5537', '#346340', '#40724a'], ['#335c42', '#3f6d4d', '#4b7d57']], pineShare: .65,
+      leaves: [['#578c3f', '#6ea247'], ['#47793b', '#619145']],
+      ranges: [[215, 62, '#55717a', .5, 40], [165, 34, '#3d5f55', .34, 99], [125, 15, '#335239', .16, 99]],
+      reeds: 110, lilies: 80, trees: 360, boat: '#3f6f8f', cabin: [-27, 9, .7]
+    },
+    river: {
+      water: { deep: '#1f525a', shallow: '#5da393', amp: .03, flow: [.75, .05] },
+      grass: ['#8f9a45', '#7d8a38', '#aaa64e'], sand: '#bfae8a', bed: '#4a5646',
+      pines: [['#3b5f3c', '#487047', '#558052']], pineShare: .25,
+      leaves: [['#d9822b', '#eaa23a'], ['#bf4a2e', '#d9632f'], ['#d6ae35', '#e9c94e'], ['#6b8f3a', '#81a646']],
+      ranges: [[210, 56, '#6b6f86', .5, 99], [155, 28, '#72624f', .32, 99], [118, 13, '#6a5a38', .14, 99]],
+      reeds: 70, lilies: 0, trees: 330, boat: '#8a4f3a', farBank: true, stones: 26, bridge: true
+    },
+    reservoir: {
+      water: { deep: '#2e4a37', shallow: '#73905f', amp: .012, flow: [0, 0] },
+      grass: ['#ab9a4e', '#948a40', '#c1aa5b'], sand: '#b59f74', bed: '#44492f',
+      pines: [['#4c6238', '#5a7141', '#69804b']], pineShare: .15,
+      leaves: [['#e2a1b6', '#f0bccb'], ['#7c9a47', '#93ae55'], ['#8f9e48', '#a8b458']],
+      ranges: [[210, 40, '#8a6f75', .5, 99], [150, 20, '#7a6248', .3, 99]],
+      reeds: 420, lilies: 110, trees: 260, boat: '#5d6d45', dam: true, cabin: [29, 11, -.8]
+    },
+    sea: {
+      water: { deep: '#0b4368', shallow: '#32aaa6', amp: .15, flow: [.1, .3] },
+      grass: ['#9ba45a', '#87944c', '#b3ae66'], sand: '#dbc794', bed: '#6d7a62',
+      pines: [['#33603f', '#3f704a', '#4c8056']], pineShare: 1,
+      leaves: [['#5b8a45', '#70a04e']],
+      ranges: [[230, 20, '#4a6a80', .55, 99, true]],
+      reeds: 0, lilies: 0, trees: 110, beach: true, lighthouse: [33, -27], sailboat: true, breakwater: true
+    }
+  };
+
+  let renderer, camera, quality = 'high', clip, clock = 0;
+  let scene, place, cfg, sky, water, sunLight, hemi, mountains = [];
+  let yaw = 0, pitch = 0, shake = 0, baseFov = 70;
+  let rod, rodParts, rodColor = '', bobber, bobberTop, line, alarm, marker;
+  let target = { x: 0, z: -12 }, hookDist = 10, phase = 'idle', flightFrom;
+  let drops, rain, flies, birds = [], shadows = [], fire, lamps = [], glows = [], windows, beam, floaters = [], leapers = [], nextLeap = 3;
   const peers = new Map();
 
-  // 장소마다 늘 같은 모양이 나오게 하는 난수
-  function seeded(seed) {
-    return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const wave = (x, z) => Math.sin(x * .11) * Math.cos(z * .13) * .5 + Math.sin(x * .23 + z * .17) * .25 + .75;
+
+  // 만 모양: 앞쪽은 트여 있고 멀어질수록 넓어진다
+  const coast = z => 31 + (-3.6 - z) * .7 + Math.sin(z * .16) * 3;
+
+  function height(x, z) {
+    const out = -3.6 - z, side = Math.abs(x) - coast(z);
+    const far = cfg.farBank ? -37 + Math.sin(x * .09) * 2.5 - z : -1;
+    if (out > 0 && side < 0 && far <= 0) return Math.max(-1.6, LAND - Math.min(out, -side) * .55);
+    let rise = Math.max(0, z - 20) * .2 + Math.max(0, Math.abs(x) - 23) * .11;
+    if (far > 0) rise = far * .16;
+    else if (out > 0) rise = Math.min(rise, Math.max(0, side) * .28);
+    return LAND + Math.min(rise, 13) * wave(x, z) + (rise > .2 ? wave(x * 3, z * 3) * Math.min(1, rise) * .5 : 0);
   }
 
-  // 닉네임표(노란 팻말)와 말풍선(꼬리 달린 흰 풍선)
-  function board(text, speech, y) {
-    const tex = Props.canvas(512, 128, g => {
-      g.font = 'bold 48px "Black Han Sans", "Malgun Gothic", sans-serif';
+  // ---- 땅 ----
+  function terrain(rnd) {
+    const flat = new THREE.PlaneGeometry(200, 150, 160, 120);
+    flat.rotateX(-PI / 2);
+    flat.translate(0, 0, 5);
+    const geo = flat.toNonIndexed();
+    flat.dispose();
+    const p = geo.attributes.position.array, col = new Float32Array(p.length);
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i], z = p[i + 2]; // 같은 꼭짓점은 같은 만큼 흔들려야 틈이 안 생긴다
+      p[i] += Math.sin(x * 12.9 + z * 78.2) * .42;
+      p[i + 2] += Math.sin(x * 39.3 + z * 11.1) * .42;
+      p[i + 1] = height(p[i], p[i + 2]);
+    }
+    const c = new THREE.Color(), grass = cfg.grass.map(g => new THREE.Color(g));
+    for (let i = 0; i < p.length; i += 9) {
+      const x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+      const n = Math.sin(x * .17 + Math.sin(z * .13) * 2) + Math.sin(z * .21 - x * .07);
+      if (y < -.12) c.set(cfg.bed);
+      else if (y < LAND - .04 || (z < -2.3 && y < LAND + .2)) c.set(cfg.sand);
+      else if (cfg.beach && z < 13 + Math.sin(x * .3) * 2 && y < 2) c.set(cfg.sand);
+      else {
+        c.copy(grass[0]).lerp(grass[n > 0 ? 2 : 1], Math.min(1, Math.abs(n) * .7));
+        if (y > 3) c.lerp(grass[1], .6).multiplyScalar(.88);
+        // 오솔길
+        if (z < 24 && z > -2 && Math.abs(x - Math.sin(z * .21) * 1.6 - (z < 1 ? (1 - z) * 1.5 : 0)) < .95) c.lerp(new THREE.Color(cfg.sand), .6);
+      }
+      c.multiplyScalar(.975 + rnd() * .05);
+      for (let k = 0; k < 9; k += 3) col.set([c.r, c.g, c.b], i + k);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, Props.lit());
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+
+  // ---- 먼 산 ----
+  function range([radius, tall, color, haze, snow, gaps], seed) {
+    const n = 260, pos = [], shade = [];
+    const ridge = (a, f, s) => 1 - Math.abs(Math.sin(a * f + s));
+    const h = i => {
+      const a = i / n * PI * 2;
+      let v = .5 * ridge(a, 4, seed) + .32 * ridge(a, 9, seed * 2.3) + .18 * ridge(a, 23, seed * 4.1) + Math.sin(i * 7.7 + seed) * .025;
+      if (gaps) v = Math.max(0, Math.sin(a * 3 + seed) - .55) * 2.2 * (.5 + v);
+      return tall * Math.max(.03, v - .12);
+    };
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * PI * 2, a1 = (i + 1) / n * PI * 2, h0 = h(i), h1 = h((i + 1) % n);
+      const at = (a, y, r) => [Math.sin(a) * r, y, Math.cos(a) * r];
+      const lit = 1 + Math.max(-.16, Math.min(.16, (h1 - h0) * .09));
+      // 봉우리가 앞뒤로 조금 들쭉날쭉해야 덩어리처럼 보인다
+      const top0 = at(a0, h0, radius + h0 * .25), top1 = at(a1, h1, radius + h1 * .25);
+      const low0 = at(a0, -4, radius - tall * .3), low1 = at(a1, -4, radius - tall * .3);
+      pos.push(...low0, ...low1, ...top0, ...top0, ...low1, ...top1);
+      for (const s of [lit, lit, lit * 1.05, lit * 1.05, lit, lit * 1.05]) shade.push(s);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 1));
+    const uniforms = { base: { value: new THREE.Color(color) }, haze: { value: new THREE.Color() }, amount: { value: haze }, light: { value: 1 }, snow: { value: snow } };
+    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms, side: THREE.DoubleSide,
+      vertexShader: `attribute float shade; varying float vShade; varying float vY;
+        void main() { vShade = shade; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 base, haze; uniform float amount, light, snow; varying float vShade; varying float vY;
+        void main() {
+          vec3 col = base * vShade;
+          col = mix(col, vec3(0.93, 0.95, 0.99) * vShade, smoothstep(snow - 2.0, snow + 3.0, vY + (vShade - 1.0) * 30.0));
+          col *= light;
+          col = mix(col, haze, clamp(amount + (1.0 - smoothstep(-1.0, 16.0, vY)) * 0.3, 0.0, 1.0));
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    }));
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    mountains.push(uniforms);
+  }
+
+  // ---- 건너편 물가의 숲 ----
+  function farShore(rnd) {
+    const land = new THREE.Mesh(new THREE.RingGeometry(106, 165, 120, 1), new THREE.MeshLambertMaterial({ color: new THREE.Color(cfg.grass[1]).multiplyScalar(.7) }));
+    land.rotation.x = -PI / 2;
+    land.position.y = .22;
+    scene.add(land);
+    const kinds = cfg.pines.map(c => ({ geo: Props.pine(...c), list: [] }))
+      .concat(cfg.pineShare < .5 ? cfg.leaves.map(c => ({ geo: Props.broad(...c), list: [] })) : []);
+    for (let i = 0; i < (quality === 'high' ? 620 : 260); i++) {
+      const a = rnd() * PI * 2, r = 107 + Math.pow(rnd(), 1.5) * 16;
+      kinds[Math.floor(rnd() * kinds.length)].list.push({ x: Math.sin(a) * r, y: -.1, z: Math.cos(a) * r, s: 1.3 + rnd() * 1.5, h: .9 + rnd() * .5, ry: rnd() * 7 });
+    }
+    for (const k of kinds) if (k.list.length) scene.add(Props.scatter(k.geo, Props.lit(), k.list));
+  }
+
+  // ---- 나무·풀·바위 ----
+  const pickOf = (list, rnd) => list[Math.floor(rnd() * list.length)];
+  const inWater = (x, z) => height(x, z) < 0;
+
+  function plants(rnd) {
+    const P = Props, low = quality !== 'high', span = (a, b) => a + rnd() * (b - a);
+    const sway = P.sway(.02, 1.2);
+    const pines = cfg.pines.map(c => ({ geo: P.pine(...c), list: [] }));
+    const broads = cfg.leaves.map(c => ({ geo: P.broad(...c), list: [] }));
+    const near = (x, z, p, r) => p && Math.hypot(x - p[0], z - p[1]) < r;
+    let placed = 0;
+    for (let i = 0; i < 2600 && placed < cfg.trees * (low ? .5 : 1); i++) {
+      const x = span(-88, 88), z = span(-58, 74), y = height(x, z);
+      const onSide = Math.abs(x) > 22 + rnd() * 3, behind = z > (cfg.beach ? 22 : 19) + rnd() * 4, farBank = cfg.farBank && z < -40;
+      if (y < .2 || !(onSide || behind || farBank)) continue;
+      if (near(x, z, cfg.cabin, 6) || near(x, z, cfg.lighthouse, 9) || (cfg.bridge && Math.abs(x - 40) < 3 && z < 0)) continue;
+      const kind = rnd() < cfg.pineShare ? pickOf(pines, rnd) : pickOf(broads, rnd);
+      kind.list.push({ x, y: y - .15, z, s: span(.85, 1.75), h: span(.85, 1.25), ry: rnd() * 7 });
+      placed++;
+    }
+    for (const k of pines.concat(broads)) if (k.list.length) scene.add(P.scatter(k.geo, sway, k.list, !low));
+
+    const bushes = [], rocks = [], flowers = [], grass = [], reeds = [], lilies = [];
+    for (let i = 0; i < 160; i++) {
+      const x = span(-45, 45), z = span(-3, 40), y = height(x, z);
+      if (y < .2 || (Math.abs(x) < 14 && z < 18) || near(x, z, cfg.cabin, 4)) continue;
+      bushes.push({ x, y: y - .08, z, s: span(.5, 1.3), ry: rnd() * 7 });
+    }
+    for (let i = 0; i < 90; i++) {
+      // 물가를 따라
+      const edge = i < 60;
+      const x = edge ? (rnd() < .5 ? -1 : 1) * span(7.5, 30) : span(-34, 34), z = edge ? span(-5.2, -3) : span(-2, 30);
+      if (Math.abs(x - Controls.DOCK.x) < 2.2 || (Math.abs(x) < 9 && z > -2 && z < 17)) continue;
+      rocks.push({ x, y: Math.max(height(x, z), -.15) - .02, z, s: span(.14, edge ? .6 : .45), ry: rnd() * 7 });
+    }
+    const flowerColors = ['#fbf6e8', '#f3d04e', '#ee8fb0', '#a993e0', '#f08a50'];
+    for (let i = 0; i < (low ? 110 : 340); i++) {
+      const x = span(-24, 24), z = span(-2.6, 24);
+      if (height(x, z) < .2 || (cfg.beach && z < 14) || Math.abs(x - Math.sin(z * .21) * 1.6) < 1.2) continue;
+      flowers.push({ x, y: height(x, z), z, s: span(.55, 1), ry: rnd() * 7, c: pickOf(flowerColors, rnd) });
+    }
+    for (let i = 0; i < (low ? 1600 : 7000); i++) {
+      const x = span(-32, 32), z = span(-3, 32), y = height(x, z);
+      if (y < .2 || (cfg.beach && z < 14) || Math.abs(x - Math.sin(z * .21) * 1.6) < .9 || Math.hypot(x + 6.5, z - 3) < 1.5) continue;
+      grass.push({ x, y: y - .02, z, s: span(.2, .42), ry: rnd() * 7, c: pickOf(cfg.grass, rnd) });
+    }
+    for (let i = 0; i < cfg.reeds * (low ? .45 : 1); i += 7) {
+      let x = (rnd() < .5 ? -1 : 1) * span(8, 30), z = span(-6.4, -3.6);
+      if (i % 3 === 0 && cfg.reeds > 300) z = span(-12, -5), x = (x < 0 ? -1 : 1) * span(15, 34);
+      if (Math.abs(x - Controls.DOCK.x) < 3) continue;
+      for (let k = 0; k < 7; k++) reeds.push({ x: x + span(-.8, .8), y: -.3, z: z + span(-.6, .6), s: span(.6, 1.15), ry: rnd() * 7 });
+    }
+    for (let i = 0; i < cfg.lilies * (low ? .5 : 1); i += 8) {
+      const x = i % 16 ? span(-22, -8) : span(11, 24), z = span(-15, -7);
+      for (let k = 0; k < 8; k++) {
+        const px = x + span(-2.2, 2.2), pz = z + span(-1.6, 1.6);
+        if (inWater(px, pz)) lilies.push({ x: px, y: .045 + rnd() * .01, z: pz, s: span(.4, .95), ry: rnd() * 7 });
+      }
+    }
+    const solid = P.lit({ side: THREE.DoubleSide });
+    scene.add(P.scatter(P.bush(cfg.leaves[0][0], cfg.grass[1]), sway, bushes, !low), P.scatter(P.rock(), solid, rocks, !low),
+      P.scatter(P.flower(), P.sway(.3, 0), flowers), P.scatter(P.tuft(rnd), P.sway(.22, 0), grass),
+      P.scatter(P.reed(), P.sway(.07, .3), reeds), P.scatter(P.lily(), solid, lilies));
+  }
+
+  // ---- 구조물 ----
+  function structures(rnd) {
+    const P = Props, D = Controls.DOCK;
+    scene.add(P.dock(D));
+    lamps = [];
+    glows = [];
+    for (const [x, z, light] of [[D.x + D.half + .05, -4, 0], [D.x - D.half - .05, -10.3, 1]]) {
+      const l = P.lantern();
+      l.group.position.set(x, light ? .1 : LAND - .05, z);
+      scene.add(l.group);
+      glows.push(l.glow);
+      if (light) {
+        const point = new THREE.PointLight(0xffc873, 0, 13, 2);
+        point.position.set(x, 1.7, z);
+        scene.add(point);
+        lamps.push(point);
+      }
+    }
+
+    const camp = P.campfire();
+    camp.group.position.set(-6.5, LAND, 3);
+    const warm = new THREE.PointLight(0xff8a3c, .5, 11, 2);
+    warm.position.set(-6.5, 1.3, 3);
+    scene.add(camp.group, warm);
+    fire = { flames: camp.flames, light: warm };
+    for (const [x, z, r] of [[-8.1, 3.4, 1.35], [-6, 4.6, .15]]) {
+      const log = P.solid([P.part(P.cyl(.24, .24, 1.7, 8), '#7a553a', 0, 0, 0, 0, 0, PI / 2)]);
+      log.position.set(x, LAND + .2, z);
+      log.rotation.y = r;
+      scene.add(log);
+    }
+
+    floaters = [];
+    if (cfg.boat) {
+      const boat = P.rowboat(cfg.boat);
+      boat.position.set(D.x + 2.6, .28, -7.4);
+      boat.rotation.y = 1.35;
+      scene.add(boat);
+      floaters.push({ o: boat, y: .28, roll: .035, k: 1.2 });
+    }
+    windows = null;
+    if (cfg.cabin) {
+      const c = P.cabin(), [x, z, ry] = cfg.cabin;
+      c.group.position.set(x, height(x, z) - .1, z);
+      c.group.rotation.y = ry;
+      scene.add(c.group);
+      windows = c.glass;
+    }
+    beam = null;
+    if (cfg.lighthouse) {
+      const [x, z] = cfg.lighthouse, l = P.lighthouse();
+      l.group.position.set(x, .9, z);
+      scene.add(l.group);
+      beam = l.beam;
+      const rocks = [];
+      for (let i = 0; i < 70; i++) {
+        const a = rnd() * 7, r = rnd() * 6;
+        rocks.push({ x: x + Math.cos(a) * r, y: .7 - r * .17 - rnd() * .3, z: z + Math.sin(a) * r, s: .9 + rnd() * 1.2, ry: rnd() * 7, rx: rnd() });
+      }
+      scene.add(P.scatter(P.rock(), P.lit(), rocks));
+    }
+    if (cfg.breakwater) {
+      const rocks = [];
+      for (let i = 0; i < 150; i++) {
+        const t = rnd();
+        rocks.push({ x: -13 - t * 24 + (rnd() - .5) * 2.4, y: -.1 + rnd() * .55, z: -5 - t * 17 + (rnd() - .5) * 2.4, s: .55 + rnd() * .7, ry: rnd() * 7, rx: rnd() });
+      }
+      scene.add(P.scatter(P.rock(), P.lit(), rocks, quality === 'high'));
+    }
+    if (cfg.sailboat) {
+      const s = P.sailboat();
+      s.position.set(-30, 0, -75);
+      s.rotation.y = .5;
+      scene.add(s);
+      floaters.push({ o: s, y: 0, roll: .06, k: .8, drift: 1 });
+    }
+    if (cfg.stones) {
+      const stones = [], foam = new THREE.MeshBasicMaterial({ color: 0xf0f8f6, transparent: true, opacity: .45, depthWrite: false });
+      for (let i = 0; i < cfg.stones; i++) {
+        const x = (rnd() < .5 ? -1 : 1) * (9 + rnd() * 30), z = -9 - rnd() * 24, s = .35 + rnd() * .9;
+        stones.push({ x, y: 0, z, s, ry: rnd() * 7 });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(s * .75, s * 1.25, 20), foam);
+        ring.rotation.x = -PI / 2;
+        ring.position.set(x + s * .25, .06, z);
+        ring.scale.x = 1.35;
+        scene.add(ring);
+      }
+      scene.add(P.scatter(P.rock(), P.lit(), stones));
+    }
+    if (cfg.bridge) {
+      const b = P.bridge(38);
+      b.position.set(40, 0, -1);
+      scene.add(b);
+    }
+    if (cfg.dam) {
+      const d = P.dam(170);
+      d.position.set(0, 0, -78);
+      scene.add(d);
+    }
+  }
+
+  // ---- 분위기: 새, 물고기 그림자, 비, 반딧불, 물방울 ----
+  function points(n, color, size, additive) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-50), 3));
+    // 점이 네모로 보이지 않게 둥근 그림을 씌운다
+    const dot = Props.texture(32, 32, g => {
+      const grad = g.createRadialGradient(16, 16, 2, 16, 16, 15);
+      grad.addColorStop(0, '#fff');
+      grad.addColorStop(.6, 'rgba(255,255,255,.9)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 32, 32);
+    });
+    const p = new THREE.Points(geo, new THREE.PointsMaterial({
+      map: dot, color, size, transparent: true, opacity: .9, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
+    }));
+    p.frustumCulled = false;
+    scene.add(p);
+    return p;
+  }
+
+  function atmosphere(rnd) {
+    birds = [];
+    const feather = new THREE.MeshBasicMaterial({ color: cfg.beach ? 0xf2f4f5 : 0x2c3338, side: THREE.DoubleSide });
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.Group();
+      const wings = [-1, 1].map(s => {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.18, 0, 0, .18, s * .9, 0, .05], 3));
+        const w = new THREE.Mesh(geo, feather);
+        g.add(w);
+        return w;
+      });
+      scene.add(g);
+      birds.push({ g, wings, r: 26 + rnd() * 26, h: 12 + rnd() * 9, at: rnd() * 7, speed: .09 + rnd() * .05 });
+    }
+    shadows = [];
+    const dark = new THREE.MeshBasicMaterial({ color: 0x06201f, transparent: true, opacity: .2, depthWrite: false });
+    for (let i = 0; i < 7; i++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CircleGeometry(.3, 12), dark);
+      body.rotation.x = -PI / 2;
+      body.scale.set(1.9, .65, 1);
+      const tail = new THREE.Mesh(new THREE.CircleGeometry(.22, 3), dark);
+      tail.rotation.x = -PI / 2;
+      tail.position.x = -.66;
+      g.add(body, tail);
+      const s = .7 + rnd() * .8;
+      g.scale.setScalar(s);
+      g.position.set(rnd() * 24 - 12, .05, -8 - rnd() * 14);
+      scene.add(g);
+      shadows.push({ g, cx: rnd() * 24 - 12, cz: -8 - rnd() * 13, r: 1.5 + rnd() * 3.5, at: rnd() * 7, speed: (.12 + rnd() * .18) * (rnd() < .5 ? -1 : 1) });
+    }
+    const n = quality === 'high' ? 1500 : 500;
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * 36 - 18, y = rnd() * 14, z = rnd() * 36 - 18;
+      pos.set([x, y, z, x + .02, y + .5, z], i * 6);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xc8dbe6, transparent: true, opacity: .42 }));
+    rain.frustumCulled = false;
+    rain.visible = false;
+    scene.add(rain);
+    flies = points(80, 0xd8ff7a, .11, true);
+    flies.userData.at = Array.from({ length: 80 }, () => {
+      const x = (rnd() < .5 ? -1 : 1) * (4 + rnd() * 18), z = -7 + rnd() * 16;
+      return { x, y: .5 + rnd() * 1.8, z, k: rnd() * 9 };
+    });
+    const p = points(160, 0xf2fbff, .085);
+    drops = { mesh: p, list: Array.from({ length: 160 }, () => ({ life: 0 })), next: 0 };
+  }
+
+  function splash(x, z, power) {
+    water.ripple(x, z, Math.min(1.4, power));
+    for (let i = 0; i < 26 * power; i++) {
+      const d = drops.list[drops.next = (drops.next + 1) % drops.list.length];
+      const a = Math.random() * 7, v = Math.random() * 1.3 * power;
+      Object.assign(d, { x, y: .05, z, vx: Math.cos(a) * v, vy: 1.2 + Math.random() * 2.4 * power, vz: Math.sin(a) * v, life: 1 });
+    }
+  }
+
+  // ---- 낚싯대·찌 (손에 든 것) ----
+  function tackle(color) {
+    if (rod) Props.dispose(rod);
+    const P = Props, seg = 7, len = .26;
+    rod = new THREE.Group();
+    rod.add(P.solid([
+      P.part(P.cyl(.032, .036, .42, 10), '#c79b68', 0, -.14),
+      P.part(P.cyl(.038, .038, .05, 10), '#2a2f33', 0, -.36),
+      P.part(P.cyl(.042, .042, .05, 14), '#c8ccd0', -.05, .08, .02, 0, 0, PI / 2),
+      P.part(P.cyl(.02, .02, .085, 10), '#2a2f33', -.05, .08, .02, 0, 0, PI / 2),
+      P.part(P.box(.012, .07, .012), '#2a2f33', -.092, .055, .02),
+      P.part(P.ball(.016, 8, 6), '#c79b68', -.1, .022, .02)
+    ]));
+    rodParts = [];
+    let parent = rod, y = .06;
+    for (let i = 0; i < seg; i++) {
+      const joint = new THREE.Group();
+      joint.position.y = y;
+      const r0 = .022 - i * .0024, r1 = r0 - .0024;
+      joint.add(P.solid([
+        P.part(P.cyl(r1, r0, len, 8), color, 0, len / 2),
+        P.part(P.cyl(r0 + .004, r0 + .004, .022, 8), '#d9c07a', 0, .02),
+        P.part(new THREE.TorusGeometry(.018 - i * .0013, .0028, 6, 10), '#c8ccd0', 0, len - .02, -.026 + i * .002)
+      ]));
+      parent.add(joint);
+      rodParts.push(joint);
+      parent = joint;
+      y = len;
+    }
+    rod.traverse(o => { o.castShadow = false; });
+    rod.position.set(.44, -.52, -.72);
+    rod.rotation.set(-.86, -.02, -.02);
+    camera.add(rod);
+  }
+
+  function makeBobber() {
+    const P = Props;
+    bobber = new THREE.Group();
+    const cap = new THREE.SphereGeometry(.13, 16, 10, 0, PI * 2, 0, PI / 2), base = new THREE.SphereGeometry(.13, 16, 10, 0, PI * 2, PI / 2, PI / 2);
+    bobberTop = new THREE.MeshLambertMaterial({ color: '#e4483b', emissive: '#e4483b', emissiveIntensity: .2 });
+    const top = new THREE.Mesh(cap, bobberTop);
+    top.scale.y = 1.25;
+    const under = new THREE.Mesh(base, new THREE.MeshLambertMaterial({ color: 0xf6f2e8 }));
+    under.scale.y = 1.25;
+    const stick = new THREE.Mesh(P.cyl(.012, .012, .3, 6), bobberTop);
+    stick.position.y = .28;
+    bobber.add(top, under, stick);
+    alarm = P.sprite(P.texture(128, 128, g => {
+      g.fillStyle = '#f5bd4f';
+      g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill();
+      g.fillStyle = '#10252c';
+      g.font = '900 84px sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const w = Math.min(496, g.measureText(text).width + 48);
-      g.fillStyle = speech ? '#fff' : '#ffe600';
-      g.strokeStyle = '#141414';
-      g.lineWidth = 8;
-      g.fillRect(256 - w / 2, 6, w, 80);
-      g.strokeRect(256 - w / 2, 6, w, 80);
-      if (speech) {
-        g.beginPath(); g.moveTo(236, 86); g.lineTo(250, 122); g.lineTo(282, 86); g.fill(); g.stroke();
-        g.fillRect(232, 76, 56, 12);
-      }
-      g.fillStyle = '#141414';
-      g.fillText(text, 256, 49, 468);
-    });
-    const s = Props.sprite(tex, 2.8, .7);
-    s.position.y = y;
-    return s;
+      g.fillText('!', 64, 70);
+    }), .9, .9);
+    alarm.position.y = 1.05;
+    bobber.add(alarm);
+    scene.add(bobber);
+    line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, () => new THREE.Vector3())),
+      new THREE.LineBasicMaterial({ color: 0xf4f7f8, transparent: true, opacity: .75 }));
+    line.frustumCulled = false;
+    scene.add(line);
+    // 힘을 모을 때 떨어질 자리
+    marker = new THREE.Mesh(new THREE.RingGeometry(.42, .55, 32), new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: .8, depthWrite: false }));
+    marker.rotation.x = -PI / 2;
+    marker.visible = false;
+    scene.add(marker);
   }
 
-  function person(p) {
-    const n = parseInt(p.id.slice(-4), 36);
-    const shirt = new THREE.Color().setHSL(n % 12 / 12, .85, .55).getHex();
-    const body = Props.person(n, shirt);
-    body.group.position.set(p.x, 0, p.z);
-    scene.add(body.group);
-    return Object.assign(body, { x: p.x, z: p.z, yaw: p.yaw, nick: '', tag: null, bubble: null, until: 0, stride: 0 });
-  }
-
-  // 접속자 목록대로 캐릭터를 만들고, 옮기고, 지운다
+  // ---- 사람 ----
   function setPeers(list) {
     const here = new Set(list.map(p => p.id));
-    for (const [id, o] of peers) if (!here.has(id)) { Props.dispose(o.group); peers.delete(id); }
+    for (const [id, o] of peers) if (!here.has(id)) { removePeer(o); peers.delete(id); }
     for (const p of list) {
       let o = peers.get(p.id);
-      if (!o) peers.set(p.id, o = person(p));
-      Object.assign(o, { x: p.x, z: p.z, yaw: p.yaw });
-      if (o.nick !== p.nick) {
+      if (o && (o.hat !== p.hat || o.scene !== scene)) { removePeer(o); o = null; }
+      if (!o) {
+        const body = Props.avatar({ seed: parseInt(p.id.slice(-4), 36) || 1, hat: p.hat });
+        body.group.position.set(p.x, groundY(p.x, p.z), p.z);
+        scene.add(body.group);
+        o = Object.assign(body, { scene, hat: p.hat, label: '', tag: null, bubble: null, until: 0, emote: null, emoteUntil: 0, stride: 0, line: null, float: null });
+        peers.set(p.id, o);
+      }
+      Object.assign(o, { x: p.x, z: p.z, yaw: p.yaw, bob: p.bob, floatColor: (DATA.floats.find(f => f.id === p.float) || DATA.floats[0]).color });
+      const label = p.nick + '|' + p.level;
+      if (o.label !== label) {
         if (o.tag) Props.dispose(o.tag);
-        o.nick = p.nick;
-        o.tag = board(p.nick, false, 3.05);
+        o.label = label;
+        o.tag = Props.tag(p.nick, p.level);
+        o.tag.position.y = 2.75;
         o.group.add(o.tag);
       }
     }
+  }
+
+  function removePeer(o) {
+    Props.dispose(o.group);
+    if (o.line) Props.dispose(o.line);
+    if (o.float) Props.dispose(o.float);
   }
 
   function bubble(id, text) {
     const o = peers.get(id);
     if (!o) return;
     if (o.bubble) Props.dispose(o.bubble);
-    const chars = Array.from(text);
-    o.bubble = board(chars.length > 18 ? chars.slice(0, 17).join('') + '…' : text, true, 3.75);
+    o.bubble = Props.bubble(text);
+    o.bubble.position.y = 3.1;
     o.group.add(o.bubble);
-    o.until = clock + 6;
+    o.until = clock + Math.min(14, 5 + text.length * .05);
   }
 
-  function makeWater() {
-    foam = Props.canvas(256, 256, g => {
-      g.fillStyle = look.water;
-      g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = 'rgba(255,255,255,.75)';
-      g.lineWidth = 7;
-      g.lineCap = 'round';
-      for (const [x, y] of [[20, 40], [150, 90], [60, 160], [180, 215]]) {
-        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 16, y - 14, x + 32, y); g.quadraticCurveTo(x + 48, y + 14, x + 64, y); g.stroke();
+  function emote(id, face) {
+    const o = peers.get(id);
+    if (!o) return;
+    if (o.emote) Props.dispose(o.emote);
+    o.emote = Props.emoji(face);
+    o.group.add(o.emote);
+    o.emoteUntil = clock + 2.4;
+  }
+
+  const groundY = (x, z) => (Controls.onDock({ x, z }) ? DECK : LAND);
+
+  function movePeers(dt) {
+    const k = Math.min(1, dt * 9);
+    for (const o of peers.values()) {
+      const p = o.group.position;
+      const walking = Math.hypot(o.x - p.x, o.z - p.z) > .09;
+      p.x += (o.x - p.x) * k;
+      p.z += (o.z - p.z) * k;
+      o.stride = walking ? o.stride + dt * 10 : 0;
+      o.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(o.stride + i * PI) * .65; });
+      p.y = groundY(p.x, p.z) + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012);
+      o.group.rotation.y = o.yaw + PI;
+      if (o.bubble && clock > o.until) { Props.dispose(o.bubble); o.bubble = null; }
+      if (o.emote) {
+        const left = o.emoteUntil - clock;
+        o.emote.position.y = 2.9 + (2.4 - left) * .35 + (o.bubble ? .9 : 0);
+        o.emote.scale.setScalar(Math.min(1, (2.4 - left) * 5) * .95);
+        if (left <= 0) { Props.dispose(o.emote); o.emote = null; }
       }
-    });
-    foam.wrapS = foam.wrapT = THREE.RepeatWrapping;
-    foam.repeat.set(30, 18);
-    const geo = new THREE.PlaneGeometry(200, 120, 80, 48);
-    geo.rotateX(-Math.PI / 2);
-    const m = new THREE.MeshLambertMaterial({ map: foam, emissive: 0x222222 });
-    m.userData.own = true;
-    water = new THREE.Mesh(geo, m);
-    water.position.set(0, -.25, -64);
-    scene.add(water);
-    waterBase = geo.attributes.position.array.slice();
-  }
-
-  function scenery() {
-    const P = Props, rnd = seeded(look.banner.length * 9973);
-    const spread = (a, b) => a + rnd() * (b - a);
-    const leaf = [0x2fa84f, 0x58c322, 0x1f8a5b];
-    P.box(scene, 60, 1, 34, look.ground, 0, -.5, 13);
-    makeWater();
-
-    for (let i = 0; i < look.trees; i++) {
-      // 물을 가리지 않게 뒤쪽과 옆에만 심는다
-      const side = i % 3;
-      const x = side === 0 ? spread(-30, 30) : (side === 1 ? -1 : 1) * spread(20, 29);
-      const z = side === 0 ? spread(19, 29) : spread(-2, 22);
-      const h = spread(1.5, 3.2);
-      P.cyl(scene, .2, .28, h, 0x8a5a2b, x, h / 2, z, .14);
-      if (i % 2) P.ball(scene, h * .65, leaf[i % 3], x, h * 1.35, z, .06);
-      else P.cone(scene, h * .7, h * 1.6, leaf[i % 3], x, h * 1.5, z, .06);
-    }
-    for (let i = 0; i < 70; i++)
-      P.cone(scene, .09, spread(.2, .45), 0x3f9b1f, spread(-22, 22), .15, spread(-2.5, 18), 0, 4);
-    for (let i = 0; i < 26; i++) {
-      const x = spread(-20, 20), z = spread(-2, 16);
-      P.cyl(scene, .015, .015, .24, 0x3f9b1f, x, .12, z);
-      P.ball(scene, .08, [0xff4d8d, 0xffffff, 0xffe600, 0xe8231a][i % 4], x, .28, z);
-    }
-    if (look.hills) for (let i = 0; i < 9; i++) {
-      const h = spread(10, 24), x = -100 + i * 25, z = -spread(95, 110);
-      P.cone(scene, spread(16, 24), h, look.hills, x, h / 2 - 1, z, .025, 7);
-      if (h > 18) P.cone(scene, 5, h * .24, 0xffffff, x, h * .9, z + 1.5, 0, 7);
-    }
-    if (look.farBank) {
-      P.box(scene, 120, 1, 10, look.ground, 0, -.3, -34);
-      for (let i = 0; i < 26; i++) P.ball(scene, spread(1, 2.2), leaf[i % 3], spread(-55, 55), 1.4, -spread(32, 38), .06);
-    }
-    for (let i = 0; i < (look.rocks || 0); i++)
-      P.mesh(scene, new THREE.DodecahedronGeometry(spread(.3, 1.1)), 0x9aa3ad, spread(-25, 25), -.1, -spread(4, 6), .08);
-    for (let i = 0; i < (look.reeds || 0); i++) {
-      const x = (i % 2 ? -1 : 1) * spread(13, 29), z = -spread(4, 9), h = spread(1.2, 2.2);
-      P.cyl(scene, .03, .05, h, 0x8aa02c, x, h / 2 - .4, z);
-      if (i % 3 === 0) P.cyl(scene, .09, .09, .4, 0x7a4a1e, x, h - .4, z);
-    }
-    if (look.dam) P.box(scene, 70, 3, 2, 0xc9c2b4, 0, .8, -45, .02);
-    for (let i = 0; i < (look.pods || 0); i++) {
-      const g = new THREE.Group();
-      for (let k = 0; k < 3; k++) P.cyl(g, .25, .4, 1.8, 0xb8b8b0, 0, 0, 0, i % 3 ? 0 : .12).rotation.set(k === 1 ? 1.6 : 0, 0, k === 2 ? 1.6 : 0);
-      g.position.set((i % 2 ? -1 : 1) * spread(6, 30), -.2, -spread(4.5, 6.5));
-      g.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
-      scene.add(g);
-    }
-    if (look.lighthouse) {
-      for (let i = 0; i < 5; i++) P.cyl(scene, 1.7 - i * .14, 1.84 - i * .14, 2, i % 2 ? 0xe8231a : 0xffffff, 22, .5 + i * 2, -22, .05);
-      P.cyl(scene, 1.4, 1.4, 1.2, 0xffe600, 22, 10.1, -22, .06);
-      P.cone(scene, 1.6, 1.5, 0xe8231a, 22, 11.4, -22, .08);
-      P.box(scene, 4, 1, 20, 0xc9c2b4, 22, -.4, -13, .02);
-    }
-
-    scene.add(P.sign(look.signs[0], -8.5, -2.6, .07), P.sign(look.signs[1], 9.5, -1.8, -.09));
-    scene.add(P.banner(look.banner, -3, 5.2, -9, 9));
-
-    sunSprite = P.sun(look.sun);
-    sunSprite.position.set(34, 30, -110);
-    scene.add(sunSprite);
-    clouds = [];
-    for (let i = 0; i < 6; i++) {
-      const c = P.cloud(rnd);
-      c.position.set(-90 + i * 34, spread(22, 38), -spread(70, 100));
-      scene.add(c);
-      clouds.push(c);
-    }
-    ducks = [];
-    for (let i = 0; i < look.ducks; i++) {
-      const d = P.duckBoat();
-      scene.add(d);
-      ducks.push({ group: d, cx: -13 + i * 13, cz: -17 - (i % 2) * 8, r: 3 + i, speed: .12 + i * .04, at: i * 2 });
-    }
-    fins = null;
-    if (look.shark) {
-      fins = new THREE.Group();
-      P.cone(fins, .55, 1.3, 0x5b6b7a, 0, .4, 0, .12, 4).scale.z = .25;
-      scene.add(fins);
-    }
-    leapers = [];
-    nextLeap = clock + 1.5;
-  }
-
-  // 물에서 튀어오르는 왕눈 물고기
-  function leap(x, z) {
-    const colors = [0xff7a00, 0x8fd3ff, 0xff4d8d, 0xc0c0c0, 0x7ed321];
-    const f = Props.fish(colors[Math.floor(Math.random() * colors.length)]);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.6, .8, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide }));
-    ring.material.userData.own = true;
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, .05, z);
-    scene.add(f, ring);
-    leapers.push({ f, ring, x, z, t: 0, dir: Math.random() < .5 ? -1 : 1 });
-  }
-
-  function animate(dt) {
-    for (const c of clouds) { c.position.x += dt * .8; if (c.position.x > 110) c.position.x = -110; }
-    sunSprite.material.rotation = Math.sin(clock * .8) * .18;
-    for (const d of ducks) {
-      const a = d.at + clock * d.speed;
-      d.group.position.set(d.cx + Math.cos(a) * d.r, Math.sin(clock * 2 + d.at) * .08 - .2, d.cz + Math.sin(a) * d.r);
-      d.group.rotation.y = -a;
-      d.group.rotation.z = Math.sin(clock * 1.7 + d.at) * .06;
-    }
-    if (fins) {
-      const a = clock * .45;
-      fins.position.set(Math.cos(a) * 9, -.2, -16 + Math.sin(a) * 4);
-      fins.rotation.y = Math.atan2(-Math.sin(a) * 9, Math.cos(a) * 4);
-    }
-    if (clock > nextLeap) {
-      nextLeap = clock + 2.5 + Math.random() * 4;
-      leap(Math.random() * 28 - 14, -9 - Math.random() * 13);
-    }
-    for (let i = leapers.length - 1; i >= 0; i--) {
-      const o = leapers[i];
-      o.t += dt / 1.2;
-      o.f.position.set(o.x + o.dir * (o.t - .5) * 3, Math.sin(Math.PI * Math.min(1, o.t)) * 3 - .4, o.z);
-      o.f.rotation.set(0, o.dir > 0 ? 0 : Math.PI, Math.cos(Math.PI * o.t) * 1.2);
-      o.ring.scale.setScalar(1 + o.t * 2);
-      o.ring.material.opacity = Math.max(0, 1 - o.t);
-      if (o.t >= 1) { Props.dispose(o.f); Props.dispose(o.ring); leapers.splice(i, 1); }
+      // 남의 찌와 낚싯줄
+      if (o.bob && !o.line) {
+        o.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, p]), new THREE.LineBasicMaterial({ color: 0xf4f7f8, transparent: true, opacity: .55 }));
+        o.line.frustumCulled = false;
+        o.float = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshLambertMaterial({ color: o.floatColor, emissive: o.floatColor, emissiveIntensity: .3 }));
+        scene.add(o.line, o.float);
+        splash(o.bob[0], o.bob[1], .5);
+      }
+      if (o.line) {
+        o.line.visible = o.float.visible = !!o.bob;
+        if (o.bob) {
+          o.float.position.set(o.bob[0], .05 + Math.sin(clock * 3 + p.x) * .03, o.bob[1]);
+          o.group.updateMatrixWorld();
+          o.line.geometry.setFromPoints([o.group.localToWorld(new THREE.Vector3(.41, 2.3, 2.1)), o.float.position]);
+        } else { Props.dispose(o.line); Props.dispose(o.float); o.line = o.float = null; }
+      }
     }
   }
 
-  function makeTackle() {
-    const P = Props;
-    if (rod) camera.remove(rod);
-    rod = new THREE.Group();
-    P.cyl(rod, .012, .03, 1.6, 0xffe600, 0, .8, 0);
-    for (const y of [.35, .7, 1.05]) P.cyl(rod, .028, .028, .05, 0x141414, 0, y, 0);
-    P.cyl(rod, .04, .04, .24, 0xe8231a, 0, .08, 0);
-    P.mesh(rod, new THREE.TorusGeometry(.07, .025, 8, 14), 0x0b4fd8, -.06, .24, 0);
-    rod.position.set(.4, -.55, -.7);
-    rod.rotation.set(-1.0, 0, .12);
-    camera.add(rod);
-
-    bobber = new THREE.Group();
-    P.mesh(bobber, new THREE.SphereGeometry(.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8231a, 0, 0, 0, .14);
-    P.mesh(bobber, new THREE.SphereGeometry(.16, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0xffffff, 0, 0, 0, .14);
-    alarm = P.sprite(P.canvas(128, 128, g => {
-      g.font = '900 120px "Black Han Sans", sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.lineWidth = 16;
-      g.strokeStyle = '#141414';
-      g.strokeText('!', 64, 66);
-      g.fillStyle = '#ffe600';
-      g.fillText('!', 64, 66);
-    }), 1.3, 1.3);
-    alarm.position.y = 1;
-    bobber.add(alarm);
-    scene.add(bobber);
-    line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff }));
-    line.frustumCulled = false;
-    scene.add(line);
-  }
-
-  function init(canvas) {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    camera = new THREE.PerspectiveCamera(70, 1, .1, 300);
+  // ---- 화면 만들기 ----
+  function init(canvas, q) {
+    quality = q;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e5);
+    renderer.clippingPlanes = [clip]; // 늘 한 장을 켜 둬야 재질을 다시 만들지 않는다
+    camera = new THREE.PerspectiveCamera(70, 1, .08, 900);
     camera.rotation.order = 'YXZ';
-    resize();
     window.addEventListener('resize', resize);
   }
 
   function resize() {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.6 : 1));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.fov = camera.aspect < 1 ? 82 : 70; // 세로 화면에서도 양옆이 보이게
+    baseFov = camera.aspect < 1 ? 84 : 68;
+    camera.fov = baseFov;
     camera.updateProjectionMatrix();
   }
 
-  function load(placeId) {
-    if (scene) { scene.remove(camera); Props.dispose(scene); }
-    look = LOOK[placeId];
+  function load(id) {
+    if (scene) {
+      scene.remove(camera);
+      water.dispose();
+      Props.dispose(scene);
+    }
+    place = id;
+    cfg = PLACES[id];
     scene = new THREE.Scene();
-    scene.background = Props.sky(look.sky[0], look.sky[1]);
-    scene.fog = new THREE.Fog(look.fog, 55, 170);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x777766, .5));
-    const light = new THREE.DirectionalLight(0xffffff, .42);
-    light.position.set(8, 20, 10);
-    scene.add(light);
-    scenery();
+    scene.fog = new THREE.Fog(0xbfe0ee, 70, 330);
+    renderer.shadowMap.enabled = quality === 'high';
+    resize();
     peers.clear();
+    mountains = [];
+    leapers = [];
+    nextLeap = clock + 2;
 
-    camera.position.set(Math.random() * 8 - 4, EYE, 6);
-    yaw = 0; pitch = -.02;
-    makeTackle();
+    sky = Sky.create(quality === 'high' ? 5 : 3);
+    scene.add(sky.dome);
+    hemi = new THREE.HemisphereLight(0xffffff, 0x666655, .7);
+    sunLight = new THREE.DirectionalLight(0xffffff, .8);
+    sunLight.castShadow = quality === 'high';
+    sunLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(sunLight.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 });
+    sunLight.shadow.bias = -.0006;
+    sunLight.shadow.normalBias = .03;
+    scene.add(hemi, sunLight, sunLight.target);
+
+    water = Water.create(Object.assign({ mirror: quality === 'high' }, cfg.water));
+    scene.add(water.mesh);
+    const rnd = seeded(id.length * 7919 + id.charCodeAt(0) * 131);
+    terrain(rnd);
+    if (!cfg.beach) farShore(rnd);
+    cfg.ranges.forEach((r, i) => range(r, i * 2.1 + id.length));
+    plants(rnd);
+    structures(rnd);
+    atmosphere(rnd);
+    makeBobber();
+    tackle(rodColor || DATA.rods[0].color);
     scene.add(camera);
+
+    camera.position.set(Math.random() * 3 - 1.5, LAND + EYE, .8);
+    yaw = 0;
+    pitch = -.09;
     phase = 'idle';
-    setBobber('idle');
+    shake = 0;
   }
 
-  // move: { fwd, side } 각각 -1..1
-  function update(dt, move) {
+  // ---- 낚시 장면 ----
+  const forward = () => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
+
+  function aim(dist) {
+    const f = forward(), c = camera.position;
+    const z = Math.max(cfg.farBank ? -33 : -36, Math.min(-6, c.z + f.z * dist));
+    return { x: Math.max(-29, Math.min(29, c.x + f.x * dist)), z };
+  }
+
+  function tip() {
+    camera.updateMatrixWorld();
+    return rodParts[rodParts.length - 1].localToWorld(new THREE.Vector3(0, .26, 0));
+  }
+
+  function event(name, f) {
+    if (name === 'cast') {
+      target = aim(f.dist);
+      flightFrom = tip();
+    } else if (name === 'land') splash(target.x, target.z, .9);
+    else if (name === 'nibble') splash(bobber.position.x, bobber.position.z, .22);
+    else if (name === 'bite') { splash(bobber.position.x, bobber.position.z, .7); shake = .25; }
+    else if (name === 'hook') { hookDist = Math.max(1, f.dist); splash(bobber.position.x, bobber.position.z, 1); shake = .35; }
+    else if (name === 'run') splash(bobber.position.x, bobber.position.z, .8);
+    else if (name === 'snap') { splash(bobber.position.x, bobber.position.z, .7); shake = .7; }
+    else if (name === 'slip' || name === 'missed' || name === 'early') splash(bobber.position.x, bobber.position.z, .4);
+  }
+
+  // 잡은 물고기가 물에서 눈앞으로 튀어 오른다
+  function caught(fish) {
+    splash(bobber.position.x, bobber.position.z, 1.4);
+    const kind = Progress.kindOf(fish.name);
+    if (!kind) return;
+    const size = Math.max(.35, Math.min(1.7, fish.cm / 75));
+    const mesh = Props.fish3d(kind.art, size);
+    scene.add(mesh);
+    const f = forward(), c = camera.position;
+    leapers.push({ mesh, from: bobber.position.clone(), to: new THREE.Vector3(c.x + f.x * 2.6, c.y - .25, c.z + f.z * 2.6), t: 0, time: 1.5, high: 2.4, side: yaw });
+  }
+
+  function jump() {
+    const names = DATA.fish[place];
+    const kind = names[Math.floor(Math.random() * Math.min(6, names.length))];
+    const mesh = Props.fish3d(kind.art, .5 + Math.random() * .5);
+    const x = Math.random() * 30 - 15, z = -10 - Math.random() * 16, d = Math.random() < .5 ? -1.4 : 1.4;
+    scene.add(mesh);
+    splash(x, z, .6);
+    leapers.push({ mesh, from: new THREE.Vector3(x, -.3, z), to: new THREE.Vector3(x + d, -.4, z), t: 0, time: 1, high: 1.3, side: d > 0 ? PI / 2 : -PI / 2, land: true });
+  }
+
+  function placeBobber(s) {
+    const f = s.fishing, was = phase;
+    phase = f ? f.phase : 'idle';
+    const out = ['flying', 'waiting', 'bite', 'reeling'].includes(phase);
+    bobber.visible = line.visible = out;
+    marker.visible = phase === 'charge';
+    if (phase === 'charge') {
+      const a = aim((5 + 17 * f.power) * s.rod.cast);
+      marker.position.set(a.x, .07, a.z);
+      marker.scale.setScalar(1 + Math.sin(clock * 8) * .07 + (f.power >= .92 ? .35 : 0));
+      marker.material.color.set(f.power >= .92 ? 0xf5bd4f : 0xfff2c8);
+    }
+    if (!out) return;
+    const b = bobber.position, t = tip();
+    if (phase === 'flying') {
+      const k = Math.min(1, f.t / Fishing.FLIGHT), from = flightFrom || t;
+      b.set(from.x + (target.x - from.x) * k, from.y * (1 - k) + Math.sin(k * PI) * (1.2 + f.power * 2.2), from.z + (target.z - from.z) * k);
+    } else if (phase === 'reeling') {
+      const c = camera.position, nearZ = Math.min(-5.4, c.z - 2.4), k = Math.max(0, Math.min(1.5, f.dist / hookDist));
+      const nearX = c.x + (target.x - c.x) * .15;
+      const side = f.mood === 'run' ? f.dir * 1.7 : 0;
+      const fwd = forward();
+      // 감을수록 다가오고, 튈 때는 옆으로 내달린다
+      const tx = nearX + (target.x - nearX) * k + Math.cos(yaw) * side + Math.sin(clock * 7) * .12;
+      const tz = Math.min(-5, nearZ + (target.z - nearZ) * k - Math.sin(yaw) * side + fwd.z * 0);
+      b.x += (tx - b.x) * .12;
+      b.z += (tz - b.z) * .12;
+      b.y = -.03 + Math.sin(clock * 22) * .05;
+      if (Math.random() < (f.mood === 'run' ? .12 : .025)) splash(b.x, b.z, f.mood === 'run' ? .55 : .25);
+    } else {
+      if (was === 'flying') water.ripple(target.x, target.z, 1);
+      const dip = phase === 'bite' ? -.17 + Math.sin(clock * 34) * .06 : f.nibble > 0 ? -.09 : Math.sin(clock * 2.4) * .022;
+      b.set(target.x + Math.sin(clock * .5) * .05, .04 + dip, target.z);
+    }
+    alarm.visible = phase === 'bite';
+    alarm.scale.setScalar(.9 + Math.sin(clock * 18) * .14);
+    // 낚싯줄: 팽팽할수록 덜 처진다
+    const sag = phase === 'flying' ? .25 : phase === 'reeling' ? Math.max(0, .55 - f.tension) : .6;
+    const pts = line.geometry.attributes.position;
+    for (let i = 0; i < 24; i++) {
+      const k = i / 23;
+      pts.setXYZ(i, t.x + (b.x - t.x) * k, t.y + (b.y + .2 - t.y) * k - Math.sin(k * PI) * sag * 1.4, t.z + (b.z - t.z) * k);
+      if (pts.getY(i) < .03) pts.setY(i, .03);
+    }
+    pts.needsUpdate = true;
+  }
+
+  function bendRod(s, dt) {
+    const f = s.fishing;
+    let bend = .06, lean = 0;
+    if (f && f.phase === 'reeling') { bend = .35 + f.tension * 1.25; lean = f.mood === 'run' ? -f.dir * .16 : 0; }
+    else if (f && f.phase === 'charge') bend = -f.power * .45;
+    else if (f && f.phase === 'bite') bend = .5 + Math.sin(clock * 30) * .12;
+    const k = Math.min(1, dt * 12);
+    for (const joint of rodParts) {
+      joint.rotation.x += (-bend / rodParts.length * 1.15 - joint.rotation.x) * k;
+      joint.rotation.z += (lean / rodParts.length - joint.rotation.z) * k;
+    }
+    const cast = f && f.phase === 'flying' ? Math.max(0, 1 - f.t * 3) : 0;
+    const pull = f && f.phase === 'charge' ? f.power : 0;
+    rod.rotation.x += (-.86 + pull * .8 - cast * .7 - rod.rotation.x) * Math.min(1, dt * 14);
+  }
+
+  function animate(dt, env) {
+    for (const b of birds) {
+      const a = b.at + clock * b.speed;
+      b.g.visible = !env.night && !env.rain;
+      b.g.position.set(Math.cos(a) * b.r, b.h + Math.sin(a * 3) * 1.2, -34 + Math.sin(a) * b.r * .6);
+      b.g.rotation.y = -a;
+      b.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * Math.sin(clock * 5 + b.at * 3) * .5; });
+    }
+    for (const [i, s] of shadows.entries()) {
+      const a = s.at + clock * s.speed;
+      let x = s.cx + Math.cos(a) * s.r, z = s.cz + Math.sin(a) * s.r * .6;
+      // 기다리는 동안 한 마리가 찌 곁으로 다가온다
+      if (i === 0 && (phase === 'waiting' || phase === 'bite')) {
+        x = target.x + Math.cos(clock * .9) * (phase === 'bite' ? .35 : 1.1);
+        z = target.z + Math.sin(clock * .9) * (phase === 'bite' ? .35 : 1.1);
+      }
+      const p = s.g.position, dx = x - p.x, dz = z - p.z;
+      p.x += dx * Math.min(1, dt * 1.6);
+      p.z += dz * Math.min(1, dt * 1.6);
+      if (Math.hypot(dx, dz) > .02) s.g.rotation.y = Math.atan2(-dz, dx);
+    }
+    rain.visible = !!env.rain;
+    if (env.rain) {
+      const pos = rain.geometry.attributes.position.array;
+      for (let i = 0; i < pos.length; i += 6) {
+        pos[i + 1] -= 19 * dt;
+        if (pos[i + 1] < 0) pos[i + 1] += 14;
+        pos[i + 4] = pos[i + 1] + .55;
+      }
+      rain.geometry.attributes.position.needsUpdate = true;
+      rain.position.set(camera.position.x, 0, camera.position.z);
+      if (Math.random() < .3) water.ripple(Math.random() * 20 - 10, -6 - Math.random() * 16, .3);
+    }
+    flies.visible = env.night >= .6 && !env.rain && !cfg.beach;
+    if (flies.visible) {
+      const pos = flies.geometry.attributes.position;
+      flies.userData.at.forEach((f, i) => {
+        const blink = Math.sin(clock * 2.2 + f.k * 3) > -.3;
+        pos.setXYZ(i, f.x + Math.sin(clock * .4 + f.k) * 1.2, blink ? f.y + Math.sin(clock * .9 + f.k * 2) * .35 : -50, f.z + Math.cos(clock * .33 + f.k) * 1.2);
+      });
+      pos.needsUpdate = true;
+    }
+    const pos = drops.mesh.geometry.attributes.position;
+    drops.list.forEach((d, i) => {
+      if (d.life <= 0) return pos.setXYZ(i, 0, -50, 0);
+      d.vy -= 9.8 * dt;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      if (d.y < 0) d.life = 0;
+      pos.setXYZ(i, d.x, d.y, d.z);
+    });
+    pos.needsUpdate = true;
+    fire.flames.forEach((f, i) => {
+      f.scale.set(1 + Math.sin(clock * 11 + i * 2) * .12, 1 + Math.sin(clock * 13 + i * 4) * .22 + Math.sin(clock * 7) * .1, 1);
+      f.rotation.y = clock * (1 + i);
+    });
+    fire.light.intensity = (.35 + env.night * .9) * (1 + Math.sin(clock * 17) * .08 + Math.sin(clock * 29) * .05);
+    for (const l of lamps) l.intensity = env.night * 1.3;
+    for (const g of glows) g.color.set(env.night ? '#ffd98c' : '#77745f');
+    if (windows) windows.color.set(env.night ? '#ffcf72' : '#3d4f58');
+    if (beam) { beam.visible = env.night >= .6; beam.rotation.y = clock * .5; }
+    for (const f of floaters) {
+      f.o.position.y = f.y + Math.sin(clock * f.k) * (.03 + cfg.water.amp * .8);
+      f.o.rotation.z = Math.sin(clock * f.k * .8 + 1) * f.roll;
+      if (f.drift) f.o.position.x = -30 + Math.sin(clock * .012) * 45;
+    }
+    if (clock > nextLeap) { nextLeap = clock + 4 + Math.random() * 6; jump(); }
+    for (let i = leapers.length - 1; i >= 0; i--) {
+      const o = leapers[i];
+      o.t += dt / o.time;
+      const k = Math.min(1, o.t);
+      o.mesh.position.lerpVectors(o.from, o.to, k);
+      o.mesh.position.y += Math.sin(k * PI) * o.high;
+      o.mesh.rotation.set(0, o.side + Math.sin(clock * 14) * .25, o.land ? Math.cos(k * PI) * .9 : Math.sin(clock * 16) * .25);
+      if (o.t >= 1) {
+        if (o.land) splash(o.to.x, o.to.z, .6);
+        Props.dispose(o.mesh);
+        leapers.splice(i, 1);
+      }
+    }
+  }
+
+  // s = { move: {fwd, side}, hour, weather, fishing, rod, floatColor, showcase }
+  function update(dt, s) {
     clock += dt;
-    const { fwd, side } = move;
-    if (fwd || side) {
-      const step = 5 * dt;
-      const p = camera.position;
-      p.x += (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * step;
-      p.z += (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * step;
-      p.x = Math.max(-18, Math.min(18, p.x));
-      p.z = Math.max(-3.4, Math.min(16, p.z));
-    }
-    // 걸을 때 머리가 통통 튄다
-    camera.position.y = EYE + (fwd || side ? Math.abs(Math.sin(clock * 9)) * .07 : 0);
-    camera.rotation.set(pitch, yaw, 0);
+    Props.wind.value = clock;
+    if (s.rod && s.rod.color !== rodColor) { rodColor = s.rod.color; tackle(rodColor); }
+    bobberTop.color.set(s.floatColor || '#e4483b');
+    bobberTop.emissive.set(s.floatColor || '#e4483b');
 
-    const a = water.geometry.attributes.position.array;
-    for (let i = 0; i < a.length; i += 3)
-      a[i + 1] = waterBase[i + 1] + Math.sin(waterBase[i] * .5 + clock * 1.6) * look.wave + Math.cos(waterBase[i + 2] * .7 + clock) * look.wave;
-    water.geometry.attributes.position.needsUpdate = true;
-    foam.offset.set(clock * .02, Math.sin(clock * .5) * .03);
+    let walking = false;
+    if (s.showcase) {
+      // 첫 화면: 천천히 둘러본다
+      camera.position.set(Math.sin(clock * .045) * 5, 2.9, 3.5);
+      yaw = Math.sin(clock * .06) * .34;
+      pitch = -.12;
+      rod.visible = false;
+    } else {
+      rod.visible = true;
+      const { fwd, side } = s.move;
+      walking = !!(fwd || side);
+      if (walking) {
+        const step = 4.6 * dt, c = camera.position;
+        const to = Controls.walk({ x: c.x, z: c.z }, (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * step, (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * step);
+        c.x = to.x;
+        c.z = to.z;
+      }
+      const y = groundY(camera.position.x, camera.position.z) + EYE + (walking ? Math.abs(Math.sin(clock * 8.5)) * .05 : Math.sin(clock * 1.4) * .006);
+      camera.position.y += (y - camera.position.y) * Math.min(1, dt * 14);
+    }
+    shake = Math.max(0, shake - dt * 1.8);
+    camera.rotation.set(pitch + (Math.random() - .5) * shake * .035, yaw + (Math.random() - .5) * shake * .035, 0);
+    const fov = baseFov - (s.fishing && s.fishing.phase === 'reeling' ? 7 : s.fishing && s.fishing.phase === 'bite' ? 4 : 0);
+    if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
 
-    const k = Math.min(1, dt * 10);
-    for (const o of peers.values()) {
-      const p = o.group.position;
-      const walking = Math.hypot(o.x - p.x, o.z - p.z) > .08;
-      p.x += (o.x - p.x) * k;
-      p.z += (o.z - p.z) * k;
-      o.stride = walking ? o.stride + dt * 11 : 0;
-      o.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(o.stride + i * Math.PI) * .7; });
-      p.y = walking ? Math.abs(Math.sin(o.stride)) * .12 : 0;
-      // 눈동자가 따로 논다
-      o.eyes.forEach((eye, i) => { eye.position.x = (i ? .15 : -.15) + Math.sin(clock * (3 + i) + i * 2) * .035; });
-      o.group.rotation.y = o.yaw + Math.PI;
-      if (o.bubble && clock > o.until) { Props.dispose(o.bubble); o.bubble = null; }
+    const env = sky.update(s.hour, s.weather, camera, clock);
+    scene.fog.color.copy(env.fog);
+    scene.fog.near = env.fogNear;
+    scene.fog.far = env.fogFar;
+    hemi.color.copy(env.hemiSky);
+    hemi.groundColor.copy(env.hemiGround);
+    hemi.intensity = env.hemiInt;
+    sunLight.color.copy(env.sunColor);
+    sunLight.intensity = env.sunInt;
+    const c = camera.position;
+    sunLight.target.position.set(c.x, 0, c.z - 8);
+    sunLight.position.set(c.x + env.light.x * 60, env.light.y * 60, c.z - 8 + env.light.z * 60);
+    const day = Math.min(1, .32 + env.sunInt * .55 + env.hemiInt * .35);
+    for (const m of mountains) {
+      m.haze.value.copy(env.horizon);
+      m.light.value = env.night >= 1 ? .42 : day;
     }
-    animate(dt);
-    if (phase !== 'idle') {
-      const bite = phase === 'bite';
-      bobber.position.y = -.1 + (bite ? Math.sin(clock * 30) * .14 - .12 : Math.sin(clock * 3) * .04);
-      alarm.visible = bite;
-      alarm.scale.setScalar(1.3 + Math.sin(clock * 20) * .3);
-      camera.updateMatrixWorld();
-      const tip = rod.localToWorld(new THREE.Vector3(0, 1.6, 0));
-      line.geometry.setFromPoints([tip, bobber.position]);
-    }
+    water.update(clock, env);
+    movePeers(dt);
+    placeBobber(s);
+    bendRod(s, dt);
+    animate(dt, env);
   }
 
-  // 낚시 상태에 맞춰 찌를 보이거나 숨긴다. 던지는 순간 바라보는 쪽 물 위에 놓는다.
-  function setBobber(next) {
-    if (next === 'waiting' && phase !== 'waiting') {
-      const x = camera.position.x - Math.sin(yaw) * 7;
-      bobber.position.set(Math.max(-25, Math.min(25, x)), -.1, -8);
-    }
-    if (next === 'caught' && phase === 'reeling') leap(bobber.position.x, bobber.position.z);
-    phase = next === 'waiting' || next === 'bite' || next === 'reeling' ? next : 'idle';
-    bobber.visible = line.visible = phase !== 'idle';
+  function render() {
+    if (!scene) return;
+    renderer.shadowMap.needsUpdate = true;
+    water.reflect(renderer, scene, camera, [rod, line, marker, flies, rain], clip);
+    renderer.render(scene, camera);
   }
 
   function turn(dx, dy) {
-    yaw -= dx * .0025;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch - dy * .0025));
+    yaw -= dx * .0024;
+    pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * .0024));
   }
 
   root.World = {
-    init, load, update, look: turn, setBobber, setPeers, bubble,
-    nearWater: () => camera.position.z < 2,
+    init, load, update, render, look: turn, event, caught, setPeers, bubble, emote,
+    setQuality(q) {
+      quality = q;
+      if (!scene) return;
+      const keep = [camera.position.clone(), yaw, pitch];
+      load(place);
+      camera.position.copy(keep[0]);
+      yaw = keep[1];
+      pitch = keep[2];
+    },
+    nearWater: () => camera.position.z < 2.5,
     position: () => ({ x: camera.position.x, z: camera.position.z, yaw }),
-    peerCount: () => peers.size,
-    render: () => scene && renderer.render(scene, camera)
+    bobber: () => (['waiting', 'bite', 'reeling'].includes(phase) ? [bobber.position.x, bobber.position.z] : null),
+    peerCount: () => peers.size
   };
 })(this);

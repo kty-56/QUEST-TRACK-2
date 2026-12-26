@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const text = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+  const CHAT_KEEP = 100;
 
   // 남이 보낸 글은 항상 textContent 로만 넣는다
   function el(tag, cls, value) {
@@ -12,98 +13,210 @@
     if (value !== undefined) e.textContent = value;
     return e;
   }
+  const with_ = (e, ...kids) => { e.append(...kids); return e; };
+  const button = (label, onclick, cls) => {
+    const b = el('button', cls, label);
+    b.type = 'button';
+    b.onclick = () => { b.blur(); onclick(); };
+    return b;
+  };
+  const won = n => n.toLocaleString('ko-KR');
 
-  function menu(onPick) {
+  function menu(save, onPick) {
     $('places').replaceChildren(...DATA.places.map(p => {
-      const b = el('button');
+      const got = DATA.fish[p.id].filter(f => save.dex[f.name]).length;
+      const b = button('', () => onPick(p.id), 'place');
       b.dataset.place = p.id;
-      b.append(el('strong', '', p.name), el('small', '', p.desc));
-      b.onclick = () => onPick(p.id);
+      b.append(with_(el('span', 'place-text'), el('strong', '', p.name), el('small', '', p.desc)), el('em', '', `${got}/${DATA.fish[p.id].length}`));
       return b;
     }));
+    wallet(save);
   }
 
-  function dex(save) {
-    const all = Object.entries(save.dex);
-    $('dexList').replaceChildren(...(all.length ? all.map(([name, d]) => {
-      const li = el('li');
-      li.append(el('span', '', name), el('span', '', `${d.count}마리 · 최대 ${d.maxCm}cm`));
-      return li;
-    }) : [el('li', '', '아직 잡은 물고기가 없어.')]));
+  function wallet(save) {
+    const l = Progress.level(save.xp);
+    for (const id of ['coins', 'menuCoins']) text(id, won(save.coins));
+    for (const id of ['level', 'menuLevel']) text(id, `Lv.${l.level}`);
+    $('xpFill').style.width = l.have / l.need * 100 + '%';
   }
 
+  // ---- 채팅 ----
   // who 가 없으면 안내 글
-  function chat(who, value) {
-    const p = el('p', who ? '' : 'note');
+  function chat(who, value, cls) {
+    const log = $('chatLog');
+    const stuck = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    const p = el('p', cls || (who ? '' : 'note'));
     if (who) p.append(el('b', '', who));
     p.append(document.createTextNode(value));
-    $('chatLog').append(p);
-    while ($('chatLog').children.length > 8) $('chatLog').firstChild.remove();
+    log.append(p);
+    while (log.children.length > CHAT_KEEP) log.firstChild.remove();
+    if (stuck || cls === 'me') log.scrollTop = log.scrollHeight;
   }
-
   const clearChat = () => $('chatLog').replaceChildren();
 
   let shown = '';
   function people(list, onBlock) {
-    const sign = JSON.stringify(list.map(p => [p.id, p.nick]));
+    const sign = JSON.stringify(list.map(p => [p.id, p.nick, p.level]));
     if (sign === shown) return; // 바뀔 때만 다시 그려야 버튼이 눌린다
     shown = sign;
-    $('people').replaceChildren(...list.map(p => {
-      const row = el('div', '', p.nick);
-      const b = el('button', '', '차단');
-      b.onclick = () => onBlock(p.id, p.nick);
-      row.append(b);
-      return row;
-    }));
+    $('people').replaceChildren(...list.map(p =>
+      with_(el('div'), el('i', '', `Lv.${p.level}`), el('span', '', p.nick), button('차단', () => onBlock(p.id, p.nick)))));
   }
 
-  function field(f, hint) {
-    text('prompt', hint);
-    show('fishing', f.phase === 'reeling');
-    if (f.phase === 'reeling') {
-      $('needle').style.left = f.tension * 100 + '%';
-      $('progress').style.width = Math.min(1, f.progress) * 100 + '%';
+  // ---- 낚시 계기판 ----
+  function meters(f, touch) {
+    const charge = f.phase === 'charge', fight = f.phase === 'reeling';
+    show('power', charge);
+    show('fight', fight);
+    if (charge) {
+      $('powerFill').style.width = f.power * 100 + '%';
+      $('power').classList.toggle('perfect', f.power >= .92);
     }
+    if (!fight) return;
+    const run = f.mood === 'run';
+    $('needle').style.left = Math.min(100, f.tension * 100) + '%';
+    $('fight').classList.toggle('danger', f.tension > .82);
+    $('stamina').style.width = f.stamina * 100 + '%';
+    text('distance', `${f.dist.toFixed(1)}m`);
+    const key = f.dir > 0 ? (touch ? '조이스틱 왼쪽' : 'A') : (touch ? '조이스틱 오른쪽' : 'D');
+    text('dirHint', run ? (f.dir > 0 ? `◀ ${key} 로 버텨!` : `${key} 로 버텨! ▶`) : f.tension > .82 ? '줄이 끊어지겠어! 놓아!' : f.tension < .12 ? '감아! 빠지겠어' : '');
   }
 
-  let toastTimer;
-  function toast(value) {
-    text('toast', value);
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => text('toast', ''), 2500);
+  function toast(value, kind) {
+    const t = el('div', kind || '', value);
+    $('toasts').append(t);
+    while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+    setTimeout(() => t.remove(), 3200);
   }
 
-  // 왕눈 물고기 한 마리
-  function drawFish(cm) {
-    const c = $('catchFish'), g = c.getContext('2d');
-    const s = Math.min(1.15, .55 + cm / 200);
-    g.clearRect(0, 0, c.width, c.height);
-    g.save();
-    g.translate(160, 90);
-    g.scale(s, s);
-    g.lineWidth = 7;
-    g.strokeStyle = '#141414';
-    const paint = color => { g.fillStyle = color; g.fill(); g.stroke(); };
-    g.beginPath(); g.moveTo(-70, 0); g.lineTo(-135, -52); g.lineTo(-118, 0); g.lineTo(-135, 52); g.closePath(); paint('#ff7a00');
-    g.beginPath(); g.moveTo(-20, -48); g.lineTo(20, -84); g.lineTo(46, -46); g.closePath(); paint('#ff7a00');
-    g.beginPath(); g.ellipse(0, 0, 105, 60, 0, 0, 7); paint('#8fd3ff');
-    g.beginPath(); g.arc(56, -16, 27, 0, 7); paint('#fff');
-    g.beginPath(); g.arc(66, -12, 11, 0, 7); g.fillStyle = '#141414'; g.fill();
-    g.beginPath(); g.arc(92, 18, 15, -.4, 2.4); paint('#e8231a');
-    g.restore();
-  }
-
+  // ---- 잡았을 때 카드 ----
   let catchTimer;
-  function caught(f) {
-    text('catchShout', f.cm >= 80 ? '대~물!!!' : f.cm >= 40 ? '월척이다!!' : f.cm < 15 ? '애걔…' : '잡았다!');
-    text('catchName', `${f.name} ${f.cm}cm`);
-    drawFish(f.cm);
+  function card(fish, r, perfect, news) {
+    const tier = DATA.rarity[fish.rarity];
+    $('catch').style.setProperty('--tier', tier.color);
+    text('catchRarity', fish.junk ? '건져 올렸다' : tier.name);
+    text('catchName', fish.junk ? fish.name : `${fish.name} ${fish.cm}cm`);
+    const thing = fish.junk ? DATA.junk.find(j => j.name === fish.name) : Progress.kindOf(fish.name);
+    FishArt.draw($('catchFish'), thing);
+    const tags = [r.first && '처음 잡은 종', r.best && '최고 기록', perfect && !fish.junk && '완벽한 챔질'].filter(Boolean);
+    $('catchTags').replaceChildren(...tags.map(t => el('span', '', t)));
+    text('catchReward', `+${won(r.coins)} 코인` + (r.xp ? `  ·  +${r.xp} XP` : ''));
+    $('catchNews').replaceChildren(...news.map(n => el('li', '', n)));
+    show('catch', false);
+    void $('catch').offsetWidth; // 애니메이션 다시 시작
     show('catch', true);
     clearTimeout(catchTimer);
-    catchTimer = setTimeout(() => show('catch', false), 2600);
+    catchTimer = setTimeout(() => show('catch', false), fish.rarity >= 4 || news.length ? 5200 : 3400);
+  }
+  const hideCard = () => show('catch', false);
+
+  // ---- 창 (도감 · 상점 · 과제 · 랭킹 · 설정) ----
+  const heading = t => el('h3', '', t);
+
+  function dexPage({ save }) {
+    const out = [];
+    const total = Progress.all().length, have = Object.keys(save.dex).filter(n => Progress.kindOf(n)).length;
+    out.push(el('p', 'lead', `모은 물고기 ${have} / ${total}`));
+    const when = { night: '밤', day: '낮', dawn: '새벽', dusk: '해 질 녘' }, sky = { rain: '비 올 때', clear: '맑을 때' };
+    for (const p of DATA.places) {
+      out.push(heading(p.name));
+      out.push(with_(el('div', 'grid'), ...DATA.fish[p.id].map(k => {
+        const got = save.dex[k.name];
+        const canvas = el('canvas');
+        canvas.width = 190;
+        canvas.height = 100;
+        FishArt.draw(canvas, k, !got);
+        const cond = [k.when && when[k.when], k.weather && sky[k.weather], k.far && '멀리 던지기'].filter(Boolean).join(' · ');
+        const c = with_(el('div', got ? 'fish' : 'fish unknown'), canvas, el('strong', '', got ? k.name : '???'),
+          el('i', '', DATA.rarity[k.rarity].name), el('small', '', got ? `${got.count}마리 · 최대 ${got.maxCm}cm` : cond || '아직 못 만남'));
+        c.style.setProperty('--tier', DATA.rarity[k.rarity].color);
+        return c;
+      })));
+    }
+    return out;
   }
 
-  const hideCatch = () => show('catch', false);
+  function shopPage({ save, onBuy }) {
+    const out = [el('p', 'lead', `가진 코인 ${won(save.coins)}`)];
+    for (const [kind, title, list] of [['rod', '낚싯대', DATA.rods], ['bait', '미끼', DATA.baits], ['hat', '모자 (다른 사람에게 보여)', DATA.hats], ['float', '찌 색', DATA.floats]]) {
+      out.push(heading(title));
+      out.push(with_(el('div', 'rows'), ...list.map(item => {
+        const own = save.own[kind].includes(item.id), used = save.use[kind] === item.id;
+        const b = button(used ? '사용 중' : own ? '바꾸기' : `${won(item.price)} 코인`, () => onBuy(kind, item.id), used ? 'on' : own ? '' : 'buy');
+        b.dataset.item = `${kind}:${item.id}`;
+        b.disabled = used || (!own && save.coins < item.price);
+        const dot = el('s');
+        dot.style.background = item.color || '#7a6a52';
+        return with_(el('div', 'row-item'), dot, with_(el('span'), el('strong', '', item.name), el('small', '', item.desc || '')), b);
+      })));
+    }
+    return out;
+  }
 
-  root.UI = { $, show, text, menu, dex, chat, clearChat, people, field, toast, caught, hideCatch };
+  function questPage({ save }) {
+    const out = [heading('오늘의 과제')];
+    out.push(with_(el('div', 'rows'), ...save.quests.map(q => {
+      const bar = el('u');
+      bar.style.width = Math.min(1, q.have / q.need) * 100 + '%';
+      return with_(el('div', 'quest'), el('strong', '', Progress.questText(q)), el('em', '', `${Math.min(q.have, q.need)}/${q.need} · ${won(q.reward)} 코인`), with_(el('span', 'progress'), bar));
+    })));
+    out.push(heading(`업적 ${save.ach.length} / ${DATA.achievements.length}`));
+    out.push(with_(el('div', 'rows'), ...DATA.achievements.map(a =>
+      with_(el('div', save.ach.includes(a.id) ? 'row-item done' : 'row-item'), el('s', '', save.ach.includes(a.id) ? '✓' : ''),
+        with_(el('span'), el('strong', '', a.name), el('small', '', a.desc)), el('em', '', `${won(a.reward)} 코인`)))));
+    return out;
+  }
+
+  function rankPage({ save, contest, board, best }) {
+    const list = entries => (entries.length
+      ? with_(el('ol'), ...entries.map(e => with_(el('li', e.mine ? 'mine' : ''), el('span', '', e.nick), el('b', '', `${e.fish} ${e.cm}cm`))))
+      : el('p', 'lead', '아직 기록이 없어.'));
+    const mins = Math.floor(contest.left / 60), secs = String(contest.left % 60).padStart(2, '0');
+    return [
+      heading('대어 대회'),
+      el('p', 'lead', contest.active ? `진행 중 · ${mins}:${secs} 남음. 가장 큰 물고기를 낚은 사람이 300코인!` : `다음 대회까지 ${mins}:${secs}. 10분마다 3분 동안 열려.`),
+      list(board),
+      heading('이 낚시터 최대어 (접속한 동안)'),
+      list(best),
+      heading('내 기록'),
+      el('p', 'lead', `모두 ${save.stats.total}마리 · 완벽한 챔질 ${save.stats.perfect}번 · 번 돈 ${won(save.stats.earned)} 코인 · 대회 우승 ${save.stats.wins}번`)
+    ];
+  }
+
+  function settingsPage({ settings, onSet }) {
+    const choice = (label, key, options) => with_(el('div', 'setting'), el('span', '', label),
+      with_(el('div', 'seg'), ...options.map(([value, name]) => {
+        const b = button(name, () => onSet(key, value), settings[key] === value ? 'selected' : '');
+        b.dataset.set = `${key}:${value}`;
+        return b;
+      })));
+    const slider = (label, key, min, max, step) => {
+      const input = el('input');
+      Object.assign(input, { type: 'range', min, max, step, value: settings[key] });
+      input.oninput = () => onSet(key, Number(input.value), true);
+      return with_(el('div', 'setting'), el('span', '', label), input);
+    };
+    return [
+      choice('조작법', 'control', [['auto', '자동'], ['pc', 'PC'], ['touch', '모바일']]),
+      choice('그래픽', 'quality', [['auto', '자동'], ['high', '높음'], ['low', '낮음']]),
+      slider('소리 크기', 'volume', 0, 1, .05),
+      choice('배경음', 'ambient', [[true, '켜기'], [false, '끄기']]),
+      slider('마우스·터치 감도', 'sens', .4, 2.2, .1),
+      el('p', 'lead', 'PC: WASD 이동 · 마우스 시점 · 클릭 꾹 눌렀다 놓기로 던지기 · 튀면 A/D 로 버티기 · Enter 채팅 · 1~5 감정표현 · B 도감 · N 상점 · J 과제 · L 랭킹 · M 지도')
+    ];
+  }
+
+  const PAGES = { dex: dexPage, shop: shopPage, quests: questPage, rank: rankPage, settings: settingsPage };
+  let openTab = null;
+  function panel(tab, data) {
+    const same = openTab === tab, scroll = $('panelBody').scrollTop;
+    openTab = tab;
+    show('panel', true);
+    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('selected', b.dataset.tab === tab);
+    $('panelBody').replaceChildren(...PAGES[tab](data));
+    $('panelBody').scrollTop = same ? scroll : 0;
+  }
+  function closePanel() { openTab = null; show('panel', false); }
+
+  root.UI = { $, show, text, menu, wallet, chat, clearChat, people, meters, toast, card, hideCard, panel, closePanel, tab: () => openTab };
 })(this);

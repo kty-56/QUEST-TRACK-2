@@ -3,83 +3,137 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2029">
   <title>온라인 낚시터</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="view"></canvas>
 
-  <section id="menu" class="screen">
-    <h1 data-text="온라인 낚시터">온라인 낚시터</h1>
-    <p class="sub">월척도 낚고 수다도 떨고! 오리배 상시 운행중</p>
-    <div id="nickRow" class="row">
-      <label for="nick">닉네임</label>
-      <input id="nick" maxlength="12" autocomplete="off">
+  <section id="menu">
+    <div class="menu-col">
+      <header>
+        <h1>온라인 낚시터</h1>
+        <p class="sub">낚고, 모으고, 같이 수다 떠는 1인칭 낚시</p>
+      </header>
+      <div id="nickRow">
+        <label for="nick">닉네임</label>
+        <input id="nick" maxlength="12" autocomplete="off">
+        <span class="money"><b id="menuLevel">Lv.1</b><i></i><b id="menuCoins">0</b></span>
+      </div>
+      <div id="places"></div>
+      <nav class="menu-tools">
+        <button type="button" data-open="dex">도감</button>
+        <button type="button" data-open="shop">상점</button>
+        <button type="button" data-open="quests">과제</button>
+        <button type="button" data-open="settings">설정</button>
+      </nav>
+      <div id="controlRow">
+        <span>조작법</span>
+        <div class="seg">
+          <button type="button" data-control="auto">자동</button>
+          <button type="button" data-control="pc">PC</button>
+          <button type="button" data-control="touch">모바일</button>
+        </div>
+      </div>
+      <p class="help pcOnly">WASD 이동 · 마우스 시점 · 클릭 꾹 눌렀다 놓기로 던지기 · Enter 채팅</p>
+      <p class="help touchOnly">왼쪽 조이스틱 이동 · 화면 끌어 둘러보기 · 던지기 버튼 꾹 눌렀다 놓기</p>
+      <p class="help">누구나 들어오는 공개 채팅이야. 실명·학교·연락처는 쓰지 마.</p>
     </div>
-    <div id="places"></div>
-    <div id="controlRow" class="row">
-      <span>조작법</span>
-      <button data-control="auto">자동</button>
-      <button data-control="pc">PC</button>
-      <button data-control="touch">모바일</button>
-    </div>
-    <div class="row"><button id="btnDex">도감</button></div>
-    <p class="help pcOnly">WASD 이동 · 마우스 시점 · 클릭(또는 Space) 낚시 · Enter 채팅 · M 지도</p>
-    <p class="help touchOnly">왼쪽 조이스틱 이동 · 화면 끌어서 둘러보기 · 버튼으로 낚시와 채팅</p>
-    <p class="help">누구나 들어올 수 있는 공개 채팅이야. 실명·학교·연락처는 쓰지 마.</p>
   </section>
 
   <section id="hud" class="hidden">
-    <div id="info"><span id="hudPlace"></span> · <span id="hudNet"></span></div>
-    <div id="hudButtons"><button id="btnMap">지도<span class="pcOnly"> (M)</span></button></div>
-    <div id="people"></div>
-    <div id="cross">+</div>
+    <div id="info" class="glass">
+      <strong id="hudPlace"></strong>
+      <span id="hudTime"></span>
+      <span id="hudNet"></span>
+    </div>
+    <div id="banner" class="glass hidden"></div>
+    <div id="top">
+      <div id="wallet" class="glass">
+        <b id="level">Lv.1</b>
+        <span class="xp"><u id="xpFill"></u></span>
+        <span class="coin"></span><b id="coins">0</b>
+      </div>
+      <div id="hudButtons">
+        <button type="button" data-open="dex">도감</button>
+        <button type="button" data-open="shop">상점</button>
+        <button type="button" data-open="quests">과제</button>
+        <button type="button" data-open="rank">랭킹</button>
+        <button type="button" data-open="settings">설정</button>
+        <button type="button" id="btnMap">지도</button>
+      </div>
+      <div id="people"></div>
+    </div>
+    <div id="cross"></div>
+    <div id="selfEmote" class="hidden"></div>
     <div id="chat">
       <div id="chatLog"></div>
       <div id="chatEntry" class="hidden">
-        <input id="chatLine" maxlength="100" autocomplete="off" enterkeyhint="send" placeholder="할 말 쓰기">
-        <button id="btnSend">보내기</button>
+        <input id="chatLine" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="하고 싶은 말 아무거나">
+        <button type="button" id="btnSend">보내기</button>
       </div>
     </div>
-    <div id="fishing" class="hidden">
-      <div class="bar tension"><div class="zone"></div><div id="needle"></div></div>
-      <div class="bar"><div id="progress"></div></div>
+    <div id="emotes" class="hidden"></div>
+    <div id="meters">
+      <div id="power" class="hidden"><div class="track"><u id="powerFill"></u><i></i></div></div>
+      <div id="fight" class="hidden">
+        <strong id="dirHint"></strong>
+        <div class="tension"><i class="sweet"></i><i class="hot"></i><b id="needle"></b></div>
+        <div class="fight-row"><span>물고기 힘</span><div class="track"><u id="stamina"></u></div><em id="distance"></em></div>
+      </div>
     </div>
     <div id="touch">
       <div id="stick"><div id="knob"></div></div>
       <div id="touchButtons">
-        <button id="btnChat">채팅</button>
-        <button id="btnFish">던지기</button>
+        <button type="button" id="btnEmote">감정</button>
+        <button type="button" id="btnChat">채팅</button>
+        <button type="button" id="btnFish">던지기</button>
       </div>
     </div>
     <div id="catch" class="hidden">
-      <div id="rays"></div>
-      <strong id="catchShout"></strong>
-      <canvas id="catchFish" width="320" height="180"></canvas>
+      <strong id="catchRarity"></strong>
+      <canvas id="catchFish" width="380" height="200"></canvas>
       <span id="catchName"></span>
+      <div id="catchTags"></div>
+      <em id="catchReward"></em>
+      <ul id="catchNews"></ul>
     </div>
-    <div id="toast"></div>
     <div id="prompt"></div>
   </section>
 
-  <section id="dex" class="screen hidden">
-    <div class="panel">
-      <h2>낚시 도감</h2>
-      <ul id="dexList"></ul>
-      <div class="row"><button id="dexClose">닫기</button></div>
+  <div id="toasts"></div>
+
+  <section id="panel" class="hidden">
+    <div class="sheet">
+      <nav id="tabs">
+        <button type="button" data-tab="dex">도감</button>
+        <button type="button" data-tab="shop">상점</button>
+        <button type="button" data-tab="quests">과제</button>
+        <button type="button" data-tab="rank">랭킹</button>
+        <button type="button" data-tab="settings">설정</button>
+        <button type="button" id="panelClose">닫기</button>
+      </nav>
+      <div id="panelBody"></div>
     </div>
   </section>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/save.js"></script>
+  <script src="js/env.js"></script>
   <script src="js/fishing.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/net.js"></script>
   <script src="js/controls.js"></script>
+  <script src="js/fishart.js"></script>
   <script src="js/props.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/water.js"></script>
   <script src="js/world.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/ui.js"></script>

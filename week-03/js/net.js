@@ -1,10 +1,10 @@
-// 온라인: 같은 낚시터 사람들의 위치와 채팅. 공개 중계 서버라서 받은 것은 전부 믿지 않는다.
+// 온라인: 같은 낚시터 사람들의 위치·채팅·조과. 공개 중계 서버라서 받은 것은 형식부터 확인한다.
+// 채팅 내용과 횟수는 막지 않는다. 길이와 형식은 화면이 깨지지 않을 만큼만 본다.
 (function (root) {
   'use strict';
-  const NICK_MAX = 12, TEXT_MAX = 100, RAW_MAX = 1000, PEER_MAX = 30, GONE_MS = 7000;
-  const CHAT_WINDOW = 5000, CHAT_BURST = 5, SEND_GAP = 800;
+  const NICK_MAX = 12, TEXT_MAX = 500, RAW_MAX = 4000, PEER_MAX = 30, GONE_MS = 7000;
 
-  // 내용은 검열하지 않는다. 줄바꿈은 빈칸으로, 화면을 망가뜨리는 제어 문자만 뺀다
+  // 줄바꿈은 빈칸으로, 화면을 망가뜨리는 보이지 않는 제어 문자만 뺀다
   const tidy = s => String(s).replace(/\s+/g, ' ').replace(/[\p{Cc}\u200B\u202A-\u202E\u2066-\u2069]/gu, '').trim();
   const cut = (s, n) => Array.from(s).slice(0, n).join('').trim();
   const cleanText = s => cut(tidy(s), TEXT_MAX);
@@ -12,6 +12,8 @@
 
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const isNum = Number.isFinite;
+  const within = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+  const idOr = (x, other) => (typeof x === 'string' && /^[a-z]{1,12}$/.test(x) ? x : other);
 
   // 받은 글을 검사해서 { kind, id, ... } 로. 이상하면 null
   function decode(raw) {
@@ -21,29 +23,35 @@
     if (!d || typeof d.id !== 'string' || !/^[a-z0-9]{8,16}$/.test(d.id)) return null;
     if (d.bye) return { kind: 'bye', id: d.id };
     if (typeof d.n !== 'string') return null;
-    const nick = cleanNick(d.n);
-    if (typeof d.t === 'string') {
-      const text = cleanText(d.t);
-      return text ? { kind: 'chat', id: d.id, nick, text } : null;
+    const id = d.id, nick = cleanNick(d.n), seq = Number.isInteger(d.q) ? { seq: d.q } : {};
+    if (d.t !== undefined) {
+      const text = typeof d.t === 'string' ? cleanText(d.t) : '';
+      return text ? { kind: 'chat', id, nick, text, ...seq } : null;
     }
+    if (d.f !== undefined) {
+      const fish = typeof d.f === 'string' ? cut(tidy(d.f), 16) : '';
+      return fish && within(d.s, 0, 999) && within(d.r, 0, 5) ? { kind: 'catch', id, nick, fish, cm: d.s, rarity: d.r, ...seq } : null;
+    }
+    if (d.e !== undefined) return within(d.e, 0, 9) ? { kind: 'emote', id, nick, emote: d.e, ...seq } : null;
     if (!isNum(d.x) || !isNum(d.z) || !isNum(d.y)) return null;
-    return { kind: 'pose', id: d.id, nick, x: clamp(d.x, -18, 18), z: clamp(d.z, -3.4, 16), yaw: d.y };
+    const b = d.b;
+    return {
+      kind: 'pose', id, nick, x: clamp(d.x, -18, 18), z: clamp(d.z, -11, 16), yaw: d.y,
+      level: within(d.l, 1, 999) ? d.l : 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
+      bob: Array.isArray(b) && isNum(b[0]) && isNum(b[1]) ? [clamp(b[0], -40, 40), clamp(b[1], -40, 16)] : null
+    };
   }
 
   function createRoom(selfId) {
-    const peers = new Map(), muted = new Set(), times = new Map();
+    const peers = new Map(), muted = new Set();
     function receive(m, now) {
       if (!m || m.id === selfId || muted.has(m.id)) return null;
-      if (m.kind === 'bye') { peers.delete(m.id); return m; }
+      if (m.kind === 'bye') peers.delete(m.id);
       if (m.kind === 'pose') {
         if (!peers.has(m.id) && peers.size >= PEER_MAX) return null;
-        peers.set(m.id, { id: m.id, nick: m.nick, x: m.x, z: m.z, yaw: m.yaw, seen: now });
-        return m;
+        const { kind, ...pose } = m;
+        peers.set(m.id, Object.assign(pose, { seen: now }));
       }
-      if (times.size > 200) times.clear();
-      const recent = (times.get(m.id) || []).filter(t => now - t < CHAT_WINDOW);
-      if (recent.length >= CHAT_BURST) return null;
-      times.set(m.id, recent.concat(now));
       return m;
     }
     return {
@@ -55,46 +63,124 @@
     };
   }
 
-  // mqtt 는 MQTT.js 모양이면 된다
-  function link({ mqtt, url, root: base, id, onMessage, onStatus }) {
-    const client = mqtt.connect(url, { clientId: 'fc-' + id, clean: true, reconnectPeriod: 3000, connectTimeout: 8000 });
-    let topic = null, lastChat = -SEND_GAP;
-    const send = data => client.publish(topic, JSON.stringify(data));
-    const ready = () => client.connected && topic;
+  // mqtt 는 MQTT.js 모양이면 된다.
+  // 공개 중계 서버는 한 사람이 1초에 5개 넘게 보내면 그 뒤를 버린다. 그래서 여기서 줄을 세워 내보낸다:
+  // 말·조과·감정표현은 순서대로 전부, 위치는 가장 새 것 하나만
+  function link({ mqtt, url, root: base, id, onMessage, onStatus, gap = 250, now = Date.now, later = setTimeout }) {
+    const queue = [], redo = [], QUEUE_MAX = 300, POSE_EVERY = 2000, CONFIRM_MS = 3500, RETRIES = 3, DEAF_MS = 6000;
+    const waitingEcho = new Set(), seen = new Set();
+    let seq = 0;
+    let topic = null, pose = null, sentAt = -1e15, poseAt = -1e15, waiting = false;
+    let client, healing = false, quietSince = null, strikes = 0;
+    const ready = () => client.connected && !healing && topic;
+    const publish = item => client.publish(item.topic, JSON.stringify(item.data));
+    const heard = () => { quietSince = null; strikes = 0; };
 
-    client.on('connect', () => { if (topic) client.subscribe(topic); onStatus(true); });
-    client.on('close', () => onStatus(false));
-    client.on('error', () => onStatus(false));
-    client.on('message', (from, payload, packet) => {
+    function pump() {
+      while (!waiting && client.connected && !healing && (queue.length || redo.length || pose)) {
+        const wait = sentAt + gap - now();
+        if (wait > 0) {
+          waiting = true;
+          later(() => { waiting = false; pump(); }, wait);
+          return;
+        }
+        listen();
+        if (healing) return;
+        // 말이 밀려 있어도 위치는 가끔 내보내야 남의 화면에서 안 사라진다
+        const posing = pose && (!(queue.length || redo.length) || now() - poseAt >= POSE_EVERY);
+        // 다시 보내는 것은 새 말이 다 나간 뒤에. 앞에 끼우면 새 말이 한없이 밀린다
+        const item = posing ? pose : queue.shift() || redo.shift();
+        if (posing) { pose = null; poseAt = now(); }
+        if (!posing) confirm(item); // 답이 바로 올 수 있으니 보내기 전에
+        publish(item);
+        sentAt = now();
+      }
+    }
+
+    // 서 있어도 위치를 2초마다 보내니 내 것이 계속 돌아와야 정상이다.
+    // 연결돼 있는데 안 돌아오면 받는 길이 끊긴 것: 다시 구독하고, 그래도 조용하면 새로 연결한다
+    function listen() {
+      if (quietSince === null) quietSince = now();
+      else if (now() - quietSince >= DEAF_MS) {
+        quietSince = now();
+        if (!strikes++) return client.subscribe(topic);
+        heard();
+        healing = true;
+        onStatus(false);
+        client.end(true);
+        open();
+      }
+    }
+
+    // 내가 보낸 것은 서버가 나에게도 돌려준다. 안 돌아오면 버려진 것이라 다시 보낸다
+    function confirm(item) {
+      waitingEcho.add(item.data.q);
+      later(() => {
+        if (!waitingEcho.delete(item.data.q) || item.topic !== topic || item.tries >= RETRIES) return;
+        item.tries++;
+        redo.push(item);
+        pump();
+      }, CONFIRM_MS);
+    }
+
+    // 연결을 되살리는 동안 친 말은 받아 두었다가 붙으면 보낸다
+    function say(data) {
+      if (!topic || !(client.connected || healing)) return false;
+      if (queue.length < QUEUE_MAX) queue.push({ topic, data: Object.assign(data, { q: ++seq }), tries: 0 });
+      pump();
+      return true;
+    }
+
+    function receive(from, payload, packet) {
       if (from !== topic || (packet && packet.retain) || payload.length > RAW_MAX) return;
       const m = decode(payload.toString());
-      if (m) onMessage(m);
-    });
+      if (!m) return;
+      if (m.id === id) { heard(); waitingEcho.delete(m.seq); return; }
+      if (m.seq !== undefined) {
+        const key = m.id + ':' + m.seq; // 다시 보낸 것은 한 번만
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (seen.size > 800) seen.delete(seen.values().next().value);
+      }
+      onMessage(m);
+    }
+
+    function open() {
+      const c = client = mqtt.connect(url, { clientId: 'fc-' + id, clean: true, reconnectPeriod: 3000, connectTimeout: 8000 });
+      c.on('connect', () => { healing = false; heard(); if (topic) c.subscribe(topic); onStatus(true); pump(); });
+      c.on('close', () => { if (c === client) onStatus(false); });
+      c.on('error', () => { if (c === client) onStatus(false); });
+      c.on('message', receive);
+    }
+    open();
 
     function leave() {
-      if (ready()) { send({ id, bye: 1 }); client.unsubscribe(topic); }
+      pose = null;
+      if (ready()) { publish({ topic, data: { id, bye: 1 } }); client.unsubscribe(topic); }
       topic = null;
     }
+    const round = v => Math.round(v * 100) / 100;
 
     return {
       leave,
       join(place) {
         leave();
         topic = base + '/' + place;
+        heard();
         if (client.connected) client.subscribe(topic);
       },
-      pose(nick, x, z, yaw) {
-        const round = v => Math.round(v * 100) / 100;
-        if (ready()) send({ id, n: cleanNick(nick), x: round(x), z: round(z), y: round(yaw) });
+      pose(nick, p) {
+        if (!ready()) return;
+        pose = { topic, data: { id, n: cleanNick(nick), x: round(p.x), z: round(p.z), y: round(p.yaw), l: p.level, h: p.hat, c: p.float, b: p.bob ? p.bob.map(round) : undefined } };
+        pump();
       },
       // 보낸 글을 돌려준다. 못 보냈으면 null
-      chat(nick, text, now) {
+      chat(nick, text) {
         const t = cleanText(text);
-        if (!ready() || !t || now - lastChat < SEND_GAP) return null;
-        lastChat = now;
-        send({ id, n: cleanNick(nick), t });
-        return t;
+        return t && say({ id, n: cleanNick(nick), t }) ? t : null;
       },
+      catch(nick, fish) { say({ id, n: cleanNick(nick), f: fish.name, s: fish.cm, r: fish.rarity }); },
+      emote(nick, e) { say({ id, n: cleanNick(nick), e }); },
       close() { leave(); client.end(); }
     };
   }
