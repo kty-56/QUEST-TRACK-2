@@ -469,7 +469,26 @@
   }
 
   // ---- 장비 ----
-  function gearPage({ save, onBuy, onUpgrade, admin, free }) {
+  // 내 모습. 상점에서는 모자를 미리 써 볼 수 있다
+  let tryHat = '';
+  const wearing = look => ({ ...look, hat: tryHat || look.hat });
+  const hatName = id => DATA.hats.find(h => h.id === id).name;
+  function mirror(look, tip) {
+    return with_(mark(el('section', 'me'), { key: 'me' }), el('canvas'), with_(el('div'), el('strong', '', '내 모습'), el('b', '', (tryHat && tryHat !== look.hat ? '입어 보는 중: ' : '') + hatName(wearing(look).hat)), el('small', '', tip)));
+  }
+  function reflect() {
+    const c = $('panelBody').querySelector('.me canvas');
+    if (c && given.look) Portrait.show(c, wearing(given.look));
+  }
+  function tryOn(id) {
+    if (tryHat === id || openTab !== 'shop') return;
+    tryHat = id;
+    const b = $('panelBody').querySelector('.me b');
+    if (b) b.textContent = (id && id !== given.look.hat ? '입어 보는 중: ' : '') + hatName(wearing(given.look).hat);
+    reflect();
+  }
+
+  function gearPage({ save, onBuy, onUpgrade, admin, free, look }) {
     const now = Progress.gear(save, !!admin);
     const forge = kind => {
       const g = now[kind], item = DATA[kind + 's'].find(x => x.id === g.id), cost = Progress.upgradeCost(kind, g.id, g.plus), next = cost === null ? null : Progress.stats(kind, g.id, g.plus + 1);
@@ -490,7 +509,7 @@
       b.setAttribute('aria-pressed', used);
       return with_(b, art(FishArt.item(kind, x)), el('span', '', x.name + (plus ? ` +${plus}` : '')), el('small', '', used ? '쓰는 중' : kind === 'bait' ? baitTraits(x)[0] || '무난함' : '바꾸기'));
     })));
-    return [with_(el('div', 'forges'), forge('rod'), forge('reel')), heading('가진 것 바꾸기'), ...Object.keys(KINDS).map(owned)];
+    return [mirror(look, '남들에게 이렇게 보여. 끌면 돌아가'), with_(el('div', 'forges'), forge('rod'), forge('reel')), heading('가진 것 바꾸기'), ...Object.keys(KINDS).map(owned)];
   }
 
   // ---- 상점 ----
@@ -506,7 +525,7 @@
     dragon: '<path d="M32 6c13 6 20 16 18 30-2 13-10 21-18 22-8-1-16-9-18-22C12 22 19 12 32 6z" fill="#8f1f30"/><path d="M32 6c-9 8-12 18-10 30 1 10 5 17 10 22-8-1-16-9-18-22C12 22 19 12 32 6z" fill="#d8495a"/><path d="M20 28c4-4 8-4 12 0 4-4 8-4 12 0M18 38c5-4 9-4 14 0 5-4 9-4 14 0M22 48c4-3 7-3 10 0 3-3 6-3 10 0M25 19c2-3 5-3 7 0 2-3 5-3 7 0" stroke="#ffb45a" stroke-width="2.4"/>'
   };
   const charmArt = c => art(`<svg class="item-art" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHARM_ART[c.id] || CHARM_ART.luck}</svg>`);
-  function shopPage({ save, onBuy, admin, free, charms, onCharm }) {
+  function shopPage({ save, onBuy, admin, free, charms, onCharm, look }) {
     const level = admin ? Infinity : Progress.level(save.xp).level, out = [];
     out.push(mark(heading('부적', '10분 동안, 또 사면 시간이 늘어나'), { key: 'hcharm' }));
     out.push(with_(mark(el('div', 'goods'), { key: 'goodscharm' }), ...DATA.charms.map(c => {
@@ -518,6 +537,7 @@
     for (const kind of Object.keys(KINDS)) {
       const mine = LISTS[kind].filter(x => save.own[kind].includes(x.id)).length;
       out.push(mark(heading(KINDS[kind] + (kind === 'hat' ? ' (다른 사람에게 보여)' : ''), `${mine}/${LISTS[kind].length}`), { key: 'h' + kind }));
+      if (kind === 'hat') out.push(mirror(look, '모자 그림에 마우스를 올리거나 누르면 써 볼 수 있어. 끌면 돌아가'));
       out.push(with_(mark(el('div', STATS[kind] ? 'goods big' : kind === 'bait' ? 'goods' : 'goods small'), { key: 'goods' + kind }), ...stock(kind, admin).map(x => {
         const own = save.own[kind].includes(x.id), used = save.use[kind] === x.id, locked = !own && level < (x.lv || 1), poor = !own && !locked && !free && save.coins < x.price;
         const b = mark(button('', () => onBuy(kind, x.id), used ? 'on' : own ? '' : locked ? 'lock' : poor ? 'buy poor' : 'buy'), { item: `${kind}:${x.id}` });
@@ -535,7 +555,9 @@
         }
         const traits = kind === 'bait' ? baitTraits(x) : gifts(x);
         if (traits.length) body.append(with_(el('p', 'traits'), ...traits.map(t => el('span', '', t))));
-        return with_(mark(el('div', ['good', used && 'used', locked && 'locked'].filter(Boolean).join(' ')), { key: `${kind}:${x.id}` }), art(FishArt.item(kind, x)), body, b);
+        const card = with_(mark(el('div', ['good', used && 'used', locked && 'locked'].filter(Boolean).join(' ')), { key: `${kind}:${x.id}` }), art(FishArt.item(kind, x)), body, b);
+        if (kind === 'hat') { card.onpointerenter = () => tryOn(x.id); card.onclick = () => tryOn(x.id); }
+        return card;
       })));
     }
     return out;
@@ -768,6 +790,7 @@
       if (b.dataset.tab === tab && !same) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     text('panelTitle', TITLES[tab]);
+    if (!same) tryHat = '';
     const kids = PAGES[tab](data).filter(Boolean);
     if (same) patch(body, kids);
     else {
@@ -777,6 +800,7 @@
       if (!fresh) move(body, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 200);
     }
     hang(body);
+    reflect();
     const lost = held && !body.contains(document.activeElement);
     if (lost || (fresh && !(document.activeElement && document.activeElement.nodeName === 'INPUT'))) $('panel').querySelector('.sheet').focus({ preventScroll: true });
     cheer(data.save);

@@ -9,6 +9,7 @@
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
   const FLIGHT = .7, PERFECT_CAST = .92, PERFECT_HOOK = .36;
   const HOLD = .55, BUFFER = .12, REST = 1.2, SPOOK_MAX = 2.4;
+  const TIRE = .9; // 이만큼 쉬지 않고 감으면 줄이 점점 뜨거워진다
   const WARN = .35, AIR = .6, SWEET = [.5, .85], SNAP = .35, SLACK = 1.3;
   const TICK = 1 / 60;
   const TIER = [0, 100, 38, 12, 4, .9]; // 등급마다 무는 정도. 어종이 늘어도 전설이 흔해지지 않게 등급부터 뽑는다
@@ -80,7 +81,7 @@
     const start = Math.max(9, f.dist);
     Object.assign(f, {
       perfect: f.phase === 'waiting' || f.t <= PERFECT_HOOK, phase: 'reeling', t: 0, start, dist: start, max: start * 1.6,
-      tension: .45, strain: 0, slack: 0, jolt: 0, fury: 1, mood: 'calm', moodT: .8 + rand() * .7, dir: 0, jumpT: 0, surged: false, dodged: 0, holdT: 0, news: []
+      tension: .45, strain: 0, slack: 0, jolt: 0, fury: 1, grind: 0, mood: 'calm', moodT: .8 + rand() * .7, dir: 0, jumpT: 0, surged: false, dodged: 0, holdT: 0, news: []
     });
     f.stamina = f.perfect ? .85 : 1;
     f.flow = f.perfect ? .35 : 0;
@@ -172,7 +173,8 @@
   // input = { holding, side: -1|0|1 }
   function reel(f, dt, input, ctx, rand) {
     const { holding } = input, { speed, drag } = ctx.reel, st = STYLE[f.fish.style], { pool } = DATA.rarity[f.fish.rarity];
-    const s = f.fish.str / ctx.rod.power, junk = f.fish.junk;
+    // 낚싯대가 아무리 좋아도 물고기 힘의 일부는 그대로 온다. 안 그러면 누르고만 있어도 잡힌다
+    const s = f.fish.str * (.12 + .88 / ctx.rod.power), junk = f.fish.junk;
     let event = f.mood === 'tired' || junk ? null : think(f, dt, s, st, holding, rand);
     if (!junk && f.stamina <= 0 && f.mood !== 'jump' && f.mood !== 'tired' && (f.surged || f.fish.rarity < 3)) {
       Object.assign(f, { mood: 'tired', dir: 0, jolt: 0, strain: 0, stamina: 0, flow: Math.max(f.flow, .3) });
@@ -189,7 +191,11 @@
     const jolt = Math.min(f.jolt, dt * (counter ? .6 : 1.3)); // 내달리기 시작할 때 덜컥 당긴다
     f.jolt = Math.max(0, f.jolt - jolt * (counter ? 2 : 1));
     f.tension += jolt;
-    if (ctx.rod.tough) f.tension = Math.min(.84, f.tension);
+    // 쉬지 않고 감으면 장력이 갈수록 빨리 오른다. 잠깐 놓으면 식는다
+    f.grind = holding && !tired && !junk ? f.grind + dt : Math.max(0, f.grind - dt * 4);
+    f.tension += Math.max(0, f.grind - TIRE) * 2.4 * dt;
+    if (ctx.rod.tough) f.tension = Math.min(.99, f.tension); // 안 끊어지는 낚싯대
+    const stuck = holding && !tired && !junk && f.tension > .93; // 너무 팽팽하면 어떤 낚싯대로도 꿈쩍 안 한다
     const over = f.tension >= 1;
     f.tension = Math.max(0, Math.min(1, f.tension));
     f.strain = Math.max(0, Math.min(1, f.strain + (over ? dt / (SNAP * drag) : -dt / .7)));
@@ -201,14 +207,14 @@
     const flow = 1 + .35 * f.flow;
 
     // 힘: 줄이 팽팽할수록 빨리 지치고, 너무 늦추면 기운을 차린다
-    if (!tired && !flying) {
+    if (!tired && !flying && !stuck) {
       const work = f.tension < .2 ? -.25 : .3 + f.tension + (counter ? st.counter : 0) + (running && !holding ? st.give : 0);
       const drain = .21 * work * (work > 0 ? flow * Math.sqrt(speed) : 1) / (pool * (.7 + .6 * s));
       f.stamina = Math.max(0, Math.min(1, f.stamina - drain * dt));
     }
 
     // 거리: 멀리서 걸어도 싸움이 늘어지지 않게 시작 거리에 맞춰 감긴다. 힘이 남은 고기는 발앞까지 오지 않는다
-    if (holding) f.dist -= 2.1 * (.5 + f.start / 26) * speed * flow * (tired || junk ? 2 : flying ? 0 : running ? .12 : 1 - .5 * f.stamina) * dt;
+    if (holding) f.dist -= 2.1 * (.5 + f.start / 26) * speed * flow * (tired || junk ? 2 : flying || stuck ? 0 : running ? .12 : 1 - .5 * f.stamina) * dt;
     else f.dist += (running ? 1.8 * pull : tired || flying ? 0 : .12) * dt;
     f.dist = Math.max(tired || junk ? 0 : 1 + f.start * .28 * f.stamina, Math.min(f.max, f.dist));
 

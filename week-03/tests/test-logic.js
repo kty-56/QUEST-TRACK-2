@@ -283,6 +283,16 @@ test('전설 물고기: 좋은 장비와 솜씨면 잡히고, 시작 장비로 �
   assert.ok(poor < .3, '시작 장비 ' + poor);
 });
 
+test('꾹 누르고만 있으면 어떤 낚싯대로도 못 잡는다', () => {
+  for (const [r, plus, l] of [['bamboo', 0, 'basic'], ['legend', 10, 'golden'], ['abysslord', 10, 'eternal'], ['admin', 0, 'eternal']]) for (let kind = 1; kind <= 5; kind++) for (let s = 1; s <= 8; s++) {
+    const mine = Save.blank();
+    mine.own.rod.push(r); mine.own.reel.push(l); mine.use.rod = r; mine.use.reel = l; mine.plus['rod:' + r] = plus; mine.plus['reel:' + l] = plus;
+    const g = Progress.gear(mine, true), rand = seeded(s * 31), c = ctx({ rod: g.rod, reel: g.reel }), f = hooked(fishOf(rarityOf('lake', kind)), c, rand);
+    for (let t = 0; t < 40 && f.phase === 'reeling'; t += .05) Fishing.step(f, .05, { holding: true, side: 0 }, c, rand);
+    assert.notStrictEqual(f.phase, 'caught', [r, kind, s].join());
+  }
+});
+
 test('성격이 다르면 다르게 싸운다', () => {
   const c = ctx({ rod: rod('pro'), reel: reel('marine') }), told = {};
   for (const style of Object.keys(DATA.styles)) {
@@ -995,14 +1005,15 @@ test('관리자 낚싯대는 관리자만, 무한 코인이면 돈이 안 든다
   assert.strictEqual(s.use.rod, 'admin');
 });
 
-test('관리자 낚싯대는 계속 감아도, 내버려 둬도 안 끊긴다', () => {
+test('관리자 낚싯대는 안 끊기지만, 누르고만 있으면 못 잡고 제대로 다뤄야 잡힌다', () => {
   for (const holding of [true, false]) {
     const mine = Save.blank();
     mine.own.rod.push('admin');
     mine.use.rod = 'admin';
     const rand = seeded(9), c = ctx({ rod: Progress.gear(mine, true).rod }), f = hooked(fishOf(rarityOf('sea', 5), 0, 'sea'), c, rand);
     for (let t = 0; t < 60 && f.phase === 'reeling'; t += .05) Fishing.step(f, .05, { holding, side: 0 }, c, rand);
-    assert.strictEqual(f.phase, holding ? 'caught' : 'reeling');
+    assert.strictEqual(f.phase, 'reeling');
+    assert.strictEqual(fight(f, c, rand), 'caught');
   }
 });
 

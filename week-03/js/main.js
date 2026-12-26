@@ -5,7 +5,7 @@
   const BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const ROOT_TOPIC = 'fishchat-7f3k9q/v1';
   const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place';
-  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', GOD_SLOT = 'week03.god', KICK_SLOT = 'week03.kicked';
+  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', GOD_SLOT = 'week03.god', KICK_SLOT = 'week03.kicked', LOOK_SLOT = 'week03.look';
 
   let storage;
   try { storage = window.localStorage; storage.getItem(NICK_SLOT); }
@@ -17,7 +17,10 @@
   const roomName = (params.get('room') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
   const fixedHour = params.has('hour') ? Number(params.get('hour')) % 24 : null;
   const fixedWeather = params.get('weather');
-  const myId = Array.from(crypto.getRandomValues(new Uint8Array(10)), n => (n % 36).toString(36)).join('');
+  const letters = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => (x % 36).toString(36)).join('');
+  // 뒤 네 글자가 옷·머리 색을 정한다. 다시 들어와도 같은 모습이게 적어 둔다
+  if (!/^[a-z0-9]{4}$/.test(storage.getItem(LOOK_SLOT) || '')) storage.setItem(LOOK_SLOT, letters(4));
+  const myId = letters(6) + storage.getItem(LOOK_SLOT);
   const room = Net.createRoom(myId);
 
   const save = Save.load(storage);
@@ -490,6 +493,7 @@
     if (!UI.tab()) { letGo(); Sound.play('open'); }
     Progress.quests(save);
     UI.panel(tab, {
+      look: { seed: parseInt(myId.slice(-4), 36) || 1, hat: save.use.hat, level: level === Infinity ? 99 : level },
       save, gear, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
       admin, surprise: Boost.surprise(Date.now()), onCode: useCode, onAdmin: command, onOpen: openPanel,
       people: crowd(), event: live('event'), sky: skySet, myLuck: myLuck.until > Date.now() ? myLuck.luck : 1,

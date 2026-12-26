@@ -333,6 +333,15 @@ h1 { font: 700 clamp(36px, 4.6vw, 62px)/1.12 var(--serif); letter-spacing: -.035
 
 /* 장비 */
 .item-art { display: block; flex: none; width: 64px; height: 64px; }
+.me { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 6px 18px 6px 6px; border-radius: 12px; background: linear-gradient(160deg, #1b4753, #0b2029); }
+.goods + .me, h4 + .me, .me:not(:first-child) { position: sticky; top: 0; z-index: 3; box-shadow: 0 10px 20px rgba(5, 18, 24, .5); }
+.me canvas { width: 190px; height: 210px; flex: none; touch-action: pan-y; cursor: grab; }
+.me canvas:active { cursor: grabbing; }
+.me div { display: grid; gap: 4px; min-width: 0; }
+.me strong { font-size: 17px; }
+.me b { color: #f2bf62; font-weight: 600; }
+.me small { color: var(--mist); line-height: 1.5; }
+@media (max-width: 560px) { .me { gap: 10px; } .me canvas { width: 130px; height: 160px; } }
 .forges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 12px; }
 .forge { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px 16px; border-radius: 14px; background: rgba(3, 18, 24, .38); }
 .forge-top { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
