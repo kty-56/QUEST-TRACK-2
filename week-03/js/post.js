@@ -25,7 +25,7 @@
       for (int i = 0; i < 14; i++) { ray += texture2D(map, clamp(p, 0.0, 1.0)).rgb * w; w *= 0.93; p += stepUv; }
       gl_FragColor = vec4(ray * 0.035, 1.0);
     }`;
-  const FINAL = `uniform sampler2D map, near, wide, rays; uniform float shafts, time; uniform vec3 tint; varying vec2 vUv;
+  const FINAL = `uniform sampler2D map, near, wide, rays; uniform float shafts, time, focus; uniform vec3 tint, flash; varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec3 c = texture2D(map, vUv).rgb;
@@ -37,25 +37,27 @@
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
       c += mix(vec3(-0.008, 0.004, 0.016), vec3(0.014, 0.006, -0.012), smoothstep(0.15, 0.8, l));
       vec2 q = vUv - 0.5;
-      c *= 1.0 - dot(q, q) * 0.42;
+      c += flash * (1.0 - c) * (0.35 + dot(q, q));
+      c *= 1.0 - dot(q, q) * (0.42 + focus * 0.5);
       c += (hash(vUv * 911.0 + fract(time)) - 0.5) / 255.0; // 하늘에 색 띠가 안 생기게
       gl_FragColor = vec4(c, 1.0);
     }`;
 
-  function create(renderer) {
+  function create(renderer, samples) {
     const size = new THREE.Vector2(), at = new THREE.Vector3();
     const opts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     const gl2 = renderer.capabilities.isWebGL2;
     const small = () => new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, opts));
     const full = gl2 ? new THREE.WebGLMultisampleRenderTarget(4, 4, opts) : new THREE.WebGLRenderTarget(4, 4, opts);
-    if (gl2) full.samples = 2; // 내장 그래픽에서도 돌아가게
+    if (gl2) full.samples = samples; // 높음은 2: 내장 그래픽에서도 돌아가게
     const a = small(), b = small(), c = small(), d = small();
     const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false });
     const bright = pass(BRIGHT, { map: { value: full.texture } });
     const blur = pass(BLUR, { map: { value: null }, dir: { value: new THREE.Vector2() } });
     const final = pass(FINAL, {
       map: { value: full.texture }, near: { value: a.texture }, wide: { value: c.texture },
-      rays: { value: b.texture }, shafts: { value: 0 }, time: { value: 0 }, tint: { value: new THREE.Color() }
+      rays: { value: b.texture }, shafts: { value: 0 }, time: { value: 0 }, tint: { value: new THREE.Color() },
+      focus: { value: 0 }, flash: { value: new THREE.Color(0, 0, 0) }
     });
     const rays = pass(RAYS, { map: { value: a.texture }, sun: { value: new THREE.Vector2() } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright), stage = new THREE.Scene(), eye = new THREE.Camera();
@@ -65,6 +67,9 @@
     const smear = (from, to, x, y) => { blur.uniforms.map.value = from.texture; blur.uniforms.dir.value.set(x / to.width, y / to.height); draw(blur, to); };
 
     return {
+      samples,
+      // focus: 싸우는 동안 가장자리를 조금 어둡게, flash: 특별한 순간의 빛깔
+      focus: final.uniforms.focus, flash: final.uniforms.flash.value,
       render(scene, camera, sky, time) {
         renderer.getDrawingBufferSize(size);
         if (full.width !== size.x || full.height !== size.y) {

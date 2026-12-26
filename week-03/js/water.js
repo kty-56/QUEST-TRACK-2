@@ -2,34 +2,34 @@
 (function (root) {
   'use strict';
   const RIPPLES = 8;
+  // 물결의 높이. 찌·배·얼음이 물과 따로 놀지 않게 셰이더와 같은 식을 쓴다
+  function wave(x, z, t, amp) {
+    const k = Math.max(0, Math.min(1, (-4 - z) / 7));
+    return (Math.sin(x * .31 + t * 1.1) * .5 + Math.sin(z * .47 + t * 1.5) * .35 + Math.sin((x + z) * .19 + t * .8) * .4) * amp * k * k * (3 - 2 * k);
+  }
   const VERT = `
     uniform float time, amp;
     varying vec3 vWorld; varying vec4 vClip;
     void main() {
       vec4 w = modelMatrix * vec4(position, 1.0);
-      float swell = sin(w.x * 0.31 + time * 1.1) * 0.5 + sin(w.z * 0.47 + time * 1.5) * 0.35 + sin((w.x + w.z) * 0.19 + time * 0.8) * 0.4;
-      w.y += swell * amp * smoothstep(-4.0, -11.0, w.z);
+      float k = clamp((-4.0 - w.z) / 7.0, 0.0, 1.0), swell = sin(w.x * 0.31 + time * 1.1) * 0.5 + sin(w.z * 0.47 + time * 1.5) * 0.35 + sin((w.x + w.z) * 0.19 + time * 0.8) * 0.4;
+      w.y += swell * amp * k * k * (3.0 - 2.0 * k); // 위의 wave() 와 같은 식
       vWorld = w.xyz;
       vClip = projectionMatrix * viewMatrix * w;
       gl_Position = vClip;
     }`;
   const FRAG = `
-    uniform sampler2D mirror;
-    uniform float useMirror, time, amp, rain, night;
+    uniform sampler2D mirror, grain;
+    uniform float useMirror, time, amp, rain, night, busy;
     uniform vec3 deep, shallow, sunDir, sunColor, zenith, horizon, fogColor;
     uniform float fogNear, fogFar;
     uniform vec2 flow;
     uniform vec4 ripples[${RIPPLES}];
     varying vec3 vWorld; varying vec4 vClip;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-    }
-    vec2 slope(vec2 p) {
-      float h = noise(p);
-      return vec2(noise(p + vec2(0.12, 0.0)) - h, noise(p + vec2(0.0, 0.12)) - h) / 0.12;
-    }
+    // 미리 구워 둔 무늬(sky.js)에서 값과 기울기를 꺼내 쓴다
+    float noise(vec2 p) { return texture2D(grain, p / 64.0).b; }
+    vec2 slope(vec2 p) { return (texture2D(grain, p / 64.0).rg - 0.5) * 4.0; }
     // 물거품 그물: 칸마다 점 하나, 가장 가까운 둘까지 거리의 차이가 작은 곳이 줄이 된다
     float lace(vec2 p) {
       vec2 i = floor(p), f = fract(p); float a = 8.0, b = 8.0;
@@ -51,7 +51,7 @@
              + slope(p * vec2(4.6, 6.2) - flow * time * 3.5 + vec2(time * 0.5, -time * 0.42)) * 0.17 * calm;
       g *= (0.075 + amp * 0.55) * (0.35 + calm);
       float light = 0.0;
-      for (int i = 0; i < ${RIPPLES}; i++) {
+      if (busy > 0.5) for (int i = 0; i < ${RIPPLES}; i++) {
         vec4 r = ripples[i];
         float age = time - r.z;
         if (age > 0.0 && age < 2.4) {
@@ -69,6 +69,7 @@
         g += normalize(f + 0.001) * ring * 0.5 * calm;
         light += ring * 0.45 * calm;
       }
+      light = min(light, 0.55); // 파문이 겹쳐도 하얗게 타지 않게
       vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
       vec3 V = normalize(cameraPosition - vWorld);
       float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
@@ -93,12 +94,15 @@
       float white = 0.0;
       if (vWorld.z > -11.0) {
         float d = -3.2 - vWorld.z + sin(p.x * 0.35) * 0.35 + sin(p.x * 0.9 + 1.0) * 0.15 + (noise(p * 0.9) - 0.5) * 0.4 + sin(time * 0.6 + p.x * 0.35) * (0.08 + amp * 0.6);
-        float net = lace(p * 1.9) * 0.75 + lace(p * 4.3 + 3.0) * 0.4, reach = 1.1 + amp * 14.0;
-        white = smoothstep(0.2, 0.0, abs(d - 0.12)) * (0.45 + 0.55 * net);
-        for (int i = 0; i < 2; i++) {
-          float ph = fract(time * 0.09 + float(i) * 0.5), at = (1.0 - ph) * reach + 0.15;
-          float gone = sin(ph * 3.14159);
-          white += (smoothstep(0.13, 0.0, abs(d - at)) * 0.55 * (0.3 + net) + smoothstep(0.0, 0.1, d - at) * smoothstep(0.9, 0.0, d - at) * net * 0.45) * gone;
+        float reach = 1.1 + amp * 14.0;
+        if (d < reach + 1.05) { // 거품 그물은 비싸서 거품이 닿는 곳에서만
+          float net = lace(p * 1.9) * 0.75 + lace(p * 4.3 + 3.0) * 0.4;
+          white = smoothstep(0.2, 0.0, abs(d - 0.12)) * (0.45 + 0.55 * net);
+          for (int i = 0; i < 2; i++) {
+            float ph = fract(time * 0.09 + float(i) * 0.5), at = (1.0 - ph) * reach + 0.15;
+            float gone = sin(ph * 3.14159);
+            white += (smoothstep(0.13, 0.0, abs(d - at)) * 0.55 * (0.3 + net) + smoothstep(0.0, 0.1, d - at) * smoothstep(0.9, 0.0, d - at) * net * 0.45) * gone;
+          }
         }
       }
       if (amp > 0.1) white += smoothstep(0.62, 0.85, noise(p * vec2(0.35, 0.9) + time * vec2(0.12, 0.35))) * smoothstep(0.55, 0.8, noise(p * vec2(2.4, 5.0) - time * 0.3)) * 0.4 * depth * calm * 2.0;
@@ -111,7 +115,7 @@
 
   function create({ mirror, deep, shallow, amp, flow }) {
     const uniforms = {
-      mirror: { value: null }, useMirror: { value: mirror ? 1 : 0 }, time: { value: 0 }, amp: { value: amp }, rain: { value: 0 }, night: { value: 0 },
+      grain: Sky.grain, mirror: { value: null }, useMirror: { value: mirror ? 1 : 0 }, time: { value: 0 }, amp: { value: amp }, rain: { value: 0 }, night: { value: 0 }, busy: { value: 0 },
       deep: { value: new THREE.Color(deep) }, shallow: { value: new THREE.Color(shallow) }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
       sunColor: { value: new THREE.Color() }, zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
       fogColor: { value: new THREE.Color() }, fogNear: { value: 60 }, fogFar: { value: 300 }, flow: { value: new THREE.Vector2(flow[0], flow[1]) },
@@ -126,13 +130,14 @@
     const target = mirror ? new THREE.WebGLRenderTarget(4, 4) : null;
     if (target) uniforms.mirror.value = target.texture;
     const eye = new THREE.PerspectiveCamera(), size = new THREE.Vector2();
-    let next = 0;
+    let next = 0, last = -9;
 
     return {
       mesh,
-      ripple(x, z, strength) { uniforms.ripples.value[next++ % RIPPLES].set(x, z, uniforms.time.value, strength); },
+      ripple(x, z, strength) { last = uniforms.time.value; uniforms.ripples.value[next++ % RIPPLES].set(x, z, uniforms.time.value, strength); },
       update(time, sky) {
         uniforms.time.value = time;
+        uniforms.busy.value = time - last < 2.4 ? 1 : 0;
         uniforms.sunDir.value.copy(sky.disc);
         uniforms.sunColor.value.copy(sky.sunColor).multiplyScalar(Math.min(1, sky.sunInt * 1.5));
         uniforms.zenith.value.copy(sky.zenith);
@@ -147,7 +152,7 @@
       reflect(renderer, scene, camera, hide, clip) {
         if (!target) return;
         renderer.getDrawingBufferSize(size);
-        const w = Math.max(2, Math.floor(size.x * .5)), h = Math.max(2, Math.floor(size.y * .5));
+        const w = Math.max(2, Math.floor(size.x * mirror)), h = Math.max(2, Math.floor(size.y * mirror));
         if (target.width !== w || target.height !== h) target.setSize(w, h);
         eye.fov = camera.fov; eye.aspect = camera.aspect; eye.near = camera.near; eye.far = camera.far;
         eye.updateProjectionMatrix();
@@ -168,5 +173,5 @@
     };
   }
 
-  root.Water = { create };
+  root.Water = { create, wave };
 })(this);

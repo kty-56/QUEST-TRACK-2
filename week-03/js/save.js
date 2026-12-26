@@ -1,18 +1,36 @@
-// 저장: 돈·경험치·도감·장비·과제. storage 는 localStorage 모양이면 된다.
+// 저장: 돈·경험치·도감·장비·강화·살림망·과제. storage 는 localStorage 모양이면 된다.
 (function (root) {
   'use strict';
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
   const KEY = 'week03.save';
-  const SHOP = { rod: 'rods', bait: 'baits', hat: 'hats', float: 'floats' };
+  const SHOP = { rod: 'rods', reel: 'reels', bait: 'baits', hat: 'hats', float: 'floats' };
+  // 예전에는 릴이 낚싯대에 붙어 있었다. 가진 낚싯대만큼 릴도 챙겨 줘야 감는 속도가 줄지 않는다
+  const OLD_REEL = {
+    carbon: 'light', swift: 'marine', long: 'light', pro: 'marine', clover: 'marine', merchant: 'marine', scholar: 'marine',
+    legend: 'golden', abyss: 'golden', frost: 'golden', solar: 'golden', galaxy: 'golden'
+  };
 
   const blank = () => ({
-    v: 2, coins: 0, xp: 0, dex: {},
-    own: { rod: ['bamboo'], bait: ['worm'], hat: ['none'], float: ['red'] },
-    use: { rod: 'bamboo', bait: 'worm', hat: 'none', float: 'red' },
-    quests: [], ach: [], stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0 }, daily: ''
+    v: 3, coins: 0, xp: 0, dex: {},
+    own: { rod: ['bamboo'], reel: ['basic'], bait: ['worm'], hat: ['none'], float: ['red'] },
+    use: { rod: 'bamboo', reel: 'basic', bait: 'worm', hat: 'none', float: 'red' },
+    plus: {}, bag: [], lastU: 0, quests: [], lastQuest: '', ach: [],
+    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0 }, daily: ''
   });
   const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
   const count = x => (Number.isFinite(x) && x >= 0 ? x : 0);
+  const within = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+
+  function bagItem(b) {
+    const kind = isObj(b) && DATA.kindOf(b.name);
+    if (!kind || !within(b.u, 1, Infinity) || !Number.isFinite(b.cm) || !within(b.grade, 0, 4) || !DATA.places.some(p => p.id === b.place)) return null;
+    return { u: b.u, name: b.name, cm: b.cm, rarity: kind.rarity, grade: b.grade, shiny: !!b.shiny, perfect: !!b.perfect, place: b.place, worth: count(b.worth), lock: !!b.lock };
+  }
+
+  function questOk(q) {
+    return isObj(q) && typeof q.type === 'string' && q.need > 0 && q.reward > 0 && Number.isFinite(q.have) && q.have >= 0
+      && (!['place', 'fish'].includes(q.type) || DATA.places.some(p => p.id === q.place)) && (q.type !== 'fish' || !!DATA.kindOf(q.name));
+  }
 
   function load(storage) {
     const s = blank();
@@ -21,10 +39,13 @@
     if (!isObj(raw)) return s;
     // 예전 저장에도 도감은 있었다
     if (isObj(raw.dex)) {
-      for (const [name, d] of Object.entries(raw.dex))
-        if (d && Number.isFinite(d.count) && Number.isFinite(d.maxCm)) s.dex[name] = { count: d.count, maxCm: d.maxCm };
+      for (const [name, d] of Object.entries(raw.dex)) {
+        if (name === '__proto__' || !isObj(d) || !Number.isFinite(d.count) || !Number.isFinite(d.maxCm)) continue;
+        s.dex[name] = { count: d.count, maxCm: d.maxCm };
+        if (d.shiny) s.dex[name].shiny = true;
+      }
     }
-    if (raw.v !== 2) return s;
+    if (raw.v !== 2 && raw.v !== 3) return s;
     s.coins = count(raw.coins);
     s.xp = count(raw.xp);
     for (const kind of Object.keys(SHOP)) {
@@ -33,9 +54,21 @@
         for (const id of raw.own[kind]) if (known(id) && !s.own[kind].includes(id)) s.own[kind].push(id);
       if (isObj(raw.use) && s.own[kind].includes(raw.use[kind])) s.use[kind] = raw.use[kind];
     }
-    if (Array.isArray(raw.quests))
-      s.quests = raw.quests.filter(q => isObj(q) && typeof q.type === 'string' && q.need > 0 && q.reward > 0).slice(0, 3);
-    if (Array.isArray(raw.ach)) s.ach = raw.ach.filter(id => DATA.achievements.some(a => a.id === id));
+    if (raw.v === 2) {
+      s.own.reel = [...new Set(s.own.rod.map(id => OLD_REEL[id] || 'basic'))];
+      s.use.reel = OLD_REEL[s.use.rod] || 'basic';
+    }
+    if (isObj(raw.plus)) {
+      for (const kind of ['rod', 'reel']) for (const id of s.own[kind])
+        if (within(raw.plus[`${kind}:${id}`], 1, DATA.MAX_PLUS)) s.plus[`${kind}:${id}`] = raw.plus[`${kind}:${id}`];
+    }
+    if (Array.isArray(raw.bag)) {
+      for (const b of raw.bag.map(bagItem)) if (b && s.bag.length < DATA.BAG_MAX && !s.bag.some(x => x.u === b.u)) s.bag.push(b);
+    }
+    s.lastU = Math.max(Math.floor(count(raw.lastU)), ...s.bag.map(b => b.u), 0);
+    if (Array.isArray(raw.quests)) s.quests = raw.quests.filter(questOk).slice(0, 3);
+    if (typeof raw.lastQuest === 'string') s.lastQuest = raw.lastQuest;
+    if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach)].filter(id => DATA.achievements.some(a => a.id === id));
     if (isObj(raw.stats)) for (const k of Object.keys(s.stats)) s.stats[k] = count(raw.stats[k]);
     if (typeof raw.daily === 'string') s.daily = raw.daily;
     return s;

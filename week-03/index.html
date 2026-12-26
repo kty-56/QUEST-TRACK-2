@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0b2029">
+  <meta name="theme-color" content="#07181f">
   <title>온라인 낚시터</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <canvas id="view"></canvas>
@@ -22,14 +22,16 @@
       <div id="nickRow">
         <label for="nick">닉네임</label>
         <input id="nick" maxlength="12" autocomplete="off">
-        <span class="money"><b id="menuLevel">Lv.1</b><i></i><b id="menuCoins">0</b></span>
+        <span class="money"><b id="menuLevel">Lv.1</b><i class="coin"></i><b id="menuCoins">0</b></span>
       </div>
       <div id="places"></div>
       <nav class="menu-tools">
-        <button type="button" data-open="dex">도감</button>
-        <button type="button" data-open="shop">상점</button>
-        <button type="button" data-open="quests">과제</button>
-        <button type="button" data-open="settings">설정</button>
+        <button type="button" data-open="dex"><i data-icon="dex"></i><span>도감</span></button>
+        <button type="button" data-open="bag"><i data-icon="bag"></i><span>살림망</span></button>
+        <button type="button" data-open="gear"><i data-icon="gear"></i><span>장비</span></button>
+        <button type="button" data-open="shop"><i data-icon="shop"></i><span>상점</span></button>
+        <button type="button" data-open="quests"><i data-icon="quests"></i><span>과제</span></button>
+        <button type="button" data-open="settings"><i data-icon="settings"></i><span>설정</span></button>
       </nav>
       <div id="controlRow">
         <span>조작법</span>
@@ -39,113 +41,168 @@
           <button type="button" data-control="touch">모바일</button>
         </div>
       </div>
-      <p class="help pcOnly">WASD 이동 · 마우스 시점 · 클릭 꾹 눌렀다 놓기로 던지기 · Enter 채팅</p>
-      <p class="help touchOnly">왼쪽 조이스틱 이동 · 화면 끌어 둘러보기 · 던지기 버튼 꾹 눌렀다 놓기</p>
-      <p class="help">누구나 들어오는 공개 채팅이야. 실명·학교·연락처는 쓰지 마.</p>
+      <div class="menu-help">
+        <p class="pcOnly">WASD 이동, 마우스 시점, 클릭 꾹 눌렀다 놓기로 던지기, Enter 채팅</p>
+        <p class="touchOnly">왼쪽 조이스틱 이동, 화면 끌어 둘러보기, 던지기 버튼 꾹 눌렀다 놓기</p>
+        <p>누구나 들어오는 공개 채팅이야. 실명·학교·연락처는 쓰지 마.</p>
+      </div>
     </div>
   </section>
 
   <section id="hud" class="hidden">
-    <div id="info" class="glass">
-      <strong id="hudPlace"></strong>
-      <span id="hudTime"></span>
-      <span id="hudNet"></span>
-    </div>
-    <div id="banners">
-      <div id="banner" class="glass hidden"></div>
-      <div id="eventBar" class="glass hidden"></div>
-    </div>
-    <div id="top">
-      <div id="wallet" class="glass">
-        <b id="level">Lv.1</b>
-        <span class="xp"><u id="xpFill"></u></span>
-        <span class="coin"></span><b id="coins">0</b>
+    <div id="hudTop">
+      <div id="info">
+        <strong id="hudPlace"></strong>
+        <span id="hudTime"></span>
+        <span id="hudNet"></span>
       </div>
-      <div id="hudButtons">
-        <button type="button" data-open="dex">도감</button>
-        <button type="button" data-open="shop">상점</button>
-        <button type="button" data-open="quests">과제</button>
-        <button type="button" data-open="rank">랭킹</button>
-        <button type="button" data-open="settings">설정</button>
-        <button type="button" data-open="admin" class="adminOnly">관리자</button>
-        <button type="button" id="btnMap">지도</button>
+      <div id="banners">
+        <div id="banner" class="hidden"></div>
+        <div id="eventBar" class="hidden"></div>
       </div>
-      <div id="people"></div>
+      <div id="top">
+        <div id="wallet">
+          <b id="level">Lv.1</b>
+          <span class="purse"><i class="coin"></i><b id="coins">0</b></span>
+          <span class="xp"><u id="xpFill"></u></span>
+        </div>
+        <button type="button" id="btnMenu" aria-label="메뉴" aria-expanded="false" aria-controls="dock"><i data-icon="menu"></i></button>
+      </div>
+      <div id="notes">
+        <p id="market" class="hidden"><i data-icon="market"></i><span id="marketText"></span></p>
+        <div id="tracker"></div>
+      </div>
+      <div id="chat">
+        <div id="chatLog"></div>
+        <div id="chatEntry" class="hidden">
+          <input id="chatLine" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="하고 싶은 말 아무거나">
+          <button type="button" id="btnSend">보내기</button>
+        </div>
+      </div>
     </div>
     <div id="cross"></div>
+    <svg id="reelIn" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" pathLength="100"/></svg>
     <div id="selfEmote" class="hidden"></div>
-    <div id="chat">
-      <div id="chatLog"></div>
-      <div id="chatEntry" class="hidden">
-        <input id="chatLine" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="하고 싶은 말 아무거나">
-        <button type="button" id="btnSend">보내기</button>
+    <div id="deck">
+      <div id="meters">
+        <div id="power" class="hidden">
+          <svg viewBox="0 0 400 74" aria-hidden="true">
+            <path class="arc track" pathLength="100"/>
+            <path class="arc ticks" pathLength="100"/>
+            <path id="powerFill" class="arc" pathLength="100"/>
+            <path class="arc best" pathLength="100"/>
+          </svg>
+        </div>
+        <div id="fight" class="hidden">
+          <svg viewBox="0 0 400 74" aria-hidden="true">
+            <path id="strain" class="arc" pathLength="100"/>
+            <path class="arc track" pathLength="100"/>
+            <path class="arc slack" pathLength="100"/>
+            <path class="arc sweet" pathLength="100"/>
+            <path id="flow" class="arc" pathLength="100"/>
+            <path class="arc hot" pathLength="100"/>
+            <path class="arc ticks" pathLength="100"/>
+            <g id="needle"><path d="M200 2v13"/><path d="M200 13c6 0 9.5 5.5 9.5 11s-4 15-9.5 18c-5.5-3-9.5-12.5-9.5-18s3.5-11 9.5-11z"/><path d="M190.5 24a9.5 11 0 0119 0z"/></g>
+          </svg>
+          <div class="fight-row">
+            <kbd id="sideL"></kbd>
+            <div class="fight-mid">
+              <strong id="dirHint"></strong>
+              <div class="life"><i data-icon="fish"></i><span><u id="stamina"></u></span><em id="distance"></em></div>
+            </div>
+            <kbd id="sideR"></kbd>
+          </div>
+        </div>
       </div>
+      <div id="prompt"></div>
     </div>
     <div id="emotes" class="hidden"></div>
-    <div id="meters">
-      <div id="power" class="hidden"><div class="track"><u id="powerFill"></u><i></i></div></div>
-      <div id="fight" class="hidden">
-        <strong id="dirHint"></strong>
-        <div class="tension"><i class="sweet"></i><i class="hot"></i><b id="needle"></b></div>
-        <div class="fight-row"><span>물고기 힘</span><div class="track"><u id="stamina"></u></div><em id="distance"></em></div>
-      </div>
-    </div>
     <div id="touch">
       <div id="stick"><div id="knob"></div></div>
       <div id="touchButtons">
-        <button type="button" id="btnEmote">감정</button>
-        <button type="button" id="btnChat">채팅</button>
+        <button type="button" id="btnEmote"><i data-icon="emote"></i><span>감정</span></button>
+        <button type="button" id="btnChat"><i data-icon="chat"></i><span>채팅</span></button>
         <button type="button" id="btnFish">던지기</button>
       </div>
     </div>
-    <div id="catch" class="hidden">
-      <strong id="catchRarity"></strong>
-      <canvas id="catchFish" width="380" height="200"></canvas>
-      <span id="catchName"></span>
-      <div id="catchTags"></div>
-      <em id="catchReward"></em>
-      <ul id="catchNews"></ul>
+    <div id="dock">
+      <div id="hudButtons">
+        <button type="button" data-open="dex"><i data-icon="dex"></i><span>도감</span><kbd>B</kbd></button>
+        <button type="button" data-open="bag"><i data-icon="bag"></i><span>살림망</span><kbd>V</kbd></button>
+        <button type="button" data-open="gear"><i data-icon="gear"></i><span>장비</span><kbd>G</kbd></button>
+        <button type="button" data-open="shop"><i data-icon="shop"></i><span>상점</span><kbd>N</kbd></button>
+        <button type="button" data-open="quests"><i data-icon="quests"></i><span>과제</span><kbd>J</kbd></button>
+        <button type="button" data-open="rank"><i data-icon="rank"></i><span>랭킹</span><kbd>L</kbd></button>
+        <button type="button" data-open="settings"><i data-icon="settings"></i><span>설정</span></button>
+        <button type="button" data-open="admin" class="adminOnly"><i data-icon="admin"></i><span>관리자</span></button>
+        <button type="button" id="btnMap"><i data-icon="map"></i><span>지도</span><kbd>M</kbd></button>
+      </div>
+      <div id="people"></div>
     </div>
-    <div id="prompt"></div>
+    <div id="catch" class="hidden">
+      <div class="catch-rays" aria-hidden="true"></div>
+      <div class="catch-board">
+        <canvas id="catchFish" width="720" height="290"></canvas>
+        <div id="catchRuler"></div>
+        <b id="catchSeal" class="hidden"></b>
+      </div>
+      <div class="catch-text">
+        <p><strong id="catchRarity"></strong><span id="catchCm"></span></p>
+        <span id="catchName"></span>
+        <div id="catchTags"></div>
+        <em id="catchReward"></em>
+        <ul id="catchNews"></ul>
+      </div>
+    </div>
   </section>
 
-  <div id="toasts"></div>
-
-  <section id="panel" class="hidden">
-    <div class="sheet">
+  <section id="panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <div class="sheet" tabindex="-1">
+      <header class="sheet-head">
+        <h2 id="panelTitle"></h2>
+        <span class="money"><b id="panelLevel">Lv.1</b><i class="coin"></i><b id="panelCoins">0</b></span>
+        <button type="button" id="panelClose" aria-label="닫기"><i data-icon="close"></i></button>
+      </header>
       <nav id="tabs">
-        <button type="button" data-tab="dex">도감</button>
-        <button type="button" data-tab="shop">상점</button>
-        <button type="button" data-tab="quests">과제</button>
-        <button type="button" data-tab="rank">랭킹</button>
-        <button type="button" data-tab="settings">설정</button>
-        <button type="button" data-tab="admin" class="adminOnly">관리자</button>
-        <button type="button" id="panelClose">닫기</button>
+        <button type="button" data-tab="dex"><i data-icon="dex"></i><span>도감</span></button>
+        <button type="button" data-tab="bag"><i data-icon="bag"></i><span>살림망</span></button>
+        <button type="button" data-tab="gear"><i data-icon="gear"></i><span>장비</span></button>
+        <button type="button" data-tab="shop"><i data-icon="shop"></i><span>상점</span></button>
+        <button type="button" data-tab="quests"><i data-icon="quests"></i><span>과제</span></button>
+        <button type="button" data-tab="rank"><i data-icon="rank"></i><span>랭킹</span></button>
+        <button type="button" data-tab="settings"><i data-icon="settings"></i><span>설정</span></button>
+        <button type="button" data-tab="admin" class="adminOnly"><i data-icon="admin"></i><span>관리자</span></button>
       </nav>
       <div id="panelBody"></div>
     </div>
   </section>
 
+  <div id="notices">
+    <div id="levelUp" class="hidden" role="status"></div>
+    <div id="toasts" role="status"></div>
+  </div>
+  <div id="veil" aria-hidden="true"><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 60V28c100-30 200-30 300 0s200 30 300 0 200-30 300 0 200 30 300 0v32z"/></svg><b></b><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 0v32c100 30 200 30 300 0s200-30 300 0 200 30 300 0 200-30 300 0V0z"/></svg></div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=7"></script>
-  <script src="js/env.js?v=7"></script>
-  <script src="js/boost.js?v=7"></script>
-  <script src="js/fishing.js?v=7"></script>
-  <script src="js/save.js?v=7"></script>
-  <script src="js/progress.js?v=7"></script>
-  <script src="js/net.js?v=7"></script>
-  <script src="js/admin.js?v=7"></script>
-  <script src="js/controls.js?v=7"></script>
-  <script src="js/fishart.js?v=7"></script>
-  <script src="js/props.js?v=7"></script>
-  <script src="js/sky.js?v=7"></script>
-  <script src="js/water.js?v=7"></script>
-  <script src="js/post.js?v=7"></script>
-  <script src="js/world.js?v=7"></script>
-  <script src="js/sound.js?v=7"></script>
-  <script src="js/show.js?v=7"></script>
-  <script src="js/ui.js?v=7"></script>
-  <script src="js/main.js?v=7"></script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/env.js?v=8"></script>
+  <script src="js/boost.js?v=8"></script>
+  <script src="js/fishing.js?v=8"></script>
+  <script src="js/save.js?v=8"></script>
+  <script src="js/progress.js?v=8"></script>
+  <script src="js/net.js?v=8"></script>
+  <script src="js/admin.js?v=8"></script>
+  <script src="js/controls.js?v=8"></script>
+  <script src="js/fishart.js?v=8"></script>
+  <script src="js/props.js?v=8"></script>
+  <script src="js/sky.js?v=8"></script>
+  <script src="js/water.js?v=8"></script>
+  <script src="js/post.js?v=8"></script>
+  <script src="js/world.js?v=8"></script>
+  <script src="js/sound.js?v=8"></script>
+  <script src="js/show.js?v=8"></script>
+  <script src="js/ui.js?v=8"></script>
+  <script src="js/main.js?v=8"></script>
 </body>
 </html>

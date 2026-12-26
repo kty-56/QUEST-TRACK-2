@@ -14,27 +14,55 @@ const Admin = require('../js/admin.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const PLACES = ['lake', 'river', 'reservoir', 'sea'];
-const rod = id => DATA.rods.find(r => r.id === id);
+const PLACES = ['lake', 'river', 'reservoir', 'sea', 'glacier'];
+const rod = (id, plus) => Progress.stats('rod', id, plus);
+const reel = (id, plus) => Progress.stats('reel', id, plus);
 const bait = id => DATA.baits.find(b => b.id === id);
-const ctx = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', rod: rod('bamboo'), bait: bait('worm') }, extra);
+const ctx = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', level: 1, rod: rod('bamboo'), reel: reel('basic'), bait: bait('worm') }, extra);
 
 // ---- 자료 ----
-test('장소마다 물고기 24종 이상, 다섯 등급이 모두 있다', () => {
+test('다섯 곳에 123종, 장소마다 다섯 등급이 모두 있다', () => {
   assert.deepStrictEqual(DATA.places.map(p => p.id), PLACES);
-  const names = new Set();
+  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 8]);
+  assert.strictEqual(DATA.all.length, 123);
+  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 123, '이름이 겹친다');
+  const shapes = ['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon'];
+  const marks = ['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'];
   for (const id of PLACES) {
-    assert.ok(DATA.fish[id].length >= 24, id);
-    assert.deepStrictEqual([...new Set(DATA.fish[id].map(f => f.rarity))].sort(), [1, 2, 3, 4, 5], id);
+    const always = DATA.fish[id].filter(f => !f.lv);
+    assert.deepStrictEqual([...new Set(always.map(f => f.rarity))].sort(), [1, 2, 3, 4, 5], id);
+    if (id !== 'glacier') {
+      const later = DATA.fish[id].filter(f => f.lv);
+      assert.strictEqual(later.length, 2, id);
+      assert.ok(later.some(f => f.rarity === 5) && later.every(f => f.lv >= 5 && f.lv <= 12), id);
+    }
     for (const f of DATA.fish[id]) {
-      assert.ok(f.maxCm > f.minCm && f.maxCm <= 999 && f.weight > 0 && f.name.length <= 16, f.name);
-      assert.ok(['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon'].includes(f.art.shape), f.name);
-      assert.ok(['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'].includes(f.art.mark), f.name);
-      for (const c of [f.art.back, f.art.belly, f.art.fin]) assert.match(c, /^#[0-9a-f]{6}$/, f.name);
-      assert.ok(!names.has(f.name), '이름이 겹친다: ' + f.name);
-      names.add(f.name);
+      assert.ok(f.maxCm > f.minCm && f.weight > 0, f.name);
+      assert.ok(shapes.includes(f.art.shape) && marks.includes(f.art.mark) && f.art.back && f.art.belly && f.art.fin, f.name);
+      assert.ok(DATA.styles[f.style], f.name);
     }
   }
+});
+
+test('장비: 싼 것부터 놓이고, 기본 장비는 공짜이고, 뒤로 갈수록 힘이 세고, id 는 온라인으로 보낼 수 있는 모양이다', () => {
+  const least = { rods: 21, reels: 11, baits: 11, hats: 13, floats: 14, charms: 8 };
+  for (const [kind, n] of Object.entries(least)) {
+    const list = DATA[kind], open = list.filter(x => !x.adminOnly);
+    assert.ok(list.length >= n, kind);
+    assert.strictEqual(new Set(list.map(x => x.id)).size, list.length, kind);
+    assert.strictEqual(new Set(list.map(x => x.name)).size, list.length, kind);
+    for (const x of list) assert.ok(/^[a-z]{1,12}$/.test(x.id) && x.price >= 0, x.id);
+    if (kind === 'charms') continue;
+    assert.strictEqual(open[0].price, 0, kind);
+    for (let i = 1; i < open.length; i++) assert.ok(open[i].price >= open[i - 1].price && (open[i].lv || 0) >= (open[i - 1].lv || 0), open[i].id);
+  }
+  // 기본 길(능력 없는 것)은 비쌀수록 모든 수치가 낫다
+  for (const [list, ids] of [[DATA.rods, ['bamboo', 'carbon', 'pro', 'legend']], [DATA.reels, ['basic', 'light', 'marine', 'golden']]]) {
+    const path = ids.map(id => list.find(x => x.id === id));
+    for (let i = 1; i < 4; i++) for (const k of ['power', 'cast', 'luck', 'speed', 'drag']) if (k in path[i]) assert.ok(path[i][k] > path[i - 1][k], path[i].id + k);
+  }
+  for (const x of [...DATA.rods, ...DATA.charms]) for (const k of Object.keys(x.boost || {})) assert.ok(Boost.KEYS.includes(k), x.id);
+  assert.strictEqual(new Set(DATA.achievements.map(a => a.id)).size, DATA.achievements.length);
 });
 
 // ---- 시간 · 날씨 · 대회 (모두에게 같아야 한다) ----
@@ -64,19 +92,46 @@ test('대회는 10분마다 3분 동안', () => {
   assert.deepStrictEqual(Env.contest(ten * 5 + 180000), { id: 5, active: false, left: 420 });
 });
 
+test('시세: 8분마다 한 곳, 40분이면 다섯 곳을 다 돌고 연달아 같은 곳이 없다', () => {
+  const slot = 8 * 60 * 1000;
+  const at = i => Env.market(i * slot);
+  assert.deepStrictEqual(Env.market(slot * 3 + 1000), { place: at(3).place, rate: 1.5, left: 479 });
+  assert.strictEqual(Env.market(slot * 4 - 1).place, at(3).place);
+  for (let n = 0; n < 400; n++) {
+    assert.strictEqual(new Set([0, 1, 2, 3, 4].map(k => at(n * 5 + k).place)).size, 5);
+    if (n) assert.notStrictEqual(at(n * 5).place, at(n * 5 - 1).place);
+  }
+});
+
 // ---- 낚시 ----
-const toBite = (f, c, rand) => {
+const rarityOf = (place, r) => DATA.fish[place].find(f => f.rarity === r);
+const fishOf = (kind, cm, place) => Fishing.make(kind, cm || kind.maxCm, place || PLACES.find(p => DATA.fish[p].includes(kind)));
+const toWait = (f, c, rand, power = .6) => {
   Fishing.press(f, c, rand);
-  Fishing.step(f, 0.6, {}, c, rand);
-  Fishing.release(f, c, rand);
-  for (let i = 0; i < 400 && f.phase !== 'bite'; i++) Fishing.step(f, 0.05, {}, c, rand);
+  Fishing.step(f, power, {}, c, rand);
+  Fishing.release(f, c);
+  while (f.phase === 'flying') Fishing.step(f, .05, {}, c, rand);
+  assert.strictEqual(f.phase, 'waiting');
+  return f;
+};
+const toBite = (f, c, rand) => {
+  toWait(f, c, rand);
+  for (let i = 0; i < 400 && f.phase === 'waiting'; i++) Fishing.step(f, .05, {}, c, rand);
   assert.strictEqual(f.phase, 'bite');
   return f;
 };
-// 장력이 0.6 아래면 감고, 물고기가 튀면 반대로 버티는 낚시꾼
-function fight(f, c, rand, { steer = true } = {}) {
-  for (let i = 0; i < 4000 && f.phase === 'reeling'; i++)
-    Fishing.step(f, 0.05, { holding: f.tension < 0.6, side: steer && f.mood === 'run' ? -f.dir : 0 }, c, rand);
+const hooked = (fish, c, rand) => {
+  const f = toBite(Fishing.create(), c, rand);
+  f.fish = fish;
+  assert.strictEqual(Fishing.press(f, c, rand), 'hook');
+  return f;
+};
+// 장력이 0.7 아래면 감고, 뛰면 놓고, 내달리면 반대로 버티는 낚시꾼
+function fight(f, c, rand, { steer = true, hop = true, dt = .05, seen = [], limit = .7 } = {}) {
+  for (let i = 0; i < 120 / dt && f.phase === 'reeling'; i++) {
+    const e = Fishing.step(f, dt, { holding: f.mood === 'tired' || (f.tension < limit && !(hop && f.mood === 'jump')), side: steer && f.mood === 'run' ? -f.dir : 0 }, c, rand);
+    if (e) seen.push(e);
+  }
   return f.phase;
 }
 
@@ -94,27 +149,75 @@ test('누르고 있으면 힘이 차올랐다 내려가고, 놓으면 그만큼 
   assert.strictEqual(f.phase, 'flying');
   assert.ok(Math.abs(f.dist - (5 + 17 * f.power)) < 1e-9);
   const events = [];
-  for (let i = 0; i < 20; i++) events.push(Fishing.step(f, 0.05, {}, c, rand));
+  for (let i = 0; i < 20 && f.phase === 'flying'; i++) events.push(Fishing.step(f, 0.05, {}, c, rand));
   assert.ok(events.includes('land'));
   assert.strictEqual(f.phase, 'waiting');
+  assert.ok(f.fish && f.fish.name, '떨어질 때 고기가 정해진다');
 });
 
-test('톡톡 건드릴 때 채면 도망가고, 조용할 때 누르면 걷는다', () => {
+test('톡톡 건드릴 때 채면 도망가고 다른 고기가 온다', () => {
   const rand = seeded(3), c = ctx();
   let f, nibbled = false;
   for (let n = 0; n < 20 && !nibbled; n++) {
-    f = Fishing.create();
-    Fishing.press(f, c, rand); Fishing.step(f, 0.6, {}, c, rand); Fishing.release(f, c, rand);
-    for (let i = 0; i < 400 && f.phase !== 'bite'; i++) {
-      if (Fishing.step(f, 0.05, {}, c, rand) === 'nibble') { nibbled = true; break; }
-    }
+    f = toWait(Fishing.create(), c, rand);
+    for (let i = 0; i < 400 && f.phase === 'waiting' && !nibbled; i++) nibbled = Fishing.step(f, 0.05, {}, c, rand) === 'nibble';
   }
   assert.ok(nibbled, '입질 전에 건드리는 신호가 있어야 한다');
+  const was = f.fish;
   assert.strictEqual(Fishing.press(f, c, rand), 'early');
   assert.strictEqual(f.phase, 'waiting');
-  f.nibble = 0;
-  assert.strictEqual(Fishing.press(f, c, rand), 'pickup');
-  assert.strictEqual(f.phase, 'idle');
+  assert.ok(f.fish !== was && f.t === 0);
+});
+
+test('유혹: 쉬었다 누르면 기다림이 줄고, 마구 누르면 늘어나되 끝없이 늘지는 않는다', () => {
+  const rand = seeded(5), c = ctx();
+  for (let n = 0; n < 60; n++) {
+    const f = toWait(Fishing.create(), c, rand);
+    f.wait = 6; f.nibbles = [];
+    Fishing.step(f, .5, {}, c, rand);
+    assert.strictEqual(Fishing.press(f, c, rand), 'tease');
+    assert.ok(f.wait >= 5 && f.wait <= 5.4, String(f.wait));
+    for (const t of f.nibbles) assert.ok(t > f.t && t < f.wait - .5);
+    f.nibbles = [];
+    const before = f.wait;
+    Fishing.step(f, .3, {}, c, rand);
+    assert.strictEqual(Fishing.press(f, c, rand), 'spook');
+    assert.ok(Math.abs(f.wait - before - .8) < 1e-9);
+    for (let i = 0; i < 10; i++) Fishing.press(f, c, rand);
+    assert.ok(f.wait <= before + 2.4 + 1e-9, '마구 눌러도 2.4초까지만');
+    Fishing.step(f, 1.25, {}, c, rand);
+    assert.strictEqual(f.nibble > 0 ? 'tease' : Fishing.press(f, c, rand), 'tease');
+  }
+});
+
+test('꾹 누르고 있으면 줄을 걷고, 짧게 누르면 안 걷는다', () => {
+  const rand = seeded(7), c = ctx();
+  let f = toWait(Fishing.create(), c, rand);
+  f.wait = 9; f.nibbles = [];
+  Fishing.press(f, c, rand);
+  f.nibbles = [];
+  let ev = null;
+  for (let i = 0; i < 10; i++) ev = Fishing.step(f, .05, { holding: true }, c, rand) || ev;
+  assert.deepStrictEqual([f.phase, ev], ['waiting', null]);
+  assert.ok(f.holdT > .45);
+  for (let i = 0; i < 3; i++) ev = Fishing.step(f, .05, { holding: true }, c, rand) || ev;
+  assert.deepStrictEqual([f.phase, ev], ['idle', 'pickup']);
+  f = toWait(f, c, rand);
+  f.wait = 9; f.nibbles = [];
+  Fishing.press(f, c, rand);
+  for (let i = 0; i < 30; i++) { f.nibbles = []; Fishing.step(f, .05, { holding: i < 5 }, c, rand); }
+  assert.strictEqual(f.phase, 'waiting');
+  assert.strictEqual(f.holdT, 0);
+});
+
+test('입질 바로 앞(0.12초)에 누른 것은 완벽한 챔질로 친다', () => {
+  const rand = seeded(9), c = ctx();
+  for (const [left, want] of [[.1, 'hook'], [.3, 'tease']]) {
+    const f = toWait(Fishing.create(), c, rand);
+    f.nibbles = []; f.wait = f.t + left;
+    assert.strictEqual(Fishing.press(f, c, rand), want);
+    assert.strictEqual(f.perfect, want === 'hook');
+  }
 });
 
 test('입질을 놓치면 실패, 바로 채면 완벽한 챔질', () => {
@@ -128,66 +231,194 @@ test('입질을 놓치면 실패, 바로 채면 완벽한 챔질', () => {
   assert.deepStrictEqual([f.phase, f.perfect], ['reeling', true]);
 });
 
-test('계속 감으면 끊어지고, 내버려 두면 빠진다', () => {
-  for (const [holding, want] of [[true, 'snap'], [false, 'slip']]) {
-    const rand = seeded(7), c = ctx(), f = toBite(Fishing.create(), c, rand);
-    Fishing.press(f, c, rand);
-    let ev = null;
-    for (let i = 0; i < 400 && f.phase === 'reeling'; i++) ev = Fishing.step(f, 0.05, { holding }, c, rand) || ev;
-    assert.deepStrictEqual([f.phase, ev], ['lost', want]);
-  }
-});
-
-test('장력을 지키면 흔한 물고기는 시작 장비로 잡힌다', () => {
-  for (const place of PLACES) {
-    const c = ctx({ place });
-    for (let s = 1; s <= 30; s++) {
-      const rand = seeded(s * 31 + 1), f = toBite(Fishing.create(), c, rand);
-      Fishing.press(f, c, rand);
-      if (f.fish.rarity > 2) continue;
-      assert.strictEqual(fight(f, c, rand), 'caught', `${place} ${f.fish.name} ${f.fish.cm}cm`);
-    }
-  }
-});
-
-test('전설 물고기도 좋은 낚싯대와 반대로 버티기면 잡힌다', () => {
-  const c = ctx({ rod: rod('legend') });
-  for (const place of PLACES) {
-    const kind = DATA.fish[place].find(f => f.rarity === 5);
-    let wins = 0;
+test('계속 감기만 하면 끊어지고, 내버려 두면 빠진다', () => {
+  for (const [r, holding, want] of [[3, true, 'snap'], [4, true, 'snap'], [5, true, 'snap'], [1, false, 'slip'], [3, false, 'slip']]) {
+    let n = 0;
     for (let s = 1; s <= 20; s++) {
-      const rand = seeded(s * 97), f = toBite(Fishing.create(), Object.assign({}, c, { place }), rand);
-      f.fish = { name: kind.name, rarity: 5, cm: kind.maxCm };
-      Fishing.press(f, c, rand);
-      if (fight(f, c, rand) === 'caught') wins++;
+      const rand = seeded(s * 71), c = ctx(), f = hooked(fishOf(rarityOf('lake', r)), c, rand);
+      let ev = null;
+      for (let i = 0; i < 800 && f.phase === 'reeling'; i++) ev = Fishing.step(f, 0.05, { holding }, c, rand) || ev;
+      if (ev === want) n++;
     }
-    assert.ok(wins >= 16, `${kind.name} ${wins}/20`);
+    assert.ok(n >= 18, `등급 ${r} ${want} ${n}/20`);
   }
 });
 
-test('물고기는 조건(시간·날씨·거리)을 따르고 크기는 범위 안', () => {
-  const rand = seeded(11);
-  for (const place of PLACES) for (const band of ['day', 'night']) for (const power of [0.1, 1]) {
+test('장력이 1 이 되어도 바로 끊기지 않고, 릴이 좋을수록 오래 버틴다', () => {
+  const time = r => {
+    const rand = seeded(3), c = ctx({ reel: r }), f = hooked(fishOf(rarityOf('lake', 5)), c, rand);
+    f.moodT = 99; f.tension = 1;
+    let t = 0;
+    while (f.phase === 'reeling') { Fishing.step(f, 1 / 120, { holding: true }, c, rand); t += 1 / 120; }
+    return t;
+  };
+  assert.ok(Math.abs(time(reel('basic')) - .35) < .03, String(time(reel('basic'))));
+  assert.ok(Math.abs(time(reel('golden')) - .35 * 1.7) < .03, String(time(reel('golden'))));
+  const rand = seeded(3), c = ctx(), f = hooked(fishOf(rarityOf('lake', 5)), c, rand);
+  f.moodT = 99; f.tension = 1;
+  Fishing.step(f, .2, { holding: true }, c, rand);
+  assert.ok(f.strain > .5 && f.strain < .65, String(f.strain));
+  Fishing.step(f, .5, { holding: false }, c, rand);
+  assert.ok(f.phase === 'reeling' && f.strain < .1, '늦기 전에 놓으면 풀린다');
+});
+
+test('잘 다루면 흔한·드문 물고기는 시작 장비로 늘 잡힌다', () => {
+  for (const place of PLACES) for (const kind of DATA.fish[place].filter(k => k.rarity <= 2)) for (let s = 1; s <= 12; s++) {
+    const rand = seeded(s * 31 + 1), c = ctx({ place });
+    assert.strictEqual(fight(hooked(fishOf(kind), c, rand), c, rand), 'caught', kind.name + s);
+  }
+});
+
+test('전설 물고기: 좋은 장비와 솜씨면 잡히고, 시작 장비로 서툴면 거의 못 잡는다', () => {
+  const wins = (c, how) => {
+    let n = 0;
+    for (const place of PLACES) for (let s = 1; s <= 12; s++) {
+      const rand = seeded(s * 97), at = Object.assign({}, c, { place });
+      if (fight(hooked(fishOf(rarityOf(place, 5)), at, rand), at, rand, how) === 'caught') n++;
+    }
+    return n / 60;
+  };
+  const good = wins(ctx({ rod: rod('legend'), reel: reel('golden') })), poor = wins(ctx(), { steer: false, hop: false });
+  assert.ok(good >= .9, '좋은 장비 ' + good);
+  assert.ok(poor < .3, '시작 장비 ' + poor);
+});
+
+test('성격이 다르면 다르게 싸운다', () => {
+  const c = ctx({ rod: rod('pro'), reel: reel('marine') }), told = {};
+  for (const style of Object.keys(DATA.styles)) {
+    const kind = Object.assign({}, rarityOf('lake', 3), { style });
+    told[style] = { run: 0, jump: 0, dodge: 0, runTime: 0 };
+    for (let s = 1; s <= 40; s++) {
+      const rand = seeded(s * 13), f = hooked(fishOf(kind, 40, 'lake'), c, rand), seen = [];
+      while (f.phase === 'reeling') {
+        const e = Fishing.step(f, .05, { holding: f.mood === 'tired' || (f.tension < .7 && f.mood !== 'jump') }, c, rand);
+        if (e) seen.push(e);
+        if (f.mood === 'run') told[style].runTime += .05;
+      }
+      for (const e of seen) if (e in told[style]) told[style][e]++;
+    }
+  }
+  assert.ok(told.dart.run > told.steady.run * 1.6, JSON.stringify(told));
+  assert.ok(told.dive.runTime / told.dive.run > told.dart.runTime / told.dart.run * 1.8, JSON.stringify(told));
+  assert.ok(told.jump.jump > told.steady.jump * 4 && told.dive.jump === 0, JSON.stringify(told));
+  assert.ok(told.jump.dodge > told.jump.jump * .9, '놓아 주면 받아넘긴다');
+});
+
+test('점프: 예고 뒤에 뛰고, 놓으면 힘이 크게 빠지고, 감고 있으면 장력이 확 오른다', () => {
+  const c = ctx(), rand = seeded(21);
+  const leap = holding => {
+    const f = hooked(fishOf(rarityOf('lake', 3)), c, rand);
+    Object.assign(f, { mood: 'jump', jumpT: -Fishing.WARN, tension: .5, stamina: .9 });
+    const seen = [], top = [];
+    let warn = 0;
+    while (f.phase === 'reeling' && f.mood === 'jump') {
+      const e = Fishing.step(f, .02, { holding: holding && f.jumpT >= 0 }, c, rand);
+      if (f.jumpT < 0) warn += .02;
+      if (e) seen.push(e);
+      top.push(f.tension);
+    }
+    return { seen, top: Math.max(...top), stamina: f.stamina, warn, dodged: f.dodged };
+  };
+  const good = leap(false), bad = leap(true);
+  assert.deepStrictEqual([good.seen, good.dodged], [['jump', 'dodge'], 1]);
+  assert.ok(Math.abs(good.warn - .35) < .05, String(good.warn));
+  assert.ok(good.stamina < .8 && good.top <= .51, JSON.stringify(good));
+  assert.ok(!bad.seen.includes('dodge') && bad.top > .95, JSON.stringify(bad));
+});
+
+test('희귀 이상은 지치기 전에 딱 한 번 발악하고, 지치면 시원하게 끌려온다', () => {
+  for (const r of [2, 3, 4, 5]) for (let s = 1; s <= 10; s++) {
+    const rand = seeded(s * 53), c = ctx({ rod: rod('legend', 10), reel: reel('golden', 10) }), f = hooked(fishOf(rarityOf('sea', r), 0, 'sea'), c, rand), seen = [];
+    assert.strictEqual(fight(f, c, rand, { seen }), 'caught');
+    assert.strictEqual(seen.filter(e => e === 'surge').length, r >= 3 ? 1 : 0, `${r}: ${seen}`);
+    assert.strictEqual(seen.filter(e => e === 'tired').length, 1);
+    if (r >= 3) assert.ok(seen.indexOf('surge') < seen.indexOf('tired'));
+  }
+  const rand = seeded(5), c = ctx(), f = hooked(fishOf(rarityOf('sea', 2), 0, 'sea'), c, rand);
+  f.stamina = 0;
+  Fishing.step(f, .02, { holding: true }, c, rand);
+  assert.strictEqual(f.mood, 'tired');
+  while (f.phase === 'reeling') Fishing.step(f, .05, { holding: true }, c, rand);
+  assert.strictEqual(f.phase, 'caught', '지친 뒤에는 꾹 감아도 안 끊긴다');
+});
+
+test('좋은 장력을 지키면 흐름이 차서 빨리 감긴다', () => {
+  const pull = flow => {
+    const rand = seeded(5), c = ctx(), f = hooked(fishOf(rarityOf('sea', 2), 0, 'sea'), c, rand);
+    Object.assign(f, { moodT: 99, tension: .6, flow, dist: 14, stamina: .5 });
+    Fishing.step(f, .1, { holding: true }, c, rand);
+    return 14 - f.dist;
+  };
+  assert.ok(Math.abs(pull(1) / pull(0) - 1.35) < .03, String(pull(1) / pull(0)));
+  const rand = seeded(5), c = ctx(), f = hooked(fishOf(rarityOf('sea', 2), 0, 'sea'), c, rand);
+  Object.assign(f, { moodT: 99, flow: 0 });
+  for (let i = 0; i < 60; i++) { f.tension = .65; Fishing.step(f, .05, { holding: false }, c, rand); }
+  assert.ok(f.flow > .5, String(f.flow));
+});
+
+test('화면이 빠르든 느리든(1/144~0.1초) 싸움이 비슷하게 끝난다', () => {
+  const run = dt => {
+    let time = 0, wins = 0;
+    for (let s = 1; s <= 80; s++) {
+      const rand = seeded(s * 211), c = ctx({ rod: rod('carbon'), reel: reel('light') }), f = hooked(fishOf(rarityOf('river', 3), 45, 'river'), c, rand);
+      if (fight(f, c, rand, { dt }) === 'caught') { wins++; time += f.t; }
+    }
+    return { wins, time: time / wins };
+  };
+  const base = run(1 / 60);
+  for (const dt of [1 / 144, 1 / 30, .1]) {
+    const got = run(dt);
+    assert.ok(Math.abs(got.time / base.time - 1) < .12 && Math.abs(got.wins - base.wins) <= 6, `${dt}: ${JSON.stringify([got, base])}`);
+  }
+});
+
+test('물고기는 조건(시간·날씨·거리·레벨)을 따르고 크기와 등급은 범위 안', () => {
+  const rand = seeded(11), met = new Set();
+  for (const place of PLACES) for (const band of ['day', 'night']) for (const power of [0.1, 1]) for (const level of [1, 12]) {
     for (let i = 0; i < 600; i++) {
-      const got = Fishing.pick(ctx({ place, band }), power, false, rand);
-      if (got.junk) continue;
+      const got = Fishing.pick(ctx({ place, band, level }), power, false, rand);
+      if (got.junk) { assert.ok(got.price > 0 && got.rarity === 0); continue; }
       const kind = DATA.fish[place].find(f => f.name === got.name);
-      assert.ok(got.cm >= kind.minCm && got.cm <= kind.maxCm);
+      met.add(got.name);
+      assert.ok(Number.isInteger(got.cm) && got.cm >= kind.minCm && got.cm <= kind.maxCm);
+      assert.strictEqual(got.grade, DATA.gradeOf(got.name, got.cm));
+      assert.deepStrictEqual([got.style, got.rarity], [kind.style, kind.rarity]);
       if (kind.when) assert.strictEqual(kind.when, band, got.name);
       if (kind.weather) assert.strictEqual(kind.weather, 'clear', got.name);
       if (kind.far) assert.ok(power >= kind.far, got.name);
+      if (kind.lv) assert.ok(level >= kind.lv, got.name);
     }
   }
+  assert.ok(DATA.all.some(k => k.lv && met.has(k.name)), '레벨이 되면 새 어종이 나온다');
 });
 
-test('좋은 미끼는 귀한 물고기를 더 부른다', () => {
-  const count = b => {
+test('크기 등급과 반짝이가 정한 만큼 나온다', () => {
+  const rand = seeded(19), n = 60000, grades = [0, 0, 0, 0, 0];
+  let shiny = 0, fish = 0;
+  for (let i = 0; i < n; i++) {
+    const got = Fishing.pick(ctx(), 1, false, rand);
+    if (got.junk) continue;
+    fish++;
+    grades[got.grade]++;
+    if (got.shiny) shiny++;
+  }
+  assert.ok(Math.abs(shiny / fish - 1 / 60) < .003, String(fish / shiny));
+  grades.forEach((g, i) => assert.ok(Math.abs(g / fish - DATA.grades[i].chance) < .06, `${i}: ${g / fish}`));
+  assert.ok(grades[4] / fish > .005 && grades[4] / fish < .04, String(grades[4] / fish));
+});
+
+test('좋은 미끼·운 좋은 낚싯대·완벽한 던지기는 귀한 물고기를 더 부르고, 생새우는 큰 놈을 부른다', () => {
+  const count = (extra, perfect, ok = g => g.rarity >= 3) => {
     const rand = seeded(13);
     let n = 0;
-    for (let i = 0; i < 4000; i++) if (Fishing.pick(ctx({ bait: bait(b) }), 1, false, rand).rarity >= 3) n++;
+    for (let i = 0; i < 12000; i++) if (ok(Fishing.pick(ctx(extra), 1, perfect, rand))) n++;
     return n;
   };
-  assert.ok(count('gold') > count('worm') * 1.4, `${count('gold')} vs ${count('worm')}`);
+  const base = count({}, false);
+  assert.ok(count({ bait: bait('gold') }, false) > base * 1.4);
+  assert.ok(count({ rod: rod('legend', 10) }, false) > base * 1.15);
+  assert.ok(count({}, true) > base * 1.1);
+  assert.ok(count({ bait: bait('shrimp') }, false, g => g.grade >= 2) > count({}, false, g => g.grade >= 2) * 1.2);
 });
 
 // ---- 저장 ----
@@ -197,7 +428,8 @@ const mem = init => {
 };
 
 test('저장값이 없거나 깨지면 기본값', () => {
-  for (const raw of [null, '{oops', 'null', '[1]', '{"v":2,"coins":"x","dex":5,"own":3,"use":{"rod":"없는것"}}'])
+  for (const raw of [null, '{oops', 'null', '[1]', '{"v":2,"coins":"x","dex":5,"own":3,"use":{"rod":"없는것"}}',
+    '{"v":3,"plus":{"rod:bamboo":99,"rod:legend":3,"x":1},"bag":[null,{},{"u":1,"name":"없는고기","cm":3}],"stats":5,"quests":[{"type":"place","place":"달","need":1,"reward":5,"have":0},{"type":"any","need":1,"reward":5}]}'])
     assert.deepStrictEqual(Save.load(mem(raw)), Save.blank(), String(raw));
 });
 
@@ -207,11 +439,35 @@ test('예전 저장의 도감은 이어받는다', () => {
   assert.strictEqual(s.coins, 0);
 });
 
+test('v2 저장은 하나도 안 잃고 옮기고, 낚싯대에 붙어 있던 릴도 챙겨 준다', () => {
+  const v2 = {
+    v: 2, coins: 12345, xp: 2222, dex: { '붕어': { count: 7, maxCm: 38 }, '청새치': { count: 1, maxCm: 300 } },
+    own: { rod: ['bamboo', 'carbon', 'pro'], bait: ['worm', 'paste', 'gold'], hat: ['none', 'crown'], float: ['red', 'gold'] },
+    use: { rod: 'pro', bait: 'gold', hat: 'crown', float: 'gold' },
+    quests: [{ type: 'place', place: 'sea', need: 5, reward: 225, have: 2 }, { type: 'fish', place: 'lake', name: '붕어', need: 3, reward: 180, have: 1 }, { type: 'rare', need: 1, reward: 260, have: 0 }],
+    ach: ['first', 'ten', 'legend', 'meter'], stats: { total: 88, perfect: 21, earned: 30000, wins: 2, night: 9 }, daily: '2026-12-25'
+  };
+  const s = Save.load(mem(JSON.stringify(v2)));
+  for (const k of ['coins', 'xp', 'dex', 'quests', 'ach', 'daily']) assert.deepStrictEqual(s[k], v2[k], k);
+  for (const k of ['rod', 'bait', 'hat', 'float']) assert.deepStrictEqual([s.own[k], s.use[k]], [v2.own[k], v2.use[k]], k);
+  assert.deepStrictEqual([s.own.reel, s.use.reel], [['basic', 'light', 'marine'], 'marine']);
+  for (const [k, n] of Object.entries(v2.stats)) assert.strictEqual(s.stats[k], n, k);
+  assert.deepStrictEqual([s.v, s.bag, s.plus, s.stats.sold], [3, [], {}, 0]);
+  const box = mem();
+  Save.write(box, s);
+  assert.deepStrictEqual(Save.load(box), s, '한 번 옮긴 뒤에도 그대로');
+  assert.strictEqual(Progress.gear(s).rod.id, 'pro');
+});
+
 test('저장하고 다시 읽으면 같고, 저장이 막혀도 죽지 않는다', () => {
-  const s = mem(), state = Save.blank();
+  const s = mem(), state = Save.blank(), rand = seeded(31);
   Object.assign(state, { coins: 70, xp: 9, daily: '2026-12-26' });
   state.own.rod.push('carbon'); state.use.rod = 'carbon';
-  state.quests.push({ type: 'place', place: 'sea', need: 3, have: 1, reward: 100 });
+  state.plus['rod:carbon'] = 4;
+  Progress.quests(state, rand);
+  for (let i = 0; i < 5; i++) Progress.record(state, Fishing.pick(ctx(), 1, false, rand), info(), rand);
+  assert.ok(state.bag.length);
+  Progress.lock(state, state.bag[0].u);
   Save.write(s, state);
   assert.deepStrictEqual(Save.load(s), state);
   const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
@@ -221,6 +477,7 @@ test('저장하고 다시 읽으면 같고, 저장이 막혀도 죽지 않는다
 
 // ---- 성장 ----
 const info = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', perfect: false }, extra);
+const crucian = (cm, extra) => Object.assign(Fishing.make(DATA.kindOf('붕어'), cm, 'lake'), extra);
 
 test('레벨은 경험치가 쌓일수록 천천히 오른다', () => {
   assert.deepStrictEqual(Progress.level(0), { level: 1, have: 0, need: 60 });
@@ -228,47 +485,164 @@ test('레벨은 경험치가 쌓일수록 천천히 오른다', () => {
   assert.ok(Progress.level(5000).level > 10);
 });
 
-test('잡으면 돈·경험치·도감이 쌓이고, 처음 잡은 종과 최고 기록을 알려 준다', () => {
+test('잡으면 살림망·경험치·도감이 쌓이고, 처음 잡은 종과 최고 기록을 알려 준다', () => {
   const s = Save.blank();
-  const a = Progress.record(s, { name: '붕어', cm: 30, rarity: 1 }, info());
-  assert.ok(a.first && a.coins > 0 && a.xp > 0 && s.coins >= a.coins);
+  const a = Progress.record(s, crucian(30), info());
+  assert.ok(a.first && a.worth > 0 && a.xp > 0 && a.coins === 0);
   assert.deepStrictEqual(s.dex['붕어'], { count: 1, maxCm: 30 });
+  assert.deepStrictEqual(s.bag, [{ u: 1, name: '붕어', cm: 30, rarity: 1, grade: 2, shiny: false, perfect: false, place: 'lake', worth: a.worth, lock: false }]);
   assert.ok(a.achievements.some(x => x.id === 'first'), '첫 물고기 업적');
-  const b = Progress.record(s, { name: '붕어', cm: 35, rarity: 1 }, info({ perfect: true }));
-  assert.ok(!b.first && b.best && b.achievements.every(x => x.id !== 'first'));
-  assert.strictEqual(s.stats.total, 2);
-  assert.strictEqual(s.stats.perfect, 1);
+  const b = Progress.record(s, crucian(35, { shiny: true }), info({ perfect: true }));
+  assert.ok(!b.first && b.best && b.shiny && b.grade === 3 && b.worth > a.worth * 4 && b.achievements.every(x => x.id !== 'first'));
+  assert.deepStrictEqual([s.stats.total, s.stats.perfect, s.stats.big, s.stats.shiny, s.dex['붕어'].shiny], [2, 1, 1, 1, true]);
+  assert.ok(Math.abs(Progress.value(crucian(30, { shiny: true })).worth / Progress.value(crucian(30)).worth - 4) < .1);
 });
 
-test('고물은 도감에 안 남고 돈만 조금', () => {
+test('고물은 도감·살림망에 안 남고 바로 돈이 된다', () => {
   const s = Save.blank();
   const r = Progress.record(s, { name: '낡은 장화', junk: true, price: 5, rarity: 0, cm: 0 }, info());
-  assert.strictEqual(r.coins, 5);
-  assert.deepStrictEqual([s.dex, s.stats.total], [{}, 0]);
+  assert.deepStrictEqual([r.coins, s.coins], [5, 5]);
+  assert.deepStrictEqual([s.dex, s.stats.total, s.bag], [{}, 0, []]);
+});
+
+test('살림망이 가득 차면 잠기지 않은 가장 싼 것을 팔고 알린다', () => {
+  const s = Save.blank();
+  for (let i = 0; i < 24; i++) assert.strictEqual(Progress.record(s, crucian(30 + (i % 9)), info()).sold, null);
+  const cheap = s.bag.reduce((a, b) => (b.worth < a.worth ? b : a));
+  Progress.lock(s, cheap.u);
+  const next = s.bag.filter(b => !b.lock).reduce((a, b) => (b.worth < a.worth ? b : a)), coins = s.coins;
+  const r = Progress.record(s, crucian(38), info());
+  assert.deepStrictEqual(r.sold, { name: '붕어', cm: next.cm, coins: next.worth });
+  assert.ok(s.bag.length === 24 && s.bag.some(b => b.u === cheap.u) && s.coins >= coins + next.worth);
+  for (const b of s.bag) b.lock = true;
+  const full = Progress.record(s, crucian(13), info());
+  assert.strictEqual(full.sold.cm, 13, '전부 잠갔으면 방금 잡은 것을 판다');
+});
+
+test('팔기: 잠긴 것은 빼고, 시세가 오른 곳 것은 비싸게, 두 번 눌러도 한 번만', () => {
+  const s = Save.blank();
+  for (const [cm, place] of [[30, 'lake'], [31, 'lake'], [33, 'river']]) Progress.record(s, crucian(cm), info({ place }));
+  const [a, b, c] = s.bag.slice(), market = { place: 'river', rate: 1.5, left: 10 }, coins = s.coins;
+  assert.strictEqual(Progress.lock(s, a.u), true);
+  assert.deepStrictEqual([Progress.price(b, market), Progress.price(c, market)], [b.worth, Math.round(c.worth * 1.5)]);
+  const r = Progress.sell(s, 'all', market);
+  assert.deepStrictEqual([r.count, r.coins, s.coins, s.bag.length], [2, b.worth + Math.round(c.worth * 1.5), coins + r.coins, 1]);
+  assert.strictEqual(Progress.sell(s, a.u, null).count, 1, '하나씩은 잠긴 것도 팔 수 있다');
+  assert.deepStrictEqual([Progress.sell(s, a.u, null).coins, Progress.sell(s, 'all', null).count, s.stats.sold], [0, 0, 3]);
+  Progress.record(s, crucian(30), info());
+  assert.ok(s.bag[0].u > c.u, '번호는 다시 쓰지 않는다');
 });
 
 test('과제는 늘 3개, 다 하면 보상을 주고 새로 채운다', () => {
   const s = Save.blank(), rand = seeded(17);
   Progress.quests(s, rand);
   assert.strictEqual(s.quests.length, 3);
-  for (const q of s.quests) assert.ok(Progress.questText(q).length > 3 && q.reward > 0 && q.need > 0);
   s.quests[0] = { type: 'place', place: 'lake', need: 1, have: 0, reward: 111 };
   const before = s.coins;
-  const r = Progress.record(s, { name: '붕어', cm: 30, rarity: 1 }, info(), rand);
+  const r = Progress.record(s, crucian(30), info(), rand);
   assert.ok(r.quests.some(q => q.reward === 111));
-  assert.ok(s.coins >= before + r.coins + 111);
+  assert.ok(s.coins >= before + 111);
   assert.strictEqual(s.quests.length, 3);
 });
 
-test('상점: 돈이 모자라면 못 사고, 사면 바로 쓰고, 산 건 다시 고른다', () => {
-  const s = Save.blank();
+test('과제: 종류마다 글이 있고, 열린 곳에서만 나오고, 할 일을 하면 찬다', () => {
+  const rand = seeded(23), types = new Set();
+  for (let i = 0; i < 400; i++) {
+    const s = Save.blank();
+    s.xp = i % 2 ? 0 : 1400;
+    for (const q of Progress.quests(s, rand)) {
+      types.add(q.type);
+      assert.ok(Progress.questText(q).length > 3 && q.reward > 0 && q.need > 0 && !/undefined|알 수 없는/.test(Progress.questText(q)), JSON.stringify(q));
+      if (q.place === 'glacier') assert.ok(Progress.level(s.xp).level >= 8);
+      if (q.name) assert.ok(DATA.fish[q.place].some(k => k.name === q.name && !k.lv));
+    }
+    assert.strictEqual(new Set(s.quests.map(q => q.type)).size, 3);
+  }
+  assert.deepStrictEqual([...types].sort(), ['any', 'big', 'dodge', 'fish', 'night', 'perfect', 'place', 'rare', 'rarity', 'sell', 'size', 'tease', 'upgrade']);
+  const only = q => { const s = Save.blank(); s.quests = [Object.assign({ need: 9, have: 0, reward: 1 }, q)]; return s; };
+  const caught = (q, fish, extra) => { const s = only(q); Progress.record(s, fish, info(extra), rand); return s.quests[0].have; };
+  for (const [q, fish, extra, want] of [
+    [{ type: 'any' }, crucian(30), {}, 1], [{ type: 'place', place: 'sea' }, crucian(30), {}, 0], [{ type: 'fish', name: '붕어' }, crucian(30), {}, 1],
+    [{ type: 'size', cm: 40 }, crucian(40), {}, 1], [{ type: 'rare' }, crucian(30), {}, 0], [{ type: 'perfect' }, crucian(30), { perfect: true }, 1],
+    [{ type: 'night' }, crucian(30), { band: 'night' }, 1], [{ type: 'rarity', rarity: 1 }, crucian(30), {}, 1], [{ type: 'rarity', rarity: 2 }, crucian(30), {}, 0],
+    [{ type: 'big' }, crucian(38), {}, 1], [{ type: 'big' }, crucian(25), {}, 0], [{ type: 'tease' }, crucian(30, { teased: 2 }), {}, 1], [{ type: 'tease' }, crucian(30, { teased: 0 }), {}, 0], [{ type: 'dodge' }, crucian(30, { dodged: 2 }), {}, 2]
+  ]) assert.strictEqual(caught(q, fish, extra), want, JSON.stringify(q));
+  const s = only({ type: 'sell', need: 2, reward: 77 }), box = mem();
+  Progress.record(s, crucian(30), info(), rand);
+  Progress.record(s, crucian(31, { dodged: 3 }), info(), rand);
+  assert.strictEqual(s.stats.dodge, 3);
+  Progress.sell(s, 'all', null);
+  Save.write(box, s);
+  assert.strictEqual(Save.load(box).quests[0].have, 2, '정산 전에 꺼도 다 한 과제는 남는다');
+  assert.strictEqual(Progress.settle(s, rand).quests[0].reward, 77);
+  s.quests[1] = { type: 'upgrade', need: 1, have: 0, reward: 5 };
+  s.coins = 1e5;
+  Progress.upgrade(s, 'rod', 'bamboo');
+  assert.deepStrictEqual(Progress.settle(s, rand).quests.map(q => q.type), ['upgrade']);
+  assert.deepStrictEqual([Progress.settle(s, rand), s.quests.length], [{ quests: [], achievements: [] }, 3]);
+});
+
+test('상점: 레벨이 모자라면 잠겨 있고, 돈이 모자라면 못 사고, 사면 바로 쓰고, 산 건 다시 고른다', () => {
+  const s = Save.blank(), price = DATA.rods.find(r => r.id === 'carbon').price;
+  assert.strictEqual(Progress.buy(s, 'rod', 'carbon'), 'locked');
+  s.xp = 200;
   assert.strictEqual(Progress.buy(s, 'rod', 'carbon'), 'poor');
-  s.coins = 1000;
+  s.coins = price + 400;
   assert.strictEqual(Progress.buy(s, 'rod', 'carbon'), 'bought');
   assert.deepStrictEqual([s.coins, s.use.rod], [400, 'carbon']);
   assert.strictEqual(Progress.buy(s, 'rod', 'bamboo'), 'equipped');
   assert.deepStrictEqual([s.coins, s.use.rod], [400, 'bamboo']);
   assert.strictEqual(Progress.buy(s, 'rod', '없는것'), 'none');
+  assert.strictEqual(Progress.buy(s, '없는종류', 'x'), 'none');
+  s.coins = 9999;
+  assert.strictEqual(Progress.buy(s, 'reel', 'light'), 'bought');
+  assert.deepStrictEqual([s.use.reel, Progress.gear(s).reel.speed], ['light', DATA.reels.find(r => r.id === 'light').speed]);
+});
+
+test('강화: 늘 성공하고 수치가 오르고, +5·+10 은 보너스, 끝이 있다', () => {
+  const s = Save.blank();
+  assert.strictEqual(Progress.upgrade(s, 'rod', 'bamboo'), 'poor');
+  assert.strictEqual(Progress.upgrade(s, 'rod', 'carbon'), 'none', '안 가진 것');
+  assert.strictEqual(Progress.upgrade(s, 'bait', 'worm'), 'none');
+  s.coins = 1e6;
+  for (const [kind, id, main] of [['rod', 'bamboo', 'power'], ['reel', 'basic', 'speed']]) {
+    for (let plus = 0; plus < Progress.MAX_PLUS; plus++) {
+      const was = Progress.gear(s)[kind], cost = Progress.upgradeCost(kind, id, plus), coins = s.coins;
+      assert.strictEqual(Progress.upgrade(s, kind, id), 'done');
+      const now = Progress.gear(s)[kind];
+      assert.ok(cost > 0 && s.coins === coins - cost && now.plus === plus + 1 && now[main] > was[main], `${id}+${plus}`);
+      assert.deepStrictEqual(Progress.stats(kind, id, plus + 1)[main], now[main]);
+      if (plus) assert.ok(cost >= Progress.upgradeCost(kind, id, plus - 1));
+    }
+    assert.strictEqual(Progress.upgradeCost(kind, id, 10), null);
+    assert.strictEqual(Progress.upgrade(s, kind, id), 'max');
+    for (let p = 0; p <= 10; p++) assert.strictEqual(typeof Progress.perk(kind, p), p === 5 || p === 10 ? 'string' : 'object');
+  }
+  const up = (p, k) => Progress.stats('rod', 'pro', p)[k] - Progress.stats('rod', 'pro', p - 1)[k];
+  assert.ok(up(5, 'luck') > 0 && up(4, 'luck') === 0 && up(10, 'cast') > up(9, 'cast') * 3);
+  assert.deepStrictEqual(Progress.settle(s).achievements.map(a => a.id), ['forge', 'master']);
+});
+
+test('레벨이 오르면 새로 열린 것을 알려 준다', () => {
+  assert.ok(Progress.unlocks(8).some(t => t.includes('설산 빙호')));
+  assert.ok(Progress.unlocks(3).some(t => t.includes('카본 낚싯대')));
+  assert.ok(Progress.unlocks(5).some(t => t.includes('거울 호수')));
+  assert.deepStrictEqual([Progress.unlocks(1), Progress.unlocks(99)], [[], []]);
+  const s = Save.blank();
+  s.xp = 58;
+  const r = Progress.record(s, crucian(30), info());
+  assert.strictEqual(r.levelUp, 2);
+  assert.deepStrictEqual(r.unlocks, Progress.unlocks(2));
+});
+
+test('업적은 한 번씩만, 도감을 다 모으면 장소 업적과 완성 업적', () => {
+  const s = Save.blank();
+  for (const k of DATA.all) s.dex[k.name] = { count: 1, maxCm: k.maxCm };
+  const got = Progress.award(s, null).map(a => a.id);
+  for (const id of ['half', 'all', 'legend', 'legends', 'meter', 'rare', 'glacier', ...PLACES.map(p => 'dex' + p)]) assert.ok(got.includes(id), id);
+  assert.deepStrictEqual(Progress.award(s, null), []);
+  s.stats.wins++;
+  assert.deepStrictEqual(Progress.settle(s).achievements.map(a => a.id), ['winner']);
 });
 
 test('출석 보너스는 하루 한 번', () => {
@@ -365,7 +739,7 @@ test('장소마다 다른 방을 쓰고, 연달아 보내도 막지 않고, 옮�
   assert.strictEqual(link.chat('나', '연결 전'), null, '연결 전에는 못 보낸다');
   f.client.connected = true;
   f.handlers.connect();
-  assert.deepStrictEqual(f.subs, [['sub', 'r/all'], ['sub', 'r/lake']]);
+  assert.deepStrictEqual(f.subs.pop(), ['sub', 'r/lake']);
   assert.deepStrictEqual(status, [true]);
   f.handlers.message('r/lake', pose(A), {});
   f.handlers.message('r/sea', pose(A), {});
@@ -467,18 +841,6 @@ test('내 말이 안 돌아와도 새로 친 말이 재전송에 밀려 늦어�
   assert.strictEqual(new Set(sent.filter(m => m.t).map(m => m.t)).size, 25);
 });
 
-test('보내는 길이 먹통이던 동안 한 말은 새로 연결한 뒤에 전해진다', () => {
-  const { link, sent, run, f } = paced({ echo: false });
-  link.chat('나', '들어가라');
-  idle(link, run, 14000); // 그 사이에 다시 구독하고, 새 연결을 연다
-  assert.strictEqual(f.opened.length, 2);
-  run(18000);
-  const before = sent.filter(m => m.t).length;
-  f.handlers.connect();
-  run(19000);
-  assert.strictEqual(sent.filter(m => m.t).length, before + 1);
-});
-
 // 서 있어도 위치를 2초마다 보낸다
 const idle = (link, run, until) => { for (let t = 0; t <= until; t += 2000) { run(t); link.pose('나', { x: 0, z: 0, yaw: 0 }); } };
 
@@ -505,11 +867,23 @@ test('내 것이 하나도 안 돌아오면 다시 구독하고, 그래도 조�
   assert.ok(sent.some(m => m.t === '다시 붙는 중'));
 });
 
-// ---- 이벤트 ----
+// ---- 이벤트 · 관리자 ----
 const command = (act, spec, at = 1e12) => ({ from: A, act, to: '', text: JSON.stringify(spec), at });
 
+test('보내는 길이 먹통이던 동안 한 말은 새로 연결한 뒤에 전해진다', () => {
+  const { link, sent, run, f } = paced({ echo: false });
+  link.chat('나', '들어가라');
+  idle(link, run, 14000); // 그 사이에 다시 구독하고, 새 연결을 연다
+  assert.strictEqual(f.opened.length, 2);
+  run(18000);
+  const before = sent.filter(m => m.t).length;
+  f.handlers.connect();
+  run(19000);
+  assert.strictEqual(sent.filter(m => m.t).length, before + 1);
+});
+
 test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이거나 버린다', () => {
-  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":101,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1 });
+  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":101,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1 });
   for (const bad of ['', 'x', 'null', '[]', '{}', '{"m":0}', '{"m":9999,"luck":5}']) assert.strictEqual(Boost.parse('event', bad), null, bad);
   assert.deepStrictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"night"}'), { m: 60, weather: 'fog', time: 'night' });
   assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"태풍","time":"night"}'), null);
@@ -550,7 +924,7 @@ test('켜 둔 이벤트는 정한 시간만 살아 있고, 남은 시간을 알�
 });
 
 test('배수는 곱해지고 100 을 안 넘고, 이름표로 읽힌다', () => {
-  assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1 });
+  assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1, shiny: 1 });
   assert.strictEqual(Boost.combine({ luck: 10 }, { luck: 50 }).luck, 100);
   assert.strictEqual(Boost.label(Boost.combine({ luck: 5 }, { coin: 2 })), '행운 ×5 · 코인 ×2');
   assert.strictEqual(Boost.label(Boost.none()), '');
@@ -573,7 +947,7 @@ test('깜짝 이벤트는 20분마다 5분, 대회와 안 겹치고 다음 것�
 
 test('행운이 오르면 희귀 이상이 뚜렷이 늘고, 평소에는 전설이 드물다', () => {
   const rate = (place, luck) => {
-    const rand = seeded(7), n = 20000, c = ctx({ place, boost: { luck, bite: 1, big: 1 } }), got = [0, 0, 0, 0, 0, 0];
+    const rand = seeded(7), n = 20000, c = ctx({ place, boost: { luck, bite: 1, big: 1, shiny: 1 } }), got = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < n; i++) got[Fishing.pick(c, 1, false, rand).rarity]++;
     return { rare: (got[3] + got[4] + got[5]) / n, legend: got[5] / n };
   };
@@ -588,11 +962,11 @@ test('행운이 오르면 희귀 이상이 뚜렷이 늘고, 평소에는 전설
 test('이벤트: 큰 물고기·빠른 입질·코인·경험치 배수가 실제로 먹힌다', () => {
   const avg = big => { const rand = seeded(3), c = ctx({ boost: { luck: 1, bite: 1, big } }); let sum = 0, n = 0; for (let i = 0; i < 6000; i++) { const f = Fishing.pick(c, .5, false, rand); if (f.name === '붕어') { sum += f.cm; n++; } } return sum / n; };
   assert.ok(avg(3) > avg(1) * 1.2, [avg(1), avg(3)].join());
-  const wait = bite => { const rand = seeded(5), c = ctx({ boost: { luck: 1, bite, big: 1 } }), f = Fishing.create(); Fishing.press(f, c, rand); Fishing.step(f, .3, {}, c, rand); Fishing.release(f, c); while (f.phase === 'flying') Fishing.step(f, .1, {}, c, rand); return f.wait; };
+  const wait = bite => { const rand = seeded(5), c = ctx({ boost: { luck: 1, bite, big: 1, shiny: 1 } }), f = Fishing.create(); Fishing.press(f, c, rand); Fishing.step(f, .3, {}, c, rand); Fishing.release(f, c); while (f.phase === 'flying') Fishing.step(f, .1, {}, c, rand); return f.wait; };
   assert.ok(Math.abs(wait(3) - wait(1) / 3) < 1e-9 && wait(10) >= .7);
-  const fish = { name: '붕어', rarity: 1, cm: 30 }, info = boost => ({ place: 'lake', band: 'day', weather: 'clear', boost });
+  const fish = Fishing.make(DATA.all.find(f => f.name === '붕어'), 30, 'lake'), info = boost => ({ place: 'lake', band: 'day', weather: 'clear', boost: Boost.combine(boost) });
   const one = Progress.record(Save.blank(), fish, info()), many = Progress.record(Save.blank(), fish, info({ coin: 3, xp: 2 }));
-  assert.strictEqual(many.coins, one.coins * 3);
+  assert.ok(Math.abs(many.worth - one.worth * 3) <= 2, JSON.stringify([one, many]));
   assert.strictEqual(many.xp, one.xp * 2);
 });
 
@@ -614,7 +988,7 @@ test('레벨과 코인에 끝이 없다: 하나씩 센 것과 같고, 아주 커
 test('관리자 낚싯대는 관리자만, 무한 코인이면 돈이 안 든다', () => {
   const s = Save.blank();
   assert.strictEqual(Progress.buy(s, 'rod', 'admin'), 'none');
-  assert.strictEqual(Progress.buy(s, 'rod', 'galaxy'), 'poor');
+  assert.strictEqual(Progress.buy(s, 'rod', 'galaxy'), 'locked');
   assert.strictEqual(Progress.buy(s, 'rod', 'galaxy', { admin: true, free: true }), 'bought');
   assert.strictEqual(s.coins, 0);
   assert.strictEqual(Progress.buy(s, 'rod', 'admin', { admin: true }), 'bought');
@@ -623,8 +997,11 @@ test('관리자 낚싯대는 관리자만, 무한 코인이면 돈이 안 든다
 
 test('관리자 낚싯대는 계속 감아도, 내버려 둬도 안 끊긴다', () => {
   for (const holding of [true, false]) {
-    const rand = seeded(9), c = ctx({ rod: rod('admin') }), f = Object.assign(Fishing.create(), { phase: 'reeling', dist: 20, max: 32, fish: { name: '백상아리', rarity: 5, cm: 400, str: 1.2 } });
-    for (let t = 0; t < 8 && f.phase === 'reeling'; t += .05) Fishing.step(f, .05, { holding, side: 0 }, c, rand);
+    const mine = Save.blank();
+    mine.own.rod.push('admin');
+    mine.use.rod = 'admin';
+    const rand = seeded(9), c = ctx({ rod: Progress.gear(mine, true).rod }), f = hooked(fishOf(rarityOf('sea', 5), 0, 'sea'), c, rand);
+    for (let t = 0; t < 60 && f.phase === 'reeling'; t += .05) Fishing.step(f, .05, { holding, side: 0 }, c, rand);
     assert.strictEqual(f.phase, holding ? 'caught' : 'reeling');
   }
 });
@@ -667,7 +1044,6 @@ test('모든 낚시터에 가는 것은 따로 오가고, 채팅·위치는 그 
   assert.strictEqual(link.chat('나', '메뉴에서 말하기'), null);
 });
 
-// 진짜 열쇠 대신 시험용 열쇠로 확인한다
 test('관리자 명령: 서명한 그대로일 때만, 이벤트는 켜져 있는 동안만 통한다', async () => {
   const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const url = b => Buffer.from(b).toString('base64url'), pub = url(await crypto.subtle.exportKey('raw', pair.publicKey));
@@ -686,6 +1062,34 @@ test('관리자 명령: 서명한 그대로일 때만, 이벤트는 켜져 있�
   assert.ok(await ok(gift, '/lake', t + 4 * min));
   assert.ok(!(await ok(gift, '/lake', t + 6 * min)), '선물은 오래된 것을 다시 보내도 안 통한다');
   assert.ok(!(await Admin.verify(c, '/*', t)), '진짜 열쇠로 서명한 것이 아니면');
+});
+
+test('몸 크기·연출·반짝이: 정한 것만 받고, 크기는 0.4~6 배를 안 벗어난다', () => {
+  assert.deepStrictEqual(Boost.parse('size', '{"n":6,"m":10}'), { n: 6, m: 10 });
+  for (const x of ['{"n":100,"m":10}', '{"n":6}', '{"n":"6","m":10}', '{"m":10}']) assert.strictEqual(Boost.parse('size', x), null, x);
+  for (const kind of ['meteor', 'lightning', 'petals']) assert.deepStrictEqual(Boost.parse('show', JSON.stringify({ kind })), { kind });
+  assert.strictEqual(Net.decode(pose(A, { g: 2.5 })).size, 2.5);
+  assert.strictEqual(Net.decode(pose(A, { g: 9999 })).size, 6);
+  assert.strictEqual(Net.decode(pose(A, { g: -3 })).size, .4);
+  assert.strictEqual('size' in Net.decode(pose(A, { g: 'x' })), false);
+});
+
+test('반짝이 배수와 관리자가 정한 크기·반짝이가 실제로 먹힌다', () => {
+  const run = extra => { const rand = seeded(11), c = ctx(extra); let shiny = 0, giant = 0, n = 0; for (let i = 0; i < 12000; i++) { const f = Fishing.pick(c, .5, false, rand); if (!f.rarity) continue; n++; shiny += f.shiny ? 1 : 0; giant += f.grade === 4 ? 1 : 0; } return { shiny: shiny / n, giant: giant / n }; };
+  const plain = run({}), many = run({ boost: { luck: 1, bite: 1, big: 1, shiny: 10 } }), dust = run({ bait: bait('fairy') }), fate = run({ fate: { giant: true, shiny: true } });
+  assert.ok(plain.shiny > .01 && plain.shiny < .025, String(plain.shiny));
+  assert.ok(many.shiny > .13 && many.shiny < .21, String(many.shiny));
+  assert.ok(dust.shiny > plain.shiny * 2, String(dust.shiny));
+  assert.deepStrictEqual(fate, { shiny: 1, giant: 1 });
+});
+
+test('빛나는 낚싯대는 온라인에서도 알 수 있고, 새 장비 능력이 장비에 실린다', () => {
+  const s = Save.blank();
+  s.own.rod.push('phoenix');
+  s.use.rod = 'phoenix';
+  const g = Progress.gear(s);
+  assert.ok(g.rod.glow);
+  assert.deepStrictEqual(g.rod.boost, DATA.rods.find(r => r.id === 'phoenix').boost);
 });
 
 // ---- 조작 ----

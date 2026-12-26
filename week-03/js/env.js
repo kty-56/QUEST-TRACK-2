@@ -1,9 +1,11 @@
-// 모두가 같이 보는 시간·날씨·대회. 시계만 보고 계산하므로 서버가 필요 없다.
+// 모두가 같이 보는 시간·날씨·대회·시세. 시계만 보고 계산하므로 서버가 필요 없다.
 (function (root) {
   'use strict';
+  const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
   const DAY_MS = 16 * 60 * 1000;       // 게임 속 하루
   const WEATHER_MS = 4 * 60 * 1000;
   const CONTEST_EVERY = 10 * 60 * 1000, CONTEST_LAST = 3 * 60 * 1000;
+  const MARKET_MS = 8 * 60 * 1000, MARKET_RATE = 1.5;
   // [하루 중 어디까지, 그때의 시각] 낮이 길고 밤은 짧게
   const STOPS = [[0, 7.5], [.55, 17], [.68, 20], [.88, 29], [1, 31.5]];
 
@@ -20,9 +22,14 @@
 
   const band = h => (h >= 5 && h < 7.5 ? 'dawn' : h >= 7.5 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night');
 
+  // 번호마다 정해진 0~1 값
+  function dice(n) {
+    const x = Math.sin(n * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
   function weather(ms) {
-    const x = Math.sin(Math.floor(ms / WEATHER_MS) * 12.9898) * 43758.5453;
-    const r = x - Math.floor(x);
+    const r = dice(Math.floor(ms / WEATHER_MS));
     return r < .5 ? 'clear' : r < .72 ? 'cloudy' : r < .9 ? 'rain' : 'fog';
   }
 
@@ -32,7 +39,19 @@
     return { id, active, left: Math.ceil(((active ? CONTEST_LAST : CONTEST_EVERY) - into) / 1000) };
   }
 
-  const Env = { DAY_MS, hour, band, weather, contest };
+  // 장소를 모두 한 번씩 돌고 다시 섞는다. 40분 안에 어느 곳이든 값이 오르고, 같은 곳이 연달아 나오지 않는다
+  function round(n) {
+    const left = DATA.places.map(p => p.id), out = [];
+    for (let i = 0; left.length; i++) out.push(left.splice(Math.floor(dice(n * 7 + i + .5) * left.length), 1)[0]);
+    return out;
+  }
+  function market(ms) {
+    const slot = Math.floor(ms / MARKET_MS), size = DATA.places.length, n = Math.floor(slot / size), order = round(n);
+    if (order[0] === round(n - 1)[size - 1]) order.splice(0, 2, order[1], order[0]);
+    return { place: order[slot - n * size], rate: MARKET_RATE, left: Math.ceil(((slot + 1) * MARKET_MS - ms) / 1000) };
+  }
+
+  const Env = { DAY_MS, hour, band, weather, contest, market };
   if (typeof module !== 'undefined') module.exports = Env;
   else root.Env = Env;
 })(this);

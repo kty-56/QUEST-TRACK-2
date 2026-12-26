@@ -1,12 +1,13 @@
 // 이벤트: 관리자가 켠 것(서명된 명령)과 시계로 열리는 깜짝 이벤트, 나만의 행운을 하나의 배수로 합친다.
 (function (root) {
   'use strict';
-  const NAMES = { luck: '행운', coin: '코인', xp: '경험치', bite: '입질', big: '대물' };
+  const NAMES = { luck: '행운', coin: '코인', xp: '경험치', bite: '입질', big: '대물', shiny: '반짝이' };
   const KEYS = Object.keys(NAMES), MAX = 100, LUCK_MAX = 100, MIN = 60000, LONGEST = 1440, COIN_MAX = Number.MAX_SAFE_INTEGER; // 컴퓨터가 정확히 셀 수 있는 끝
   const WEATHER = ['auto', 'clear', 'cloudy', 'rain', 'fog'], TIME = { auto: null, dawn: 6, day: 12, dusk: 18.4, night: 23 };
-  const SHOWS = ['fireworks', 'coins', 'fish', 'hearts', 'quake'];
+  const SHOWS = ['fireworks', 'coins', 'fish', 'hearts', 'petals', 'meteor', 'lightning', 'quake'];
+  const SIZES = [.4, 1, 2.5, 6]; // 꼬마, 보통, 거인, 산만 한 거인
   const HELD = ['event', 'sky', 'contest', 'crown']; // 켜 두면 끝날 때까지 이어지는 명령
-  const none = () => ({ luck: 1, coin: 1, xp: 1, bite: 1, big: 1 });
+  const none = () => ({ luck: 1, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1 });
 
   // 명령에 딸린 글을 믿을 수 있는 값으로. 이상하면 null
   function parse(act, text) {
@@ -26,6 +27,7 @@
       const spot = Number.isFinite(d.x) && Number.isFinite(d.z) ? { x: d.x, z: d.z } : {}, place = typeof d.place === 'string' && /^[a-z]{1,12}$/.test(d.place) ? { place: d.place } : {};
       return 'x' in spot || place.place ? Object.assign(spot, place) : null;
     }
+    if (act === 'size') return SIZES.includes(d.n) && m ? { n: d.n, m } : null;
     if (act === 'freeze') return whole(d.s, 60) ? { s: d.s } : null;
     if (act === 'show') return SHOWS.includes(d.kind) ? { kind: d.kind } : null;
     if (!m) return null;
@@ -48,7 +50,7 @@
 
   // 20분마다 5분 동안 저절로 열린다. 대회(10분마다 앞 3분)와 겹치지 않는 때에
   const EVERY = 20 * MIN, START = 4 * MIN, LAST = 5 * MIN;
-  const SURPRISE = [{ luck: 2 }, { coin: 2 }, { bite: 2 }, { luck: 3 }, { xp: 2 }, { big: 3 }];
+  const SURPRISE = [{ luck: 2 }, { coin: 2 }, { bite: 2 }, { luck: 3 }, { xp: 2 }, { big: 3 }, { shiny: 4 }];
   function surprise(now) {
     const n = Math.floor((now - START) / EVERY), into = now - START - n * EVERY, active = into < LAST;
     const kind = i => Object.assign(none(), SURPRISE[((i % SURPRISE.length) + SURPRISE.length) % SURPRISE.length]);
@@ -63,7 +65,7 @@
   }
   const label = b => KEYS.filter(k => b[k] > 1).map(k => `${NAMES[k]} ×${b[k]}`).join(' · ');
 
-  const Boost = { NAMES, KEYS, HELD, TIME, COIN_MAX, none, parse, life, current, surprise, combine, label };
+  const Boost = { NAMES, KEYS, HELD, SIZES, TIME, COIN_MAX, none, parse, life, current, surprise, combine, label };
   if (typeof module !== 'undefined') module.exports = Boost;
   else root.Boost = Boost;
 })(this);

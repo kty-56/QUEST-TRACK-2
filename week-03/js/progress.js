@@ -1,10 +1,13 @@
-// 성장: 값 매기기, 레벨, 과제, 업적, 상점, 출석
+// 성장: 값 매기기, 레벨, 과제, 업적, 상점, 강화, 살림망, 출석
 (function (root) {
   'use strict';
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
-  const SHOP = { rod: 'rods', bait: 'baits', hat: 'hats', float: 'floats' };
-  const all = () => Object.values(DATA.fish).flat();
-  const kindOf = name => all().find(k => k.name === name);
+  const SHOP = { rod: 'rods', reel: 'reels', bait: 'baits', hat: 'hats', float: 'floats' };
+  const { MAX_PLUS, BAG_MAX } = DATA;
+  const all = () => DATA.all;
+  const kindOf = DATA.kindOf;
+  const placeOf = id => DATA.places.find(p => p.id === id);
+  const itemOf = (kind, id) => (DATA[SHOP[kind]] || []).find(x => x.id === id);
 
   // 레벨 n+1 까지 모두 22.5n² + 37.5n. 레벨에 끝이 없으므로 하나씩 세지 않고 바로 푼다
   const total = n => (n * (45 * n + 75)) / 2;
@@ -17,70 +20,213 @@
   }
   const xpFor = target => total(target - 1);
 
-  function value(fish, perfect) {
-    if (fish.junk) return { coins: fish.price, xp: 0 };
-    const kind = kindOf(fish.name), r = DATA.rarity[fish.rarity];
-    const ratio = kind ? (fish.cm - kind.minCm) / (kind.maxCm - kind.minCm) : .5;
-    return { coins: Math.round(r.price * (.6 + .8 * ratio) * (perfect ? 1.2 : 1)), xp: r.xp };
+  // 레벨로 열리는 어종은 값도 더 나간다. info.boost: 이벤트 배수
+  function value(fish, info = {}) {
+    const { coin, xp } = info.boost || { coin: 1, xp: 1 };
+    if (fish.junk) return { worth: Math.round(fish.price * coin), xp: 0 };
+    const kind = kindOf(fish.name), r = DATA.rarity[fish.rarity], ratio = (fish.cm - kind.minCm) / (kind.maxCm - kind.minCm);
+    const pay = info.place ? placeOf(info.place).pay : 1;
+    const worth = r.price * pay * (kind.lv ? 1.25 : 1) * (.85 + .3 * ratio) * DATA.grades[fish.grade].mult * (info.perfect ? 1.15 : 1) * (fish.shiny ? 4 : 1) * coin;
+    return { worth: Math.round(worth), xp: Math.round(r.xp * (pay > 1.2 ? 1.25 : 1) * (fish.grade >= 3 ? 1.5 : 1) * (fish.shiny ? 2 : 1) * xp) };
   }
 
+  // ---- 장비 ----
+  const plusOf = (save, kind, id) => save.plus[`${kind}:${id}`] || 0;
+  const PERKS = {
+    rod: { 5: '손맛 각인 · 귀한 고기가 5% 더 문다', 10: '장인의 낚싯대 · 던지는 거리 +10%, 귀한 고기 +10%' },
+    reel: { 5: '정밀 드랙 · 줄이 한계에서 더 오래 버틴다', 10: '장인의 릴 · 감는 속도 +10%' }
+  };
+  const perk = (kind, plus) => (PERKS[kind] && PERKS[kind][plus]) || null;
+
+  function stats(kind, id, plus = 0) {
+    const x = itemOf(kind, id), five = plus >= 5, ten = plus >= MAX_PLUS;
+    const fix = n => Math.round(n * 1000) / 1000;
+    if (kind === 'rod') return { power: fix(x.power * (1 + .03 * plus)), cast: fix(x.cast * (1 + .005 * plus) + (ten ? .1 : 0)), luck: fix(x.luck + (five ? .05 : 0) + (ten ? .1 : 0)) };
+    return { speed: fix(x.speed * (1 + .015 * plus) + (ten ? .1 : 0)), drag: fix(x.drag * (1 + .03 * plus) + (five ? .2 : 0)) };
+  }
+
+  // 관리자를 끄면 관리자 낚싯대는 저절로 기본 낚싯대가 된다
+  function gear(save, admin = false) {
+    const forged = kind => {
+      const mine = itemOf(kind, save.use[kind]), x = mine.adminOnly && !admin ? DATA.rods[0] : mine, plus = plusOf(save, kind, x.id);
+      return { id: x.id, name: x.name, color: x.color, plus, ...stats(kind, x.id, plus), ...(kind === 'rod' ? { haul: x.haul || 1, boost: x.boost || null, tough: !!x.tough, glow: !!x.glow } : {}) };
+    };
+    return { rod: forged('rod'), reel: forged('reel'), bait: itemOf('bait', save.use.bait), hat: itemOf('hat', save.use.hat), float: itemOf('float', save.use.float) };
+  }
+
+  // plus 에서 다음 단계로 가는 값. 끝까지 갔으면 null
+  function upgradeCost(kind, id, plus) {
+    const x = itemOf(kind, id);
+    if (!x || !x.forge || plus >= MAX_PLUS) return null;
+    const [first, last] = x.forge;
+    return Math.round((first + (last - first) * Math.pow(plus / (MAX_PLUS - 1), 1.5)) / 10) * 10;
+  }
+
+  // free: 무한 코인
+  function upgrade(save, kind, id, { free = false } = {}) {
+    const x = itemOf(kind, id);
+    if (!x || !x.forge || !save.own[kind].includes(id)) return 'none';
+    const plus = plusOf(save, kind, id), cost = upgradeCost(kind, id, plus);
+    if (cost === null) return 'max';
+    if (!free) {
+      if (save.coins < cost) return 'poor';
+      save.coins -= cost;
+    }
+    save.plus[`${kind}:${id}`] = plus + 1;
+    advance(save, q => (q.type === 'upgrade' ? 1 : 0));
+    return 'done';
+  }
+
+  // 관리자는 관리자 낚싯대를 쓰고 레벨에 안 막힌다. 무한 코인(free)이면 돈이 안 든다
+  function buy(save, kind, id, { admin = false, free = false } = {}) {
+    const item = itemOf(kind, id);
+    if (!item || (item.adminOnly && !admin)) return 'none';
+    if (save.own[kind].includes(id)) { save.use[kind] = id; return 'equipped'; }
+    if (!admin && level(save.xp).level < (item.lv || 1)) return 'locked';
+    if (!free) {
+      if (save.coins < item.price) return 'poor';
+      save.coins -= item.price;
+    }
+    save.own[kind].push(id);
+    save.use[kind] = id;
+    return 'bought';
+  }
+
+  // 그 레벨이 되면 새로 열리는 것들
+  function unlocks(lv) {
+    if (lv < 2) return [];
+    const out = DATA.places.filter(p => p.lv === lv).map(p => `새 낚시터 「${p.name}」 가는 길이 열렸다`);
+    for (const [kind, list] of Object.entries(SHOP)) for (const x of DATA[list]) if (x.lv === lv) out.push(`상점에 「${x.name}」 들어왔다`);
+    for (const p of DATA.places) for (const k of DATA.fish[p.id]) {
+      if (k.lv === lv) out.push(k.rarity === 5 ? `${p.name} 깊은 곳에 전설이 산다는 소문이 돈다` : `${p.name}에 못 보던 ${DATA.rarity[k.rarity].name} 물고기가 나타났다`);
+    }
+    return out;
+  }
+
+  // ---- 과제 ----
+  // 레벨이 오르면 보상도 커진다
   const TEMPLATES = [
-    rand => { const p = DATA.places[Math.floor(rand() * 4)], need = 3 + Math.floor(rand() * 4); return { type: 'place', place: p.id, need, reward: need * 45 }; },
-    rand => {
-      const p = DATA.places[Math.floor(rand() * 4)];
-      const easy = DATA.fish[p.id].filter(k => k.rarity === 1 && k.weight >= 25 && !k.when && !k.weather); // 흔한 것만
-      return { type: 'fish', place: p.id, name: easy[Math.floor(rand() * easy.length)].name, need: 2, reward: 220 };
+    (rand, lv) => { const p = any(open(lv), rand), need = 3 + Math.floor(rand() * 3); return { type: 'place', place: p.id, need, reward: need * 30 }; },
+    (rand, lv) => {
+      const p = any(open(lv), rand), easy = DATA.fish[p.id].filter(k => k.rarity === 1 && !k.when && !k.weather);
+      return { type: 'fish', place: p.id, name: any(easy, rand).name, need: 2, reward: 100 };
     },
-    rand => { const cm = [40, 60, 80][Math.floor(rand() * 3)]; return { type: 'size', cm, need: 1, reward: cm * 4 }; },
-    () => ({ type: 'rare', need: 1, reward: 260 }),
-    () => ({ type: 'perfect', need: 3, reward: 170 }),
-    () => ({ type: 'night', need: 3, reward: 200 })
+    rand => { const cm = any([40, 60, 80], rand); return { type: 'size', cm, need: 1, reward: cm * 2 }; },
+    () => ({ type: 'rare', need: 1, reward: 150 }),
+    () => ({ type: 'perfect', need: 3, reward: 90 }),
+    () => ({ type: 'night', need: 3, reward: 120 }),
+    () => ({ type: 'dodge', need: 3, reward: 120 }),
+    rand => { const rarity = any([2, 2, 3], rand), need = rarity === 2 ? 3 : 2; return { type: 'rarity', rarity, need, reward: rarity === 2 ? 110 : 220 }; },
+    () => ({ type: 'big', need: 1, reward: 160 }),
+    () => ({ type: 'tease', need: 3, reward: 100 }),
+    () => ({ type: 'sell', need: 8, reward: 80 }),
+    (rand, lv) => (lv >= 3 ? { type: 'upgrade', need: 1, reward: 100 } : { type: 'any', need: 5, reward: 90 })
   ];
+  const any = (list, rand) => list[Math.floor(rand() * list.length)];
+  const open = lv => DATA.places.filter(p => p.lv <= lv);
 
   // 과제를 늘 3개로 채운다(같은 종류는 겹치지 않게)
   function quests(save, rand = Math.random) {
+    const lv = level(save.xp).level;
     while (save.quests.length < 3) {
-      const q = TEMPLATES[Math.floor(rand() * TEMPLATES.length)](rand);
-      if (!save.quests.some(x => x.type === q.type)) save.quests.push(Object.assign(q, { have: 0 }));
+      const q = any(TEMPLATES, rand)(rand, lv);
+      if (save.quests.some(x => x.type === q.type) || q.type === save.lastQuest) continue;
+      save.quests.push(Object.assign(q, { have: 0, reward: Math.round(q.reward * (1 + .2 * (lv - 1)) / 10) * 10 }));
     }
     return save.quests;
   }
 
   function questText(q) {
-    const place = q.place && (DATA.places.find(p => p.id === q.place) || {}).name;
+    const place = q.place && (placeOf(q.place) || {}).name;
     switch (q.type) {
+      case 'any': return `물고기 ${q.need}마리 잡기`;
       case 'place': return `${place}에서 물고기 ${q.need}마리`;
       case 'fish': return `${q.name} ${q.need}마리 (${place})`;
       case 'size': return `${q.cm}cm 넘는 물고기 잡기`;
       case 'rare': return '희귀 등급 이상 잡기';
       case 'perfect': return `완벽한 챔질로 ${q.need}마리`;
       case 'night': return `밤에 물고기 ${q.need}마리`;
+      case 'dodge': return `뛰어오르는 고기 ${q.need}번 받아넘기기`;
+      case 'rarity': return `${(DATA.rarity[q.rarity] || {}).name} 등급 물고기 ${q.need}마리`;
+      case 'big': return '월척 이상 낚기';
+      case 'tease': return `미끼를 흔들어 유혹해서 ${q.need}마리`;
+      case 'sell': return `물고기 ${q.need}마리 팔기`;
+      case 'upgrade': return '장비 한 번 강화하기';
       default: return '알 수 없는 과제';
     }
   }
 
-  const fits = (q, fish, info) => ({
-    place: () => info.place === q.place,
-    fish: () => fish.name === q.name,
-    size: () => fish.cm >= q.cm,
-    rare: () => fish.rarity >= 3,
-    perfect: () => info.perfect,
-    night: () => info.band === 'night'
-  }[q.type] || (() => false))();
+  // 잡았을 때 과제가 몇 칸 차는지
+  const FITS = {
+    any: () => 1,
+    place: (q, fish, info) => info.place === q.place,
+    fish: (q, fish) => fish.name === q.name,
+    size: (q, fish) => fish.cm >= q.cm,
+    rare: (q, fish) => fish.rarity >= 3,
+    perfect: (q, fish, info) => info.perfect,
+    night: (q, fish, info) => info.band === 'night',
+    rarity: (q, fish) => fish.rarity === q.rarity,
+    big: (q, fish) => fish.grade >= 3,
+    tease: (q, fish) => fish.teased > 0,
+    dodge: (q, fish) => fish.dodged || 0
+  };
 
+  function advance(save, add) {
+    for (const q of save.quests) q.have = Math.min(q.need, q.have + Number(add(q)));
+  }
+
+  // 다 한 과제와 새 업적의 보상을 준다. 팔기·강화·대회 우승 뒤에도 불러서 알린다
+  function settle(save, rand = Math.random, fish = null) {
+    const done = save.quests.filter(q => q.have >= q.need);
+    for (const q of done) {
+      earn(save, q.reward);
+      save.quests.splice(save.quests.indexOf(q), 1);
+      save.lastQuest = q.type; // 방금 끝낸 과제가 바로 또 나오면 재미없다
+      quests(save, rand);
+    }
+    return { quests: done, achievements: award(save, fish) };
+  }
+
+  // ---- 업적 ----
+  const known = save => all().filter(k => save.dex[k.name]);
+  const topPlus = save => Math.max(0, ...Object.values(save.plus));
   const RULES = {
     first: s => s.stats.total >= 1,
     ten: s => s.stats.total >= 10,
     fifty: s => s.stats.total >= 50,
     twohundred: s => s.stats.total >= 200,
-    rare: (s, f) => !!f && f.rarity >= 3,
-    legend: (s, f) => !!f && f.rarity === 5,
-    meter: (s, f) => !!f && f.cm >= 100,
+    fivehundred: s => s.stats.total >= 500,
+    thousand: s => s.stats.total >= 1000,
+    twothousand: s => s.stats.total >= 2000,
+    rare: s => known(s).some(k => k.rarity >= 3),
+    legend: s => known(s).some(k => k.rarity === 5),
+    legends: s => known(s).filter(k => k.rarity === 5).length >= 5,
+    meter: s => known(s).some(k => s.dex[k.name].maxCm >= 100),
+    big: s => s.stats.big >= 1,
+    bigs: s => s.stats.big >= 100,
+    monster: (s, f) => !!f && f.grade === 4,
+    shiny: s => s.stats.shiny >= 1,
+    shinies: s => s.stats.shiny >= 20,
     perfect: s => s.stats.perfect >= 20,
+    perfects: s => s.stats.perfect >= 300,
+    dodge: s => s.stats.dodge >= 30,
+    dodges: s => s.stats.dodge >= 300,
     owl: s => s.stats.night >= 10,
-    half: s => Object.keys(s.dex).length >= 20,
-    sixty: s => Object.keys(s.dex).length >= 60,
-    all: s => Object.keys(s.dex).length >= all().length,
+    glacier: s => DATA.fish.glacier.some(k => s.dex[k.name]),
+    market: s => s.stats.sold >= 100,
+    markets: s => s.stats.sold >= 1500,
+    forge: s => topPlus(s) >= 5,
+    master: s => topPlus(s) >= MAX_PLUS,
+    forges: s => Object.values(s.plus).reduce((a, b) => a + b, 0) >= 40,
+    levelten: s => level(s.xp).level >= 10,
+    leveltwenty: s => level(s.xp).level >= 20,
+    levelthirty: s => level(s.xp).level >= 30,
+    half: s => known(s).length >= 20,
+    forty: s => known(s).length >= 40,
+    sixty: s => known(s).length >= 60,
+    hundred: s => known(s).length >= 100,
+    ...Object.fromEntries(DATA.places.map(p => ['dex' + p.id, s => DATA.fish[p.id].every(k => s.dex[k.name])])),
+    all: s => known(s).length >= all().length,
     winner: s => s.stats.wins >= 1
   };
 
@@ -96,44 +242,67 @@
     save.stats.earned += coins;
   }
 
-  // 낚아 올린 것을 저장에 반영하고, 화면에 알릴 것을 돌려준다. info.boost: 이벤트 배수
-  function record(save, fish, info, rand = Math.random) {
-    const plain = value(fish, info.perfect), { coin, xp: study } = info.boost || { coin: 1, xp: 1 };
-    const coins = Math.round(plain.coins * coin), base = Math.round(plain.xp * study);
+  // ---- 살림망 ----
+  const price = (item, market) => Math.round(item.worth * (market && market.place === item.place ? market.rate : 1));
+
+  function out(save, item, market) {
+    const coins = price(item, market);
+    save.bag.splice(save.bag.indexOf(item), 1);
+    save.stats.sold++;
     earn(save, coins);
-    if (fish.junk) return { coins, xp: 0, first: false, best: false, levelUp: null, quests: [], achievements: [] };
-
-    const old = save.dex[fish.name], first = !old, best = !!old && fish.cm > old.maxCm;
-    save.dex[fish.name] = { count: (old ? old.count : 0) + 1, maxCm: Math.max(old ? old.maxCm : 0, fish.cm) };
-    save.stats.total++;
-    if (info.perfect) save.stats.perfect++;
-    if (info.band === 'night') save.stats.night++;
-    const xp = base * (first ? 2 : 1), before = level(save.xp).level;
-    save.xp += xp;
-    const after = level(save.xp).level;
-
-    const done = [];
-    for (const q of save.quests) if (fits(q, fish, info) && ++q.have >= q.need) done.push(q);
-    if (done.length) {
-      save.quests = save.quests.filter(q => !done.includes(q));
-      for (const q of done) earn(save, q.reward);
-      quests(save, rand);
-    }
-    return { coins, xp, first, best, levelUp: after > before ? after : null, quests: done, achievements: award(save, fish) };
+    return coins;
   }
 
-  // 관리자는 관리자 낚싯대를 쓰고, 무한 코인(free)이면 돈이 안 든다
-  function buy(save, kind, id, { admin = false, free = false } = {}) {
-    const item = (DATA[SHOP[kind]] || []).find(x => x.id === id);
-    if (!item || (item.adminOnly && !admin)) return 'none';
-    if (save.own[kind].includes(id)) { save.use[kind] = id; return 'equipped'; }
-    if (!free) {
-      if (save.coins < item.price) return 'poor';
-      save.coins -= item.price;
+  // which: 'all'(잠근 것 빼고 전부) | u(그 한 마리)
+  function sell(save, which, market) {
+    const list = save.bag.filter(b => (which === 'all' ? !b.lock : b.u === which));
+    const coins = list.reduce((sum, b) => sum + out(save, b, market), 0);
+    advance(save, q => (q.type === 'sell' ? list.length : 0));
+    return { coins, count: list.length };
+  }
+
+  // 잠그거나 푼다. 잠긴 상태를 돌려준다
+  function lock(save, u) {
+    const item = save.bag.find(b => b.u === u);
+    if (!item) return false;
+    item.lock = !item.lock;
+    return item.lock;
+  }
+
+  // 낚아 올린 것을 저장에 반영하고, 화면에 알릴 것을 돌려준다.
+  // info = { place, band, weather, perfect, boost(이벤트 배수), market(살림망이 넘쳐 팔 때 쓸 시세, 없으면 제값) }
+  function record(save, fish, info, rand = Math.random) {
+    const { worth, xp: base } = value(fish, info);
+    if (fish.junk) {
+      earn(save, worth);
+      return { coins: worth, worth: 0, xp: 0, first: false, best: false, grade: 0, shiny: false, levelUp: null, unlocks: [], quests: [], achievements: [], sold: null };
     }
-    save.own[kind].push(id);
-    save.use[kind] = id;
-    return 'bought';
+    const old = save.dex[fish.name], first = !old, best = !!old && fish.cm > old.maxCm, { stats } = save;
+    save.dex[fish.name] = { count: (old ? old.count : 0) + 1, maxCm: Math.max(old ? old.maxCm : 0, fish.cm) };
+    if (fish.shiny || (old && old.shiny)) save.dex[fish.name].shiny = true;
+    stats.total++;
+    if (info.perfect) stats.perfect++;
+    if (info.band === 'night') stats.night++;
+    if (fish.grade >= 3) stats.big++;
+    if (fish.shiny) stats.shiny++;
+    stats.dodge += fish.dodged || 0;
+
+    const xp = base * (first ? 2 : 1), before = level(save.xp).level;
+    save.xp += xp;
+    const after = level(save.xp).level, news = [];
+    for (let lv = before + 1; lv <= after; lv++) news.push(...unlocks(lv));
+
+    save.bag.push({ u: ++save.lastU, name: fish.name, cm: fish.cm, rarity: fish.rarity, grade: fish.grade, shiny: !!fish.shiny, perfect: !!info.perfect, place: info.place, worth, lock: false });
+    let sold = null;
+    if (save.bag.length > BAG_MAX) {
+      const cheap = save.bag.filter(b => !b.lock).reduce((a, b) => (price(b, info.market) < price(a, info.market) ? b : a));
+      sold = { name: cheap.name, cm: cheap.cm, coins: out(save, cheap, info.market) };
+    }
+    advance(save, q => (FITS[q.type] ? FITS[q.type](q, fish, info) : 0));
+    return {
+      coins: 0, worth, xp, first, best, grade: fish.grade, shiny: !!fish.shiny, levelUp: after > before ? after : null, unlocks: news, sold,
+      ...settle(save, rand, fish)
+    };
   }
 
   function daily(save, date) {
@@ -143,7 +312,10 @@
     return 100;
   }
 
-  const Progress = { LEVELS, level, xpFor, value, quests, questText, record, award, earn, buy, daily, all, kindOf };
+  const Progress = {
+    MAX_PLUS, BAG_MAX, LEVELS, level, xpFor, value, unlocks, quests, questText, record, settle, award, earn, daily, all, kindOf,
+    gear, stats, plusOf, perk, upgradeCost, upgrade, buy, price, sell, lock
+  };
   if (typeof module !== 'undefined') module.exports = Progress;
   else root.Progress = Progress;
 })(this);
