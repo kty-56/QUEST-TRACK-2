@@ -24,6 +24,10 @@
     if (d.bye) return { kind: 'bye', id: d.id };
     if (typeof d.n !== 'string') return null;
     const id = d.id, nick = cleanNick(d.n), seq = Number.isInteger(d.q) ? { seq: d.q } : {};
+    if (d.a !== undefined) {
+      const ok = ['mute', 'unmute', 'kick', 'notice', 'clear'].includes(d.a) && [d.to, d.x, d.sig].every(v => typeof v === 'string') && isNum(d.at);
+      return ok ? { kind: 'admin', id, nick, from: id, act: d.a, to: d.to, text: d.x, at: d.at, sig: d.sig, ...seq } : null;
+    }
     if (d.t !== undefined) {
       const text = typeof d.t === 'string' ? cleanText(d.t) : '';
       return text ? { kind: 'chat', id, nick, text, ...seq } : null;
@@ -180,6 +184,7 @@
         return t && say({ id, n: cleanNick(nick), t }) ? t : null;
       },
       catch(nick, fish) { say({ id, n: cleanNick(nick), f: fish.name, s: fish.cm, r: fish.rarity }); },
+      admin: (nick, c) => say({ id, n: cleanNick(nick), a: c.act, to: c.to, x: c.text, at: c.at, sig: c.sig }),
       emote(nick, e) { say({ id, n: cleanNick(nick), e }); },
       close() { leave(); client.end(); }
     };

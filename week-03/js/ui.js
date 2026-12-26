@@ -55,12 +55,13 @@
   const clearChat = () => $('chatLog').replaceChildren();
 
   let shown = '';
-  function people(list, onBlock) {
-    const sign = JSON.stringify(list.map(p => [p.id, p.nick, p.level]));
+  function people(list, onBlock, admin) {
+    const sign = JSON.stringify([!!admin, list.map(p => [p.id, p.nick, p.level, admin && admin.muted(p.id)])]);
     if (sign === shown) return; // 바뀔 때만 다시 그려야 버튼이 눌린다
     shown = sign;
     $('people').replaceChildren(...list.map(p =>
-      with_(el('div'), el('i', '', `Lv.${p.level}`), el('span', '', p.nick), button('차단', () => onBlock(p.id, p.nick)))));
+      with_(el('div'), el('i', '', `Lv.${p.level}`), el('span', '', p.nick), button('차단', () => onBlock(p.id, p.nick)),
+        ...(admin ? [button(admin.muted(p.id) ? '말 풀기' : '말 막기', () => admin.run(admin.muted(p.id) ? 'unmute' : 'mute', p.id)), button('내보내기', () => admin.run('kick', p.id))] : []))));
   }
 
   // ---- 낚시 계기판 ----
@@ -183,7 +184,24 @@
     ];
   }
 
-  function settingsPage({ settings, onSet }) {
+  // 코드 입력 칸. 관리자가 되면 공지·채팅 지우기가 나온다
+  function codeRows({ admin, onCode, onAdmin, onDrop }) {
+    const line = (label, id, hint, name, act) => {
+      const input = el('input'), form = el('form', 'code');
+      Object.assign(input, { id, placeholder: hint, maxLength: 200, autocomplete: 'off' });
+      form.append(input, button(name, () => form.requestSubmit()));
+      form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) act(input); };
+      return with_(el('div', 'setting'), el('span', '', label), form);
+    };
+    if (!admin) return [line('코드 입력', 'codeLine', '코드', '확인', input => onCode(input.value))];
+    return [
+      line('관리자 공지', 'noticeLine', '이 낚시터 사람들에게 알릴 말', '보내기', input => { onAdmin('notice', '', input.value.trim()); input.value = ''; }),
+      with_(el('div', 'setting'), el('span', '', '관리자'), with_(el('div', 'code'), button('채팅 지우기', () => onAdmin('clear')), button('관리자 끄기', onDrop)))
+    ];
+  }
+
+  function settingsPage(data) {
+    const { settings, onSet } = data;
     const choice = (label, key, options) => with_(el('div', 'setting'), el('span', '', label),
       with_(el('div', 'seg'), ...options.map(([value, name]) => {
         const b = button(name, () => onSet(key, value), settings[key] === value ? 'selected' : '');
@@ -202,6 +220,7 @@
       slider('소리 크기', 'volume', 0, 1, .05),
       choice('배경음', 'ambient', [[true, '켜기'], [false, '끄기']]),
       slider('마우스·터치 감도', 'sens', .4, 2.2, .1),
+      ...codeRows(data),
       el('p', 'lead', 'PC: WASD 이동 · 마우스 시점 · 클릭 꾹 눌렀다 놓기로 던지기 · 튀면 A/D 로 버티기 · Enter 채팅 · 1~5 감정표현 · B 도감 · N 상점 · J 과제 · L 랭킹 · M 지도')
     ];
   }

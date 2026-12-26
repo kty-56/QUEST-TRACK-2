@@ -36,6 +36,11 @@
   let sentPose = '', sentAt = 0, stick = { fwd: 0, side: 0 }, stickId = null, lookId = null, lookX = 0, lookY = 0;
   let contest = Env.contest(Date.now()), board = new Map(), best = new Map(), reelTick = 0, strainTick = 0, slowSince = 0, lowered = false, dailyBonus = 0;
 
+  let admin = null;
+  const muted = new Map(); // id → 언제까지 말 막힘
+  let kickedUntil = 0;
+  const isMuted = id => (muted.get(id) || 0) > Date.now();
+
   const typing = () => document.activeElement === $('chatLine');
   const panelOpen = () => !!UI.tab();
   const move = () => (stick.fwd || stick.side ? stick : Controls.keys(keys));
@@ -68,7 +73,46 @@
   }
   const ranked = map => Array.from(map.values()).sort((a, b) => b.cm - a.cm).slice(0, 10);
 
+  const where = () => roomName + '/' + place.id;
+
+  function obey(c) {
+    const p = room.list().find(x => x.id === c.to), name = c.to === myId ? nick : p ? p.nick : '누군가';
+    if (c.act === 'notice') { UI.chat('', '📢 ' + c.text, 'note big'); UI.toast('📢 ' + c.text, 'gold'); }
+    if (c.act === 'clear') { UI.clearChat(); UI.chat('', '관리자가 채팅을 지웠어'); }
+    if (c.act === 'mute') { muted.set(c.to, Date.now() + 10 * 60000); UI.chat('', `관리자가 ${name} 님의 말을 10분 막았어`); }
+    if (c.act === 'unmute') { muted.delete(c.to); UI.chat('', `${name} 님이 다시 말할 수 있어`); }
+    if (c.act === 'kick') {
+      if (c.to === myId) { kickedUntil = Date.now() + 5 * 60000; toMap(); UI.toast('관리자가 내보냈어. 5분 뒤에 다시 들어올 수 있어', 'bad'); }
+      else UI.chat('', `관리자가 ${name} 님을 내보냈어`);
+    }
+    if (mode === 'field') sync();
+  }
+
+  async function command(act, to = '', value = '') {
+    if (!admin || mode !== 'field') return UI.toast('낚시터에 들어가서 써 줘');
+    const c = { from: myId, act, to, text: Net.cleanText(value), at: Date.now() };
+    c.sig = await admin.sign(c, where());
+    if (!link || !link.admin(nick, c)) return UI.toast('아직 채팅 서버에 연결 안 됐어');
+    obey(c);
+  }
+
+  async function useCode(code) {
+    UI.toast('확인 중…');
+    const got = await Admin.unlock(storage, code);
+    if (!got) return UI.toast('틀린 코드야', 'bad');
+    admin = got;
+    UI.toast('관리자 권한을 받았어', 'gold');
+    Sound.play('level');
+    if (UI.tab() === 'settings') openPanel('settings');
+  }
+
   function onMessage(m) {
+    if (m.kind === 'admin') {
+      const here = where();
+      Admin.verify(m, here).then(ok => { if (ok && mode === 'field' && here === where()) obey(m); });
+      return;
+    }
+    if (m.kind === 'chat' && isMuted(m.id)) return;
     const known = room.list().find(p => p.id === m.id);
     if (!room.receive(m, Date.now())) return;
     if (m.kind === 'pose' && !known) {
@@ -127,7 +171,7 @@
     sendPose(false);
     room.prune(Date.now());
     World.setPeers(room.list());
-    UI.people(room.list(), block);
+    UI.people(room.list(), block, admin && { muted: isMuted, run: command });
     text('hudNet', netLabel());
     const s = sky(), h = Math.floor(s.hour), min = String(Math.floor((s.hour % 1) * 6) * 10).padStart(2, '0');
     text('hudTime', `${String(h).padStart(2, '0')}:${min} · ${{ clear: '맑음', cloudy: '흐림', rain: '비', fog: '안개' }[s.weather] || ''}`);
@@ -159,6 +203,7 @@
   function sendChat() {
     const value = $('chatLine').value;
     if (!value.trim()) return closeChat();
+    if (isMuted(myId)) return UI.toast('관리자가 말을 막았어. 잠시 뒤에 다시 해 봐', 'bad');
     const sent = link && link.chat(nick, value);
     if (!sent) return UI.toast('아직 채팅 서버에 연결 안 됐어');
     UI.chat(nick, sent, 'me');
@@ -219,6 +264,8 @@
     Progress.quests(save);
     UI.panel(tab, {
       save, settings, contest, board: ranked(board), best: ranked(best), onSet: set,
+      admin, onCode: useCode, onAdmin: command,
+      onDrop() { Admin.drop(storage); admin = null; UI.toast('관리자를 껐어'); openPanel('settings'); },
       onBuy(kind, id) {
         const result = Progress.buy(save, kind, id);
         if (result === 'bought') Sound.play('coin');
@@ -231,6 +278,7 @@
 
   // ---- 지도 ----
   function go(id) {
+    if (Date.now() < kickedUntil) return UI.toast('관리자가 내보냈어. 잠시 뒤에 다시 들어와', 'bad');
     place = DATA.places.find(p => p.id === id);
     nick = Net.cleanNick($('nick').value || nick);
     $('nick').value = nick;
@@ -536,7 +584,7 @@
   window.__game = {
     go,
     state: () => ({
-      mode, save, fishing, online, nick, control, quality: quality(), contest,
+      mode, admin: !!admin, save, fishing, online, nick, control, quality: quality(), contest,
       peers: room.list(), shown: World.peerCount(), pos: place && World.position()
     })
   };
@@ -556,6 +604,7 @@
   Save.write(storage, save);
   UI.menu(save, go);
   $('nick').value = nick;
+  Admin.restore(storage).then(a => { admin = admin || a; });
   if (window.mqtt) {
     link = Net.link({
       mqtt: window.mqtt, url: BROKER, id: myId,
