@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <canvas id="view"></canvas>
@@ -51,7 +51,10 @@
       <span id="hudTime"></span>
       <span id="hudNet"></span>
     </div>
-    <div id="banner" class="glass hidden"></div>
+    <div id="banners">
+      <div id="banner" class="glass hidden"></div>
+      <div id="eventBar" class="glass hidden"></div>
+    </div>
     <div id="top">
       <div id="wallet" class="glass">
         <b id="level">Lv.1</b>
@@ -64,6 +67,7 @@
         <button type="button" data-open="quests">과제</button>
         <button type="button" data-open="rank">랭킹</button>
         <button type="button" data-open="settings">설정</button>
+        <button type="button" data-open="admin" class="adminOnly">관리자</button>
         <button type="button" id="btnMap">지도</button>
       </div>
       <div id="people"></div>
@@ -115,6 +119,7 @@
         <button type="button" data-tab="quests">과제</button>
         <button type="button" data-tab="rank">랭킹</button>
         <button type="button" data-tab="settings">설정</button>
+        <button type="button" data-tab="admin" class="adminOnly">관리자</button>
         <button type="button" id="panelClose">닫기</button>
       </nav>
       <div id="panelBody"></div>
@@ -123,22 +128,23 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=4"></script>
-  <script src="js/env.js?v=4"></script>
-  <script src="js/fishing.js?v=4"></script>
-  <script src="js/save.js?v=4"></script>
-  <script src="js/progress.js?v=4"></script>
-  <script src="js/net.js?v=4"></script>
-  <script src="js/admin.js?v=4"></script>
-  <script src="js/controls.js?v=4"></script>
-  <script src="js/fishart.js?v=4"></script>
-  <script src="js/props.js?v=4"></script>
-  <script src="js/sky.js?v=4"></script>
-  <script src="js/water.js?v=4"></script>
-  <script src="js/post.js?v=4"></script>
-  <script src="js/world.js?v=4"></script>
-  <script src="js/sound.js?v=4"></script>
-  <script src="js/ui.js?v=4"></script>
-  <script src="js/main.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/env.js?v=5"></script>
+  <script src="js/boost.js?v=5"></script>
+  <script src="js/fishing.js?v=5"></script>
+  <script src="js/save.js?v=5"></script>
+  <script src="js/progress.js?v=5"></script>
+  <script src="js/net.js?v=5"></script>
+  <script src="js/admin.js?v=5"></script>
+  <script src="js/controls.js?v=5"></script>
+  <script src="js/fishart.js?v=5"></script>
+  <script src="js/props.js?v=5"></script>
+  <script src="js/sky.js?v=5"></script>
+  <script src="js/water.js?v=5"></script>
+  <script src="js/post.js?v=5"></script>
+  <script src="js/world.js?v=5"></script>
+  <script src="js/sound.js?v=5"></script>
+  <script src="js/ui.js?v=5"></script>
+  <script src="js/main.js?v=5"></script>
 </body>
 </html>

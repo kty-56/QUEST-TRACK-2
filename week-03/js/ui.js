@@ -118,7 +118,7 @@
     const out = [];
     const total = Progress.all().length, have = Object.keys(save.dex).filter(n => Progress.kindOf(n)).length;
     out.push(el('p', 'lead', `모은 물고기 ${have} / ${total}`));
-    const when = { night: '밤', day: '낮', dawn: '새벽', dusk: '해 질 녘' }, sky = { rain: '비 올 때', clear: '맑을 때' };
+    const when = { night: '밤', day: '낮', dawn: '새벽', dusk: '해 질 녘' }, sky = { rain: '비 올 때', clear: '맑을 때', cloudy: '흐릴 때', fog: '안개 낄 때' };
     for (const p of DATA.places) {
       out.push(heading(p.name));
       out.push(with_(el('div', 'grid'), ...DATA.fish[p.id].map(k => {
@@ -168,12 +168,15 @@
     return out;
   }
 
-  function rankPage({ save, contest, board, best }) {
+  function rankPage({ save, contest, board, best, surprise }) {
     const list = entries => (entries.length
       ? with_(el('ol'), ...entries.map(e => with_(el('li', e.mine ? 'mine' : ''), el('span', '', e.nick), el('b', '', `${e.fish} ${e.cm}cm`))))
       : el('p', 'lead', '아직 기록이 없어.'));
     const mins = Math.floor(contest.left / 60), secs = String(contest.left % 60).padStart(2, '0');
+    const next = `${Math.floor(surprise.left / 60)}:${String(surprise.left % 60).padStart(2, '0')}`;
     return [
+      heading('깜짝 이벤트'),
+      el('p', 'lead', surprise.active ? `지금 ${Boost.label(surprise)}! ${next} 남음` : `다음은 ${Boost.label(surprise)} · ${next} 뒤에 5분 동안`),
       heading('대어 대회'),
       el('p', 'lead', contest.active ? `진행 중 · ${mins}:${secs} 남음. 가장 큰 물고기를 낚은 사람이 300코인!` : `다음 대회까지 ${mins}:${secs}. 10분마다 3분 동안 열려.`),
       list(board),
@@ -184,20 +187,91 @@
     ];
   }
 
-  // 코드 입력 칸. 관리자가 되면 공지·채팅 지우기가 나온다
-  function codeRows({ admin, save, onCode, onAdmin, onDrop, onCoins }) {
-    const line = (label, id, hint, name, act) => {
-      const input = el('input'), form = el('form', 'code');
-      Object.assign(input, { id, placeholder: hint, maxLength: 200, autocomplete: 'off' });
-      form.append(input, button(name, () => form.requestSubmit()));
-      form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) act(input); };
-      return with_(el('div', 'setting'), el('span', '', label), form);
+  // ---- 관리자 ----
+  // 다시 그려도 고르던 것과 쓰던 글이 남게 여기 둔다
+  const draft = { luck: 5, coin: 1, xp: 1, bite: 1, big: 1, m: 10, minutes: 10, notice: '', gift: '10000' };
+  const PRESETS = [['행운 폭발', { luck: 5 }], ['황금 어장', { coin: 3 }], ['경험치 잔치', { xp: 3 }], ['입질 폭풍', { bite: 3 }], ['대물의 날', { big: 5 }], ['전부 다', { luck: 5, coin: 3, xp: 3, bite: 3, big: 3 }]];
+
+  const line = (label, ...kids) => with_(el('div', 'setting'), el('span', '', label), ...kids);
+  const seg = (options, now, pick, mark) => with_(el('div', 'seg'), ...options.map(([value, name]) => {
+    const b = button(name, () => pick(value), value === now ? 'selected' : '');
+    if (mark) b.dataset.admin = `${mark}:${value}`;
+    return b;
+  }));
+  // 글 한 줄 + 단추들. acts: [[이름, 누르면], ...] Enter 는 첫 단추
+  function entry(id, hint, acts, key) {
+    const input = el('input'), form = el('form', 'code');
+    Object.assign(input, { id, placeholder: hint, maxLength: 200, autocomplete: 'off', value: key ? draft[key] : '' });
+    if (key) input.oninput = () => { draft[key] = input.value; };
+    const run = act => { if (input.value.trim()) act(input.value.trim(), input); };
+    form.append(input, ...acts.map(([name, act]) => button(name, () => run(act))));
+    form.onsubmit = e => { e.preventDefault(); run(acts[0][1]); };
+    return form;
+  }
+
+  function adminPage(data) {
+    if (!data.admin) return [el('p', 'lead', '관리자만 볼 수 있어')];
+    const { event, sky, people, save } = data;
+    const again = () => panel('admin', data), set = (key, value) => { draft[key] = value; again(); };
+    const act = (name, mark, run, cls) => { const b = button(name, run, cls); b.dataset.admin = mark; return b; };
+    const times = list => list.map(n => [n, '×' + n]), rows = (...kids) => with_(el('div', 'admin-rows'), ...kids);
+    const running = event ? Boost.label(event) : '', now = { weather: 'auto', time: 'auto', ...(sky && { weather: sky.weather, time: sky.time }) };
+    const setSky = part => { Object.assign(now, part); data.onSky({ weather: now.weather, time: now.time }); }; // 잇달아 눌러도 앞에 고른 것이 남는다
+    const coins = () => {
+      const n = Number(draft.gift.replace(/[,\s]/g, ''));
+      if (Number.isInteger(n) && n >= 1 && n <= Boost.COIN_MAX) return { coin: n };
+      toast('선물할 코인을 숫자로 넣어 줘', 'bad');
+      return null;
     };
-    if (!admin) return [line('코드 입력', 'codeLine', '코드', '확인', input => onCode(input.value))];
+    const gift = (to, what) => { if (what) data.onGift(to, what); };
+    const lucky = { luck: 5, m: 10 };
     return [
-      line('관리자 공지', 'noticeLine', '이 낚시터 사람들에게 알릴 말', '보내기', input => { onAdmin('notice', '', input.value.trim()); input.value = ''; }),
-      line('내 코인 정하기', 'coinLine', `지금 ${won(save.coins)}`, '적용', input => onCoins(input.value)),
-      with_(el('div', 'setting'), el('span', '', '관리자'), with_(el('div', 'code'), button('채팅 지우기', () => onAdmin('clear')), button('관리자 끄기', onDrop)))
+      heading('이벤트 (모든 낚시터)'),
+      el('p', 'lead', running ? `진행 중 · ${running}` : '배수를 고르고 시작을 누르면 모두에게 걸려. 늦게 들어온 사람도 받아.'),
+      with_(el('div', 'chips'), ...PRESETS.map(([name, spec], i) => act(name, 'preset:' + i, () => { Object.assign(draft, Boost.none(), spec); again(); }))),
+      rows(
+        line('행운 (희귀 이상)', seg(times([1, 2, 3, 5, 10]), draft.luck, n => set('luck', n), 'luck')),
+        line('코인', seg(times([1, 2, 3, 5]), draft.coin, n => set('coin', n), 'coin')),
+        line('경험치', seg(times([1, 2, 3, 5]), draft.xp, n => set('xp', n), 'xp')),
+        line('입질 속도', seg(times([1, 2, 3, 5]), draft.bite, n => set('bite', n), 'bite')),
+        line('큰 물고기', seg(times([1, 2, 3, 5]), draft.big, n => set('big', n), 'big')),
+        line('시간', seg([5, 10, 30, 60].map(n => [n, n + '분']), draft.m, n => set('m', n), 'm')),
+        line('', with_(el('div', 'code'),
+          act('이벤트 시작', 'event', () => (Boost.label(draft) ? data.onEvent({ luck: draft.luck, coin: draft.coin, xp: draft.xp, bite: draft.bite, big: draft.big, m: draft.m }) : toast('배수를 하나는 골라 줘')), 'buy'),
+          ...(running ? [act('이벤트 끄기', 'event-stop', () => data.onEvent(null))] : [])))
+      ),
+      heading('하늘과 대회 (모든 낚시터)'),
+      rows(
+        line('날씨', seg([['auto', '자동'], ['clear', '맑음'], ['cloudy', '흐림'], ['rain', '비'], ['fog', '안개']], now.weather, weather => setSky({ weather }), 'weather')),
+        line('시간대', seg([['auto', '자동'], ['dawn', '새벽'], ['day', '낮'], ['dusk', '노을'], ['night', '밤']], now.time, time => setSky({ time }), 'time')),
+        line('번개 대회', with_(el('div', 'code'), act('3분 대회 열기', 'contest', data.onContest)))
+      ),
+      heading('공지'),
+      entry('noticeLine', '알릴 말', [
+        ['여기만', (value, input) => { data.onNotice(value, false); input.value = draft.notice = ''; }],
+        ['모든 낚시터', (value, input) => { data.onNotice(value, true); input.value = draft.notice = ''; }]
+      ], 'notice'),
+      heading(`이 낚시터 사람들 ${people.length}명`),
+      rows(
+        line('선물할 코인', entry('giftLine', '코인', [['모두에게 코인', () => gift('', coins())]], 'gift')),
+        line('행운 선물', with_(el('div', 'code'), act('모두에게 행운 ×5 (10분)', 'luck-all', () => gift('', lucky)))),
+        line('말 막기·내보내기 시간', seg([5, 10, 30, 60].map(n => [n, n + '분']), draft.minutes, n => set('minutes', n), 'minutes'))
+      ),
+      with_(el('div', 'rows'), ...(people.length ? people.map(p => {
+        const row = with_(el('div', 'row-item person'), with_(el('span'), el('strong', '', p.nick), el('small', '', `Lv.${p.level}`)), with_(el('div', 'chips'),
+          act('코인 주기', 'coin-gift', () => gift(p.id, coins())), act('행운 ×5', 'luck-gift', () => gift(p.id, lucky)),
+          act(p.muted ? '말 풀기' : '말 막기', 'mute', () => data.onAdmin(p.muted ? 'unmute' : 'mute', p.id, String(draft.minutes))),
+          act('내보내기', 'kick', () => data.onAdmin('kick', p.id, String(draft.minutes)))));
+        row.dataset.person = p.id;
+        return row;
+      }) : [el('p', 'lead', '지금은 나 혼자야')])),
+      heading('나'),
+      rows(
+        line('내 행운', seg(times([1, 2, 5, 10, 50, 100]), data.myLuck, data.onMyLuck, 'my-luck')),
+        line('내 코인 정하기', entry('coinLine', `지금 ${won(save.coins)}`, [['적용', data.onCoins]])),
+        line('내 레벨 정하기', entry('levelLine', `지금 ${Progress.level(save.xp).level}`, [['적용', data.onLevel]])),
+        line('관리자', with_(el('div', 'code'), act('채팅 지우기', 'clear', () => data.onAdmin('clear')), act('관리자 끄기', 'drop', data.onDrop)))
+      )
     ];
   }
 
@@ -221,12 +295,14 @@
       slider('소리 크기', 'volume', 0, 1, .05),
       choice('배경음', 'ambient', [[true, '켜기'], [false, '끄기']]),
       slider('마우스·터치 감도', 'sens', .4, 2.2, .1),
-      ...codeRows(data),
+      data.admin
+        ? line('관리자', with_(el('div', 'code'), button('관리자 창 열기', () => data.onOpen('admin'))))
+        : line('코드 입력', entry('codeLine', '코드', [['확인', data.onCode]])),
       el('p', 'lead', 'PC: WASD 이동 · 마우스 시점 · 클릭 꾹 눌렀다 놓기로 던지기 · 튀면 A/D 로 버티기 · Enter 채팅 · 1~5 감정표현 · B 도감 · N 상점 · J 과제 · L 랭킹 · M 지도')
     ];
   }
 
-  const PAGES = { dex: dexPage, shop: shopPage, quests: questPage, rank: rankPage, settings: settingsPage };
+  const PAGES = { dex: dexPage, shop: shopPage, quests: questPage, rank: rankPage, settings: settingsPage, admin: adminPage };
   let openTab = null;
   function panel(tab, data) {
     const same = openTab === tab, scroll = $('panelBody').scrollTop;

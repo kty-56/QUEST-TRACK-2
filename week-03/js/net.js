@@ -2,7 +2,7 @@
 // 채팅 내용과 횟수는 막지 않는다. 길이와 형식은 화면이 깨지지 않을 만큼만 본다.
 (function (root) {
   'use strict';
-  const NICK_MAX = 12, TEXT_MAX = 500, RAW_MAX = 4000, PEER_MAX = 30, GONE_MS = 7000;
+  const NICK_MAX = 12, TEXT_MAX = 500, RAW_MAX = 4000, PEER_MAX = 30, GONE_MS = 15000;
 
   // 줄바꿈은 빈칸으로, 화면을 망가뜨리는 보이지 않는 제어 문자만 뺀다
   const tidy = s => String(s).replace(/\s+/g, ' ').replace(/[\p{Cc}\u200B\u202A-\u202E\u2066-\u2069]/gu, '').trim();
@@ -25,9 +25,12 @@
     if (typeof d.n !== 'string') return null;
     const id = d.id, nick = cleanNick(d.n), seq = Number.isInteger(d.q) ? { seq: d.q } : {};
     if (d.a !== undefined) {
-      const ok = ['mute', 'unmute', 'kick', 'notice', 'clear'].includes(d.a) && [d.to, d.x, d.sig].every(v => typeof v === 'string') && isNum(d.at);
-      return ok ? { kind: 'admin', id, nick, from: id, act: d.a, to: d.to, text: d.x, at: d.at, sig: d.sig, ...seq } : null;
+      const ok = ['mute', 'unmute', 'kick', 'notice', 'clear', 'gift', 'event', 'sky', 'contest'].includes(d.a) && [d.to, d.x, d.sig].every(v => typeof v === 'string') && isNum(d.at);
+      // by: 켜져 있는 이벤트를 남이 대신 전해 줄 때 원래 명령한 사람
+      const from = typeof d.by === 'string' && /^[a-z0-9]{8,16}$/.test(d.by) ? d.by : id;
+      return ok ? { kind: 'admin', id, nick, from, act: d.a, to: d.to, text: d.x, at: d.at, sig: d.sig, ...seq } : null;
     }
+    if (d.k !== undefined) return d.k === 1 ? { kind: 'ask', id, nick, ...seq } : null;
     if (d.t !== undefined) {
       const text = typeof d.t === 'string' ? cleanText(d.t) : '';
       return text ? { kind: 'chat', id, nick, text, ...seq } : null;
@@ -74,6 +77,7 @@
     const queue = [], redo = [], QUEUE_MAX = 300, POSE_EVERY = 2000, CONFIRM_MS = 3500, RETRIES = 3, DEAF_MS = 6000;
     const waitingEcho = new Set(), seen = new Set();
     let seq = 0;
+    const wide = base + '/all'; // 모든 낚시터에 같이 가는 것: 이벤트와 전체 공지
     let topic = null, pose = null, sentAt = -1e15, poseAt = -1e15, waiting = false;
     let client, healing = false, quietSince = null, strikes = 0;
     const ready = () => client.connected && !healing && topic;
@@ -101,13 +105,15 @@
       }
     }
 
+    const listenAll = () => { for (const t of [wide, topic]) if (t) client.subscribe(t); };
+
     // 서 있어도 위치를 2초마다 보내니 내 것이 계속 돌아와야 정상이다.
     // 연결돼 있는데 안 돌아오면 받는 길이 끊긴 것: 다시 구독하고, 그래도 조용하면 새로 연결한다
     function listen() {
       if (quietSince === null) quietSince = now();
       else if (now() - quietSince >= DEAF_MS) {
         quietSince = now();
-        if (!strikes++) return client.subscribe(topic);
+        if (!strikes++) return listenAll();
         heard();
         healing = true;
         onStatus(false);
@@ -120,7 +126,7 @@
     function confirm(item) {
       waitingEcho.add(item.data.q);
       later(() => {
-        if (!waitingEcho.delete(item.data.q) || item.topic !== topic || item.tries >= RETRIES) return;
+        if (!waitingEcho.delete(item.data.q) || (item.topic !== topic && item.topic !== wide) || (item.tries >= RETRIES && !healing)) return; // 연결이 먹통이던 동안의 시도는 봐준다
         item.tries++;
         redo.push(item);
         pump();
@@ -128,17 +134,17 @@
     }
 
     // 연결을 되살리는 동안 친 말은 받아 두었다가 붙으면 보낸다
-    function say(data) {
-      if (!topic || !(client.connected || healing)) return false;
-      if (queue.length < QUEUE_MAX) queue.push({ topic, data: Object.assign(data, { q: ++seq }), tries: 0 });
+    function say(data, to = topic) {
+      if (!to || !(client.connected || healing)) return false;
+      if (queue.length < QUEUE_MAX) queue.push({ topic: to, data: Object.assign(data, { q: ++seq }), tries: 0 });
       pump();
       return true;
     }
 
     function receive(from, payload, packet) {
-      if (from !== topic || (packet && packet.retain) || payload.length > RAW_MAX) return;
+      if ((from !== topic && from !== wide) || (packet && packet.retain) || payload.length > RAW_MAX) return;
       const m = decode(payload.toString());
-      if (!m) return;
+      if (!m || (from === wide ? !['ask', 'admin'].includes(m.kind) : m.kind === 'ask')) return;
       if (m.id === id) { heard(); waitingEcho.delete(m.seq); return; }
       if (m.seq !== undefined) {
         const key = m.id + ':' + m.seq; // 다시 보낸 것은 한 번만
@@ -146,12 +152,12 @@
         seen.add(key);
         if (seen.size > 800) seen.delete(seen.values().next().value);
       }
-      onMessage(m);
+      onMessage(from === wide ? Object.assign(m, { everywhere: true }) : m);
     }
 
     function open() {
       const c = client = mqtt.connect(url, { clientId: 'fc-' + id, clean: true, reconnectPeriod: 3000, connectTimeout: 8000 });
-      c.on('connect', () => { healing = false; heard(); if (topic) c.subscribe(topic); onStatus(true); pump(); });
+      c.on('connect', () => { healing = false; heard(); listenAll(); onStatus(true); pump(); });
       c.on('close', () => { if (c === client) onStatus(false); });
       c.on('error', () => { if (c === client) onStatus(false); });
       c.on('message', receive);
@@ -184,7 +190,9 @@
         return t && say({ id, n: cleanNick(nick), t }) ? t : null;
       },
       catch(nick, fish) { say({ id, n: cleanNick(nick), f: fish.name, s: fish.cm, r: fish.rarity }); },
-      admin: (nick, c) => say({ id, n: cleanNick(nick), a: c.act, to: c.to, x: c.text, at: c.at, sig: c.sig }),
+      // everywhere: 모든 낚시터에. 메뉴에 있어도 보낼 수 있다
+      admin: (nick, c, everywhere) => say({ id, n: cleanNick(nick), a: c.act, to: c.to, x: c.text, at: c.at, sig: c.sig, by: c.from === id ? undefined : c.from }, everywhere ? wide : topic),
+      ask: nick => say({ id, n: cleanNick(nick), k: 1 }, wide), // 켜져 있는 이벤트를 아는 사람?
       emote(nick, e) { say({ id, n: cleanNick(nick), e }); },
       close() { leave(); client.end(); }
     };

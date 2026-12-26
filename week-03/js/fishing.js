@@ -1,8 +1,10 @@
 // 낚시 진행: idle → charge(힘 모으기) → flying → waiting → bite → reeling → caught | lost
-// ctx = { place, band, weather, rod, bait }
+// ctx = { place, band, weather, rod, bait, boost: 이벤트 배수(없으면 1) }
 (function (root) {
   'use strict';
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
+  const TIER = [0, 100, 38, 9, 3.2, .6]; // 등급마다 무는 정도. 어종이 늘어도 전설이 흔해지지 않게 등급부터 뽑는다
+  const PLAIN = { luck: 1, bite: 1, big: 1 };
   const FLIGHT = .7, PERFECT_HOOK = .35, PERFECT_CAST = .92, SLACK_LIMIT = 1.2;
 
   const create = () => ({
@@ -15,18 +17,22 @@
     return list.find(x => (r -= weight(x)) < 0) || list[list.length - 1];
   }
 
-  // 무엇이 물었는지. 조건에 맞는 물고기 중에서 고르고, 미끼·거리가 귀한 쪽을 민다
+  // 무엇이 물었는지. 조건에 맞는 등급을 먼저 뽑고(미끼·거리·행운이 귀한 쪽을 민다) 그 안에서 어종을 고른다
   function pick(ctx, power, perfectCast, rand) {
-    if (rand() < .07) {
+    const { luck, big } = ctx.boost || PLAIN;
+    if (rand() < .07 / Math.sqrt(luck)) {
       const j = weighted(DATA.junk, x => x.weight, rand);
       const price = j.shape === 'chest' ? Math.round(j.price * (.6 + rand() * 1.2)) : j.price;
       return { name: j.name, junk: true, rarity: 0, cm: 0, price, str: j.shape === 'chest' ? .5 : .12 };
     }
     const pool = DATA.fish[ctx.place].filter(k =>
       (!k.when || k.when === ctx.band) && (!k.weather || k.weather === ctx.weather) && (!k.far || power >= k.far));
-    const kind = weighted(pool, k => k.weight * ctx.bait.boost[k.rarity]
-      * (k.rarity >= 3 ? (.6 + power * .8) * (perfectCast ? 1.4 : 1) : 1), rand);
-    const ratio = Math.min(1, Math.pow(rand(), 1.6) + power * .08);
+    const tier = weighted([1, 2, 3, 4, 5].filter(r => pool.some(k => k.rarity === r)), r => TIER[r] * ctx.bait.boost[r]
+      * (r >= 3 ? (.6 + power * .8) * (perfectCast ? 1.4 : 1) * luck : 1), rand);
+    const kind = weighted(pool.filter(k => k.rarity === tier), k => k.weight, rand);
+    let roll = 0;
+    for (let i = 0; i < big; i++) roll = Math.max(roll, rand()); // 대물 ×3 은 세 번 뽑아 제일 큰 것
+    const ratio = Math.min(1, Math.pow(roll, 1.6) + power * .08);
     return { name: kind.name, rarity: kind.rarity, cm: Math.round(kind.minCm + (kind.maxCm - kind.minCm) * ratio), str: .22 + .15 * kind.rarity + .28 * ratio };
   }
 
@@ -34,7 +40,7 @@
     f.phase = 'waiting';
     f.t = 0;
     f.nibble = 0;
-    f.wait = (2.2 + 4 * rand()) * ctx.bait.wait;
+    f.wait = Math.max(.7, (2.2 + 4 * rand()) * ctx.bait.wait / (ctx.boost || PLAIN).bite);
     const count = Math.floor(rand() * 3);
     f.nibbles = Array.from({ length: count }, () => .5 + rand() * Math.max(.1, f.wait - 1.1)).sort((a, b) => a - b);
   }

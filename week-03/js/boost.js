@@ -1,0 +1,58 @@
+// 이벤트: 관리자가 켠 것(서명된 명령)과 시계로 열리는 깜짝 이벤트, 나만의 행운을 하나의 배수로 합친다.
+(function (root) {
+  'use strict';
+  const NAMES = { luck: '행운', coin: '코인', xp: '경험치', bite: '입질', big: '대물' };
+  const KEYS = Object.keys(NAMES), MAX = 10, LUCK_MAX = 100, MIN = 60000, LONGEST = 120, COIN_MAX = 999999999;
+  const WEATHER = ['auto', 'clear', 'cloudy', 'rain', 'fog'], TIME = { auto: null, dawn: 6, day: 12, dusk: 18.4, night: 23 };
+  const HELD = ['event', 'sky', 'contest']; // 켜 두면 끝날 때까지 이어지는 명령
+  const none = () => ({ luck: 1, coin: 1, xp: 1, bite: 1, big: 1 });
+
+  // 명령에 딸린 글을 믿을 수 있는 값으로. 이상하면 null
+  function parse(act, text) {
+    let d;
+    try { d = JSON.parse(text); } catch (e) { return null; }
+    if (!d || typeof d !== 'object') return null;
+    const whole = (x, hi) => (Number.isInteger(x) && x >= 1 && x <= hi ? x : null), m = whole(d.m, LONGEST);
+    if (act === 'gift') {
+      const coin = whole(d.coin, COIN_MAX), luck = whole(d.luck, LUCK_MAX);
+      return coin ? { coin } : luck && m ? { luck, m } : null;
+    }
+    if (!m) return null;
+    if (act === 'event') return Object.assign({ m }, ...KEYS.map(k => ({ [k]: whole(d[k], MAX) || 1 })));
+    if (act === 'sky') return WEATHER.includes(d.weather) && Object.hasOwn(TIME, d.time) ? { m, weather: d.weather, time: d.time } : null;
+    return act === 'contest' ? { m } : null;
+  }
+
+  // 서명한 때부터 몇 ms 동안 살아 있는 명령인지. 이어지는 명령이 아니면 0
+  function life(c) {
+    const d = HELD.includes(c.act) && parse(c.act, c.text);
+    return d ? d.m * MIN : 0;
+  }
+
+  // 지금 살아 있으면 { ...값, left(초) }
+  function current(c, now) {
+    const left = c ? c.at + life(c) - now : 0;
+    return left > 0 ? Object.assign(parse(c.act, c.text), { left: Math.ceil(left / 1000) }) : null;
+  }
+
+  // 20분마다 5분 동안 저절로 열린다. 대회(10분마다 앞 3분)와 겹치지 않는 때에
+  const EVERY = 20 * MIN, START = 4 * MIN, LAST = 5 * MIN;
+  const SURPRISE = [{ luck: 2 }, { coin: 2 }, { bite: 2 }, { luck: 3 }, { xp: 2 }, { big: 3 }];
+  function surprise(now) {
+    const n = Math.floor((now - START) / EVERY), into = now - START - n * EVERY, active = into < LAST;
+    const kind = i => Object.assign(none(), SURPRISE[((i % SURPRISE.length) + SURPRISE.length) % SURPRISE.length]);
+    return Object.assign(kind(active ? n : n + 1), { active, left: Math.ceil(((active ? LAST : EVERY) - into) / 1000) });
+  }
+
+  // 여러 배수를 곱한다
+  function combine(...list) {
+    const out = none();
+    for (const b of list) if (b) for (const k of KEYS) out[k] = Math.min(LUCK_MAX, out[k] * (b[k] || 1));
+    return out;
+  }
+  const label = b => KEYS.filter(k => b[k] > 1).map(k => `${NAMES[k]} ×${b[k]}`).join(' · ');
+
+  const Boost = { NAMES, KEYS, HELD, TIME, COIN_MAX, none, parse, life, current, surprise, combine, label };
+  if (typeof module !== 'undefined') module.exports = Boost;
+  else root.Boost = Boost;
+})(this);

@@ -30,8 +30,9 @@
     try { return await signer(bytes(storage.getItem(SLOT))); } catch (e) { return null; }
   }
 
-  async function verify(c, where, now = Date.now(), pub = LOCK.pub) {
-    if (Math.abs(now - c.at) > FRESH_MS) return false; // 예전 명령을 다시 보내는 것을 막는다
+  // life: 이벤트처럼 켜 두는 명령이 살아 있는 시간. 남이 대신 전해 준 것도 그동안은 받는다
+  async function verify(c, where, now = Date.now(), pub = LOCK.pub, life = 0) {
+    if (c.at - now > FRESH_MS || now - c.at > Math.max(FRESH_MS, life)) return false; // 예전 명령을 다시 보내는 것을 막는다
     try {
       const key = await crypto.subtle.importKey('raw', bytes(pub), ALG, false, ['verify']);
       return await crypto.subtle.verify(SIGN, key, bytes(c.sig), body(c, where));

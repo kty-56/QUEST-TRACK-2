@@ -17,7 +17,7 @@ const CHROME = [
 ].find(p => fs.existsSync(p));
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'w3-shots'));
-const PORT = 9335;
+const PORT = 9300 + Math.floor(Math.random() * 600);
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'w3-chrome-'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -152,7 +152,7 @@ async function main() {
 
     const z0 = (await b.state()).peers[0].z;
     await a.key('KeyW', 'down'); await a.until('__game.state().pos.z < -1.5'); await a.key('KeyW', 'up');
-    check('움직이면 상대 화면에도 반영', await b.until(`__game.state().peers[0].z < ${z0 - 1.5}`), (await b.state()).peers);
+    check('움직이면 상대 화면에도 반영', await b.until(`!!__game.state().peers[0] && __game.state().peers[0].z < ${z0 - 1.5}`), (await b.state()).peers);
 
     // ---- 채팅 ----
     await a.key('Enter');
@@ -246,7 +246,7 @@ async function main() {
 
     // ---- 도감 · 상점 · 설정 ----
     await a.key('KeyB');
-    check('B 키로 도감 (물고기 42종)', await a.ev("!document.getElementById('panel').classList.contains('hidden') && document.querySelectorAll('.fish').length === 42"), await a.ev("document.querySelectorAll('.fish').length"));
+    check('B 키로 도감 (모든 물고기)', await a.ev("!document.getElementById('panel').classList.contains('hidden') && document.querySelectorAll('.fish').length === Object.values(DATA.fish).flat().length"), await a.ev("document.querySelectorAll('.fish').length"));
     await sleep(300);
     await a.shot('07-dex');
     await a.ev("__game.state().save.coins = 900; document.querySelector('#tabs [data-tab=shop]').click(); document.querySelector('[data-item=\"rod:carbon\"]').click()");

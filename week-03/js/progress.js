@@ -23,8 +23,8 @@
     rand => { const p = DATA.places[Math.floor(rand() * 4)], need = 3 + Math.floor(rand() * 4); return { type: 'place', place: p.id, need, reward: need * 45 }; },
     rand => {
       const p = DATA.places[Math.floor(rand() * 4)];
-      const easy = DATA.fish[p.id].filter(k => k.rarity <= 2 && !k.when && !k.weather);
-      return { type: 'fish', place: p.id, name: easy[Math.floor(rand() * easy.length)].name, need: 3, reward: 180 };
+      const easy = DATA.fish[p.id].filter(k => k.rarity === 1 && k.weight >= 25 && !k.when && !k.weather); // 흔한 것만
+      return { type: 'fish', place: p.id, name: easy[Math.floor(rand() * easy.length)].name, need: 2, reward: 220 };
     },
     rand => { const cm = [40, 60, 80][Math.floor(rand() * 3)]; return { type: 'size', cm, need: 1, reward: cm * 4 }; },
     () => ({ type: 'rare', need: 1, reward: 260 }),
@@ -74,6 +74,7 @@
     perfect: s => s.stats.perfect >= 20,
     owl: s => s.stats.night >= 10,
     half: s => Object.keys(s.dex).length >= 20,
+    sixty: s => Object.keys(s.dex).length >= 60,
     all: s => Object.keys(s.dex).length >= all().length,
     winner: s => s.stats.wins >= 1
   };
@@ -90,9 +91,17 @@
     save.stats.earned += coins;
   }
 
-  // 낚아 올린 것을 저장에 반영하고, 화면에 알릴 것을 돌려준다
+  // 그 레벨이 되는 데 필요한 경험치
+  function xpFor(target) {
+    let xp = 0;
+    for (let lv = 1; lv < target; lv++) xp += 60 + (lv - 1) * 45;
+    return xp;
+  }
+
+  // 낚아 올린 것을 저장에 반영하고, 화면에 알릴 것을 돌려준다. info.boost: 이벤트 배수
   function record(save, fish, info, rand = Math.random) {
-    const { coins, xp: base } = value(fish, info.perfect);
+    const plain = value(fish, info.perfect), { coin, xp: study } = info.boost || { coin: 1, xp: 1 };
+    const coins = plain.coins * coin, base = plain.xp * study;
     earn(save, coins);
     if (fish.junk) return { coins, xp: 0, first: false, best: false, levelUp: null, quests: [], achievements: [] };
 
@@ -133,7 +142,7 @@
     return 100;
   }
 
-  const Progress = { level, value, quests, questText, record, award, earn, buy, daily, all, kindOf };
+  const Progress = { level, xpFor, value, quests, questText, record, award, earn, buy, daily, all, kindOf };
   if (typeof module !== 'undefined') module.exports = Progress;
   else root.Progress = Progress;
 })(this);

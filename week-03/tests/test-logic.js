@@ -9,6 +9,8 @@ const Save = require('../js/save.js');
 const Progress = require('../js/progress.js');
 const Net = require('../js/net.js');
 const Controls = require('../js/controls.js');
+const Boost = require('../js/boost.js');
+const Admin = require('../js/admin.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -18,14 +20,17 @@ const bait = id => DATA.baits.find(b => b.id === id);
 const ctx = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', rod: rod('bamboo'), bait: bait('worm') }, extra);
 
 // ---- 자료 ----
-test('장소마다 물고기 8종 이상, 다섯 등급이 모두 있다', () => {
+test('장소마다 물고기 24종 이상, 다섯 등급이 모두 있다', () => {
   assert.deepStrictEqual(DATA.places.map(p => p.id), PLACES);
   const names = new Set();
   for (const id of PLACES) {
-    assert.ok(DATA.fish[id].length >= 8, id);
+    assert.ok(DATA.fish[id].length >= 24, id);
     assert.deepStrictEqual([...new Set(DATA.fish[id].map(f => f.rarity))].sort(), [1, 2, 3, 4, 5], id);
     for (const f of DATA.fish[id]) {
-      assert.ok(f.maxCm > f.minCm && f.weight > 0 && f.art && f.art.back, f.name);
+      assert.ok(f.maxCm > f.minCm && f.maxCm <= 999 && f.weight > 0 && f.name.length <= 16, f.name);
+      assert.ok(['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon'].includes(f.art.shape), f.name);
+      assert.ok(['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'].includes(f.art.mark), f.name);
+      for (const c of [f.art.back, f.art.belly, f.art.fin]) assert.match(c, /^#[0-9a-f]{6}$/, f.name);
       assert.ok(!names.has(f.name), '이름이 겹친다: ' + f.name);
       names.add(f.name);
     }
@@ -317,9 +322,9 @@ test('사람 목록: 들어오고, 나가고, 소식 없으면 사라진다', ()
   assert.strictEqual(room.list().length, 0, '내 메시지는 무시');
   room.receive(Net.decode(pose(A)), 0);
   assert.deepStrictEqual(room.list().map(p => p.nick), ['철수']);
-  room.prune(6000);
+  room.prune(14000);
   assert.strictEqual(room.list().length, 1);
-  room.prune(7100);
+  room.prune(15100);
   assert.strictEqual(room.list().length, 0);
   room.receive(Net.decode(pose(A)), 8000);
   room.receive({ kind: 'bye', id: A }, 8001);
@@ -360,7 +365,7 @@ test('장소마다 다른 방을 쓰고, 연달아 보내도 막지 않고, 옮�
   assert.strictEqual(link.chat('나', '연결 전'), null, '연결 전에는 못 보낸다');
   f.client.connected = true;
   f.handlers.connect();
-  assert.deepStrictEqual(f.subs.pop(), ['sub', 'r/lake']);
+  assert.deepStrictEqual(f.subs, [['sub', 'r/all'], ['sub', 'r/lake']]);
   assert.deepStrictEqual(status, [true]);
   f.handlers.message('r/lake', pose(A), {});
   f.handlers.message('r/sea', pose(A), {});
@@ -462,20 +467,32 @@ test('내 말이 안 돌아와도 새로 친 말이 재전송에 밀려 늦어�
   assert.strictEqual(new Set(sent.filter(m => m.t).map(m => m.t)).size, 25);
 });
 
+test('보내는 길이 먹통이던 동안 한 말은 새로 연결한 뒤에 전해진다', () => {
+  const { link, sent, run, f } = paced({ echo: false });
+  link.chat('나', '들어가라');
+  idle(link, run, 14000); // 그 사이에 다시 구독하고, 새 연결을 연다
+  assert.strictEqual(f.opened.length, 2);
+  run(18000);
+  const before = sent.filter(m => m.t).length;
+  f.handlers.connect();
+  run(19000);
+  assert.strictEqual(sent.filter(m => m.t).length, before + 1);
+});
+
 // 서 있어도 위치를 2초마다 보낸다
 const idle = (link, run, until) => { for (let t = 0; t <= until; t += 2000) { run(t); link.pose('나', { x: 0, z: 0, yaw: 0 }); } };
 
 test('내 것이 계속 돌아오면 연결을 건드리지 않는다', () => {
   const { link, run, f } = paced();
   idle(link, run, 60000);
-  assert.strictEqual(f.subs.length, 1);
+  assert.strictEqual(f.subs.length, 2);
   assert.strictEqual(f.opened.length, 1);
 });
 
 test('내 것이 하나도 안 돌아오면 다시 구독하고, 그래도 조용하면 새로 연결한다', () => {
   const { link, sent, run, f } = paced({ echo: false });
   idle(link, run, 8000);
-  assert.deepStrictEqual(f.subs, [['sub', 'r/lake'], ['sub', 'r/lake']]);
+  assert.deepStrictEqual(f.subs, [['sub', 'r/all'], ['sub', 'r/lake'], ['sub', 'r/all'], ['sub', 'r/lake']]);
   assert.strictEqual(f.opened.length, 1);
   idle(link, run, 16000);
   assert.strictEqual(f.opened.length, 2, '새 연결');
@@ -486,6 +503,126 @@ test('내 것이 하나도 안 돌아오면 다시 구독하고, 그래도 조�
   f.handlers.connect();
   run(20000);
   assert.ok(sent.some(m => m.t === '다시 붙는 중'));
+});
+
+// ---- 이벤트 ----
+const command = (act, spec, at = 1e12) => ({ from: A, act, to: '', text: JSON.stringify(spec), at });
+
+test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이거나 버린다', () => {
+  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":99,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1 });
+  for (const bad of ['', 'x', 'null', '[]', '{}', '{"m":0}', '{"m":9999,"luck":5}']) assert.strictEqual(Boost.parse('event', bad), null, bad);
+  assert.deepStrictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"night"}'), { m: 60, weather: 'fog', time: 'night' });
+  assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"태풍","time":"night"}'), null);
+  assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"toString"}'), null);
+  assert.deepStrictEqual(Boost.parse('gift', '{"coin":5000}'), { coin: 5000 });
+  assert.deepStrictEqual(Boost.parse('gift', '{"luck":5,"m":10}'), { luck: 5, m: 10 });
+  for (const bad of ['{"coin":-5}', '{"coin":1e12}', '{"coin":"9"}', '{"luck":5}', '{"luck":1000,"m":5}']) assert.strictEqual(Boost.parse('gift', bad), null, bad);
+  assert.strictEqual(Boost.parse('kick', '{"m":5}'), null);
+});
+
+test('켜 둔 이벤트는 정한 시간만 살아 있고, 남은 시간을 알려 준다', () => {
+  const c = command('event', { m: 10, luck: 5 });
+  assert.strictEqual(Boost.life(c), 600000);
+  assert.strictEqual(Boost.current(c, 1e12 + 60000).left, 540);
+  assert.strictEqual(Boost.current(c, 1e12 + 600000), null);
+  assert.strictEqual(Boost.current(undefined, 1e12), null);
+  assert.strictEqual(Boost.life({ act: 'kick', text: '{"m":60}', at: 0 }), 0, '내보내기는 오래 살아 있지 않는다');
+});
+
+test('배수는 곱해지고 100 을 안 넘고, 이름표로 읽힌다', () => {
+  assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1 });
+  assert.strictEqual(Boost.combine({ luck: 10 }, { luck: 50 }).luck, 100);
+  assert.strictEqual(Boost.label(Boost.combine({ luck: 5 }, { coin: 2 })), '행운 ×5 · 코인 ×2');
+  assert.strictEqual(Boost.label(Boost.none()), '');
+});
+
+test('깜짝 이벤트는 20분마다 5분, 대회와 안 겹치고 다음 것을 미리 알려 준다', () => {
+  let on = 0;
+  const kinds = new Set();
+  for (let s = 0; s < 7200; s++) {
+    const now = 1.7e12 + s * 1000, e = Boost.surprise(now);
+    assert.ok(e.left > 0 && Boost.label(e));
+    if (!e.active) { assert.strictEqual(Boost.label(Boost.surprise(now + e.left * 1000)), Boost.label(e)); continue; }
+    on++;
+    kinds.add(Boost.label(e));
+    assert.ok(!Env.contest(now).active);
+  }
+  assert.strictEqual(on, 1800);
+  assert.ok(kinds.size >= 4, [...kinds].join());
+});
+
+test('행운이 오르면 희귀 이상이 뚜렷이 늘고, 평소에는 전설이 드물다', () => {
+  const rate = (place, luck) => {
+    const rand = seeded(7), n = 20000, c = ctx({ place, boost: { luck, bite: 1, big: 1 } }), got = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < n; i++) got[Fishing.pick(c, 1, false, rand).rarity]++;
+    return { rare: (got[3] + got[4] + got[5]) / n, legend: got[5] / n };
+  };
+  for (const place of PLACES) {
+    const plain = rate(place, 1), lucky = rate(place, 5), wild = rate(place, 100);
+    assert.ok(plain.rare > .05 && plain.rare < .16 && plain.legend < .01, place + JSON.stringify(plain));
+    assert.ok(lucky.rare > plain.rare * 2.5, place + JSON.stringify([plain, lucky]));
+    assert.ok(wild.rare > .85, place + JSON.stringify(wild));
+  }
+});
+
+test('이벤트: 큰 물고기·빠른 입질·코인·경험치 배수가 실제로 먹힌다', () => {
+  const avg = big => { const rand = seeded(3), c = ctx({ boost: { luck: 1, bite: 1, big } }); let sum = 0, n = 0; for (let i = 0; i < 6000; i++) { const f = Fishing.pick(c, .5, false, rand); if (f.name === '붕어') { sum += f.cm; n++; } } return sum / n; };
+  assert.ok(avg(3) > avg(1) * 1.2, [avg(1), avg(3)].join());
+  const wait = bite => { const rand = seeded(5), c = ctx({ boost: { luck: 1, bite, big: 1 } }), f = Fishing.create(); Fishing.press(f, c, rand); Fishing.step(f, .3, {}, c, rand); Fishing.release(f, c); while (f.phase === 'flying') Fishing.step(f, .1, {}, c, rand); return f.wait; };
+  assert.ok(Math.abs(wait(3) - wait(1) / 3) < 1e-9 && wait(10) >= .7);
+  const fish = { name: '붕어', rarity: 1, cm: 30 }, info = boost => ({ place: 'lake', band: 'day', weather: 'clear', boost });
+  const one = Progress.record(Save.blank(), fish, info()), many = Progress.record(Save.blank(), fish, info({ coin: 3, xp: 2 }));
+  assert.strictEqual(many.coins, one.coins * 3);
+  assert.strictEqual(many.xp, one.xp * 2);
+});
+
+test('레벨에 필요한 경험치를 거꾸로 셈한다', () => {
+  for (const lv of [1, 2, 7, 50, 200]) assert.strictEqual(Progress.level(Progress.xpFor(lv)).level, lv);
+  assert.strictEqual(Progress.level(Progress.xpFor(7) - 1).level, 6);
+});
+
+test('모든 낚시터에 가는 것은 따로 오가고, 채팅·위치는 그 길로 못 들어온다', () => {
+  const f = fakeMqtt(), got = [];
+  const link = Net.link({ mqtt: f.mqtt, url: 'x', root: 'r', id: B, gap: 0, later: () => {}, onMessage: m => got.push(m), onStatus() {} });
+  f.client.connected = true;
+  f.handlers.connect();
+  assert.deepStrictEqual(f.subs, [['sub', 'r/all']], '메뉴에서도 이벤트는 듣는다');
+  assert.ok(link.ask('나'));
+  assert.deepStrictEqual(f.sent.pop(), ['r/all', { id: B, n: '나', k: 1, q: 1 }]);
+  const c = Object.assign(command('event', { m: 10, luck: 5 }), { sig: 's' });
+  link.admin('나', c, true);
+  const [topic, sent] = f.sent.pop();
+  assert.strictEqual(topic, 'r/all');
+  assert.strictEqual(sent.by, A, '남이 켠 이벤트를 전할 때는 원래 사람을 적는다');
+  const C = 'c'.repeat(10);
+  f.handlers.message('r/all', JSON.stringify(Object.assign(sent, { id: C })), {});
+  assert.strictEqual(got.length, 1);
+  assert.deepStrictEqual([got[0].kind, got[0].id, got[0].from, got[0].everywhere, got[0].text], ['admin', C, A, true, c.text]);
+  f.handlers.message('r/all', JSON.stringify({ id: C, n: '도배꾼', t: '모두에게 광고' }), {});
+  f.handlers.message('r/all', pose(C), {});
+  assert.strictEqual(got.length, 1);
+  assert.strictEqual(link.chat('나', '메뉴에서 말하기'), null);
+});
+
+// 진짜 열쇠 대신 시험용 열쇠로 확인한다
+test('관리자 명령: 서명한 그대로일 때만, 이벤트는 켜져 있는 동안만 통한다', async () => {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const url = b => Buffer.from(b).toString('base64url'), pub = url(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const sign = async (c, where) => Object.assign(c, { sig: url(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(JSON.stringify([where, c.from, c.act, c.to, c.text, c.at])))) });
+  const c = await sign(command('event', { m: 30, luck: 5 }), '/*'), t = c.at, min = 60000;
+  const ok = (cmd, where, now) => Admin.verify(cmd, where, now, pub, Boost.life(cmd));
+  assert.ok(await ok(c, '/*', t));
+  assert.ok(await ok(c, '/*', t + 29 * min), '켜져 있는 동안은 나중에 전해 받아도');
+  assert.ok(!(await ok(c, '/*', t + 31 * min)));
+  assert.ok(!(await ok(c, '/*', t - 6 * min)), '미래에서 온 것');
+  assert.ok(!(await ok(c, '/lake', t)), '다른 곳으로 옮겨 붙이기');
+  assert.ok(!(await ok({ ...c, text: c.text.replace('5', '9') }, '/*', t)), '배수 고치기');
+  assert.ok(!(await ok({ ...c, text: '{"m":120,"luck":5}' }, '/*', t + 40 * min)), '시간 늘리기');
+  assert.ok(!(await ok({ ...c, from: B }, '/*', t)));
+  const gift = await sign({ from: A, act: 'gift', to: B, text: '{"coin":500,"m":120}', at: t }, '/lake');
+  assert.ok(await ok(gift, '/lake', t + 4 * min));
+  assert.ok(!(await ok(gift, '/lake', t + 6 * min)), '선물은 오래된 것을 다시 보내도 안 통한다');
+  assert.ok(!(await Admin.verify(c, '/*', t)), '진짜 열쇠로 서명한 것이 아니면');
 });
 
 // ---- 조작 ----
