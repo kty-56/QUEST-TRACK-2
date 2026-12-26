@@ -15,8 +15,6 @@ h1 { font-size: clamp(32px, 6vw, 56px); }
 #places button { display: block; text-align: left; padding: 14px; }
 #places strong { display: block; font-size: 22px; }
 #places small { display: block; color: #cfe6f7; }
-.tier { display: inline-block; min-width: 2.4em; text-align: center; border-radius: 6px; padding: 0 6px; background: #5b6673; color: #fff; }
-
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #hud button { pointer-events: auto; }
 #info { position: absolute; left: 12px; top: 12px; background: rgba(5, 15, 26, .7); border-radius: 10px; padding: 8px 12px; }
@@ -32,21 +30,16 @@ h1 { font-size: clamp(32px, 6vw, 56px); }
 #needle { position: absolute; top: 0; width: 6px; height: 100%; margin-left: -3px; background: #fff; }
 #progress { height: 100%; width: 0; background: #ffd166; }
 
-.panel { display: flex; flex-direction: column; gap: 10px; width: min(760px, 100%); max-height: 100%; background: #0e2538; border: 1px solid #5fa8d3; border-radius: 16px; padding: 16px; }
-.panel.narrow { width: min(480px, 100%); }
-#battle header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
-.hp { height: 14px; background: #06121d; border-radius: 7px; overflow: hidden; }
-.hp div { height: 100%; width: 100%; background: #4cd964; transition: width .4s; }
-#foeHp { background: #ff6b6b; }
-#clock { font-size: 30px; min-width: 2.5em; text-align: center; }
-#clock.low { color: #ff6b6b; }
-#log { display: flex; flex-direction: column; gap: 8px; flex: 0 1 420px; height: 46vh; min-height: 130px; overflow-y: auto; background: #06121d; border-radius: 10px; padding: 10px; }
-.msg { flex-shrink: 0; max-width: 85%; border-radius: 12px; padding: 8px 12px; background: #27435c; align-self: flex-start; overflow-wrap: anywhere; }
-.msg.me { align-self: flex-end; background: #1f6f54; }
-.msg.note { align-self: center; background: none; color: #a9c6de; font-size: 14px; text-align: center; }
-.msg small { display: block; color: #ffe9a8; }
-#status { min-height: 1.5em; color: #ffd166; font-size: 14px; }
-#compose { display: flex; gap: 8px; }
-#compose button { white-space: nowrap; }
+.panel { display: flex; flex-direction: column; gap: 10px; width: min(480px, 100%); max-height: 100%; background: #0e2538; border: 1px solid #5fa8d3; border-radius: 16px; padding: 16px; }
+#nickRow input { width: 14em; }
+#people { position: absolute; right: 12px; top: 64px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; max-height: 45vh; overflow: auto; pointer-events: auto; }
+#people div { background: rgba(5, 15, 26, .7); border-radius: 8px; padding: 2px 4px 2px 10px; font-size: 14px; }
+#people button { font-size: 12px; padding: 0 8px; margin-left: 8px; }
+#chat { position: absolute; left: 12px; bottom: 76px; width: min(360px, 44vw); }
+#chatLog { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; max-height: 34vh; overflow: hidden; }
+#chatLog p { background: rgba(5, 15, 26, .65); border-radius: 8px; padding: 2px 8px; font-size: 14px; overflow-wrap: anywhere; flex-shrink: 0; }
+#chatLog p b { color: #ffd166; margin-right: 6px; }
+#chatLog p.note { color: #a9c6de; font-size: 13px; }
+#chatLine { margin-top: 6px; pointer-events: auto; }
 ul { list-style: none; max-height: 50vh; overflow: auto; }
 li { display: flex; justify-content: space-between; border-bottom: 1px solid #27435c; padding: 6px 0; }

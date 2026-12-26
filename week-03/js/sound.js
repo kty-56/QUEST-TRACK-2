@@ -2,8 +2,7 @@
 (function (root) {
   'use strict';
   const TUNES = {
-    cast: [300, 180], bite: [880, 880, 880], caught: [523, 659, 784, 1046], lost: [300, 200],
-    hit: [220, 110], hurt: [150, 90], win: [523, 659, 784, 1046, 1318], lose: [392, 330, 262, 196]
+    cast: [300, 180], bite: [880, 880, 880], caught: [523, 659, 784, 1046], lost: [300, 200], chat: [660]
   };
   let ctx;
   function play(name) {

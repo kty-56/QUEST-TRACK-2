@@ -1,31 +1,100 @@
-// 게임 흐름: 지도 → 낚시터 → 낚시 / 말싸움
+// 게임 흐름: 지도 → 낚시터(낚시 + 같은 곳 사람들과 채팅)
 (function () {
   'use strict';
   const { $, show, text } = UI;
-  const KEY_SLOT = 'week03.apiKey';
-  const ERRORS = {
-    key: 'API 키가 틀렸거나 권한이 없어. 키를 다시 넣어 줘.',
-    rate: '요청이 너무 많거나 한도를 넘었어. 잠깐 뒤에 다시 말해.',
-    network: '연결이 안 돼. 인터넷을 확인하고 다시 말해.',
-    api: 'AI 서버에서 오류가 났어. 다시 말해.',
-    refusal: 'AI 가 이 말은 채점을 거절했어. 다른 말로 해 봐.',
-    broken: '심판 답이 깨졌어. 다시 말해.',
-    billing: 'API 크레딧이 없어. console.anthropic.com 의 결제(Billing)에서 충전해 줘.',
-    request: 'API 가 요청을 거절했어.'
-  };
+  const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+  const ROOT_TOPIC = 'fishchat-7f3k9q/v1';
+  const NICK_SLOT = 'week03.nick';
 
   let storage;
-  try { storage = window.localStorage; storage.getItem(KEY_SLOT); }
+  try { storage = window.localStorage; storage.getItem(NICK_SLOT); }
   catch (e) { storage = { getItem: () => null, setItem() {}, removeItem() {} }; }
+  storage.removeItem('week03.apiKey'); // 예전 AI 버전이 남긴 키는 지운다
+
+  // 주소 뒤에 ?room=이름 을 붙이면 그 이름끼리 따로 모인다
+  const roomName = (new URLSearchParams(location.search).get('room') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+  const myId = Array.from(crypto.getRandomValues(new Uint8Array(10)), n => (n % 36).toString(36)).join('');
+  const room = Net.createRoom(myId);
 
   const save = Save.load(storage);
   const fishing = Fishing.create();
   const keys = {};
-  let mode = 'menu', place = null, fight = null, mouseDown = false, judge = null, fakeJudge = null, last = performance.now();
+  let nick = Net.cleanNick(storage.getItem(NICK_SLOT) || '낚시꾼' + Math.floor(1000 + Math.random() * 9000));
+  let mode = 'menu', place = null, mouseDown = false, online = false, link = null, last = performance.now();
+  let sentPose = '', sentAt = 0;
 
-  const apiKey = () => storage.getItem(KEY_SLOT) || '';
-  const npcsOf = id => DATA.npcs.filter(n => n.place === id);
-  const modalOpen = () => !$('keybox').classList.contains('hidden') || !$('dex').classList.contains('hidden');
+  const typing = () => document.activeElement === $('chatLine');
+  const dexOpen = () => !$('dex').classList.contains('hidden');
+
+  // ---- 온라인 ----
+  function sendPose(force) {
+    if (!link || mode !== 'field') return;
+    const p = World.position(), now = Date.now();
+    const sign = [p.x, p.z, p.yaw].map(v => v.toFixed(1)).join();
+    if (!force && sign === sentPose && now - sentAt < 2000) return; // 가만히 있으면 2초마다
+    sentPose = sign;
+    sentAt = now;
+    link.pose(nick, p.x, p.z, p.yaw);
+  }
+
+  function onMessage(m) {
+    const known = room.list().find(p => p.id === m.id);
+    if (!room.receive(m, Date.now())) return;
+    if (m.kind === 'pose' && !known) {
+      UI.chat('', `${m.nick} 님이 여기 있어`);
+      World.setPeers(room.list());
+      sendPose(true); // 새로 온 사람이 나를 바로 보게
+    }
+    if (m.kind === 'bye' && known) UI.chat('', `${known.nick} 님이 나갔어`);
+    if (m.kind === 'chat') {
+      UI.chat(m.nick, m.text);
+      World.bubble(m.id, m.text);
+      Sound.play('chat');
+    }
+  }
+
+  function netLabel() {
+    if (!link) return '채팅을 못 불러왔어 (낚시는 돼)';
+    if (!online) return '채팅 서버 연결 중…';
+    return `여기 ${room.list().length + 1}명` + (roomName ? ` · 방 ${roomName}` : '');
+  }
+
+  function sync() {
+    if (mode !== 'field') return;
+    sendPose(false);
+    room.prune(Date.now());
+    World.setPeers(room.list());
+    UI.people(room.list(), block);
+    text('hudNet', netLabel());
+  }
+
+  function block(id, name) {
+    room.mute(id);
+    UI.chat('', `${name} 님을 차단했어`);
+    sync();
+  }
+
+  // ---- 채팅 입력 ----
+  function openChat() {
+    release();
+    if (fishing.phase !== 'reeling') show('chatLine', true);
+    $('chatLine').focus();
+  }
+
+  function closeChat() {
+    $('chatLine').value = '';
+    $('chatLine').blur();
+    show('chatLine', false);
+  }
+
+  function sendChat() {
+    const value = $('chatLine').value;
+    if (!value.trim()) return closeChat();
+    const sent = link && link.chat(nick, value, Date.now());
+    if (!sent) return UI.toast(online ? '너무 빨라. 잠깐 뒤에 보내' : '아직 채팅 서버에 연결 안 됐어');
+    UI.chat(nick, sent);
+    closeChat();
+  }
 
   // ---- 이동 ----
   function release() {
@@ -40,28 +109,40 @@
 
   function go(id) {
     place = DATA.places.find(p => p.id === id);
+    nick = Net.cleanNick($('nick').value || nick);
+    $('nick').value = nick;
+    storage.setItem(NICK_SLOT, nick);
     mode = 'field';
-    World.load(id, npcsOf(id), save.beaten);
+    room.clear();
+    World.load(id);
     stopFishing();
+    UI.clearChat();
+    closeChat();
+    if (link) link.join(id);
     show('menu', false);
     show('hud', true);
     text('hudPlace', place.name);
     UI.toast(`${place.name}에 도착했다`);
+    if (document.activeElement) document.activeElement.blur();
+    sync();
+    sendPose(true);
   }
 
   function toMap() {
     mode = 'menu';
     release();
     stopFishing();
+    closeChat();
+    if (link) link.leave();
+    room.clear();
     if (document.pointerLockElement) document.exitPointerLock();
-    UI.menu(save, go);
     show('hud', false);
     show('menu', true);
   }
 
   // ---- 낚시 ----
   function act() {
-    if (mode !== 'field' || modalOpen()) return;
+    if (mode !== 'field' || dexOpen()) return;
     if (['idle', 'caught', 'lost'].includes(fishing.phase)) {
       if (!World.nearWater()) return UI.toast('물가에 더 가까이 가야 해');
       Fishing.cast(fishing, Math.random);
@@ -91,153 +172,35 @@
     if (fishing.phase === 'waiting') return '기다리는 중… (클릭하면 걷기)';
     if (fishing.phase === 'bite') return '입질! 지금 클릭!';
     if (fishing.phase === 'reeling') return '눌렀다 뗐다 하며 초록 칸을 유지해';
-    const npc = World.nearNpc();
-    if (npc) return `E : ${npc.name}(${UI.tierName(npc.tier)}) 에게 시비 걸기`;
-    if (!document.pointerLockElement) return '화면을 클릭하면 마우스로 둘러볼 수 있어';
-    return World.nearWater() ? '클릭: 낚싯대 던지기' : '물가나 사람 쪽으로 가 보자';
-  }
-
-  // ---- 말싸움 ----
-  function openKeys(why) {
-    text('keyWhy', why || '말싸움 상대와 심판은 AI 라서 네 API 키가 필요해.');
-    text('keyState', apiKey() ? '저장된 키가 있어.' : '저장된 키가 없어.');
-    $('keyInput').value = '';
-    release();
-    if (document.pointerLockElement) document.exitPointerLock();
-    show('keybox', true);
-    $('keyInput').focus(); // 붙여넣은 키가 채팅칸으로 가면 안 된다
-  }
-
-  function closeKeys() {
-    show('keybox', false);
-    $('keyInput').value = '';
-    if (mode === 'battle') $('line').focus();
-  }
-
-  function saveKey() {
-    const value = $('keyInput').value.trim();
-    if (!value) return text('keyState', '키를 입력해 줘.');
-    storage.setItem(KEY_SLOT, value);
-    judge = null;
-    if (mode === 'battle') text('status', '키를 저장했어. 다시 말해 봐.');
-    closeKeys();
-  }
-
-  function challenge(tier) {
-    const npc = DATA.npcs.find(n => n.tier === tier);
-    if (!npc || mode !== 'field') return;
-    if (!apiKey() && !fakeJudge) return openKeys('말싸움을 하려면 API 키를 먼저 넣어 줘.');
-    release();
-    stopFishing();
-    if (document.pointerLockElement) document.exitPointerLock();
-    mode = 'battle';
-    fight = { npc, b: Rules.newBattle(tier), history: [], left: Rules.TIME_LIMIT };
-    UI.openBattle(npc, save.tier);
-    UI.battle(fight.b, fight.left);
-    $('line').focus();
-  }
-
-  function finish() {
-    const { b, npc } = fight;
-    const before = save.tier;
-    if (b.result === 'win') {
-      save.tier = Rules.nextTier(save.tier, b);
-      if (!save.beaten.includes(npc.tier)) save.beaten.push(npc.tier);
-      Save.write(storage, save);
-    }
-    Sound.play(b.result === 'win' ? 'win' : 'lose');
-    const up = save.tier > before ? ` 티어 상승: ${UI.tierName(before)} → ${UI.tierName(save.tier)}` : '';
-    UI.say('note', { win: '🏆 말싸움 승리!', lose: '💀 말문이 막혀 버렸다. 패배.', draw: '🤝 무승부.' }[b.result] + up);
-    text('status', '');
-  }
-
-  async function submit(value) {
-    const line = String(value).trim().slice(0, 200);
-    const now = fight;
-    if (mode !== 'battle' || modalOpen() || !line || now.b.busy || now.b.result) return;
-    now.b.busy = true;
-    text('status', `${now.npc.name} 이(가) 생각 중…`);
-    UI.battle(now.b, now.left);
-    try {
-      if (!fakeJudge && !judge) judge = await AI.connect(apiKey());
-      const verdict = await (fakeJudge || judge)({
-        npc: now.npc, tierName: UI.tierName(now.npc.tier), history: now.history.slice(), line, biggest: Save.biggest(save)
-      });
-      if (fight !== now || mode !== 'battle') return; // 기다리는 사이에 도망간 경우
-      const r = Rules.playTurn(now.b, line, verdict);
-      const p = verdict.player;
-      UI.say('me', line, `논리 ${p.logic} · 드립 ${p.drip} → -${r.toFoe}` + (r.toFoe === 0 && p.logic + p.drip > 0 ? ' (했던 말 반복!)' : ` · ${p.comment}`));
-      if (r.toMe > 0 || now.b.foe > 0) UI.say('foe', verdict.reply.text, `내 멘탈 -${r.toMe}`);
-      now.history.push({ me: line, foe: verdict.reply.text });
-      Sound.play(r.toFoe >= r.toMe ? 'hit' : 'hurt');
-      $('line').value = '';
-      now.left = Rules.TIME_LIMIT;
-      text('status', '');
-      if (now.b.result) finish();
-    } catch (err) {
-      if (fight !== now || mode !== 'battle') return;
-      const kind = AI.errorKind(err);
-      console.warn('말싸움 판정 실패:', kind, err.message);
-      now.left = Rules.TIME_LIMIT; // 실패한 시도가 시간 초과로 턴을 먹지 않게
-      const why = kind === 'request' ? ` (${String(err.message).slice(0, 120)})` : '';
-      text('status', ERRORS[kind] + why + ' (턴은 그대로야)');
-      if (kind === 'key') { judge = null; openKeys(ERRORS.key); }
-    } finally {
-      now.b.busy = false;
-      if (fight === now && mode === 'battle') {
-        UI.battle(now.b, now.left);
-        if (!modalOpen()) $('line').focus();
-      }
-    }
-  }
-
-  function leave() {
-    const tier = fight.npc.tier;
-    fight = null;
-    mode = 'field';
-    show('battle', false);
-    $('line').blur();
-    text('hudTier', UI.tierName(save.tier));
-    // 이긴 상대의 머리 위 표시를 갱신하되 서 있던 자리는 유지
-    if (save.beaten.includes(tier)) World.mark(tier);
-  }
-
-  function tickBattle(dt) {
-    const { b } = fight;
-    if (b.result || b.busy || modalOpen()) return;
-    fight.left -= dt;
-    if (fight.left <= 0) {
-      const r = Rules.timeout(b);
-      UI.say('note', `⏰ 말문이 막혔다! 멘탈 -${r.toMe}`);
-      Sound.play('hurt');
-      fight.left = Rules.TIME_LIMIT;
-      if (b.result) finish();
-    }
-    UI.battle(b, fight.left);
+    if (typing()) return '';
+    if (!document.pointerLockElement) return '화면 클릭: 마우스로 둘러보기 · Enter: 채팅';
+    return World.nearWater() ? '클릭: 낚싯대 던지기 · Enter: 채팅' : '물가로 가 보자 · Enter: 채팅';
   }
 
   // ---- 입력 ----
   document.addEventListener('keydown', e => {
-    if (e.code === 'Escape') {
-      if (modalOpen()) { show('dex', false); closeKeys(); }
-      return;
-    }
-    if (mode !== 'field' || modalOpen()) return;
+    if (e.code === 'Escape') return show('dex', false);
+    if (mode !== 'field' || dexOpen() || typing()) return;
     // 한글 입력 상태에서도 되도록 code 로 본다
-    if (e.code === 'KeyE') {
-      e.preventDefault();
-      const npc = World.nearNpc();
-      if (npc && !e.repeat) challenge(npc.tier);
-      return;
-    }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); return openChat(); }
     if (e.code === 'KeyM') return toMap();
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) act(); }
     keys[e.code] = true;
   });
+  $('chatLine').addEventListener('keydown', e => {
+    e.stopPropagation(); // 같은 Enter 가 채팅창을 다시 열지 않게
+    if (e.key === 'Escape') return closeChat();
+    // 한글 조합 중의 Enter 는 글자 확정용이므로 보내지 않는다
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    sendChat();
+  });
+  $('chatLine').addEventListener('blur', () => { if (!$('chatLine').value) show('chatLine', false); });
   document.addEventListener('keyup', e => { delete keys[e.code]; });
   window.addEventListener('blur', release);
   $('view').addEventListener('mousedown', e => {
     if (e.button !== 0 || mode !== 'field') return;
+    if (typing()) closeChat();
     if (!document.pointerLockElement) {
       const p = $('view').requestPointerLock();
       if (p && p.catch) p.catch(() => {});
@@ -250,29 +213,11 @@
   document.addEventListener('mousemove', e => {
     if (mode === 'field' && document.pointerLockElement) World.look(e.movementX, e.movementY);
   });
-
-  $('line').addEventListener('keydown', e => {
-    // 한글 조합 중의 Enter 는 글자 확정용이므로 보내지 않는다
-    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-    e.preventDefault();
-    submit($('line').value);
-  });
-  $('send').onclick = () => submit($('line').value);
-  $('leave').onclick = leave;
   $('btnMap').onclick = () => { $('btnMap').blur(); toMap(); };
-  $('btnKey').onclick = () => openKeys();
-  $('btnDex').onclick = () => { UI.dex(save); show('dex', true); };
+  $('btnDex').onclick = () => { $('btnDex').blur(); UI.dex(save); show('dex', true); };
   $('dexClose').onclick = () => show('dex', false);
-  $('keyClose').onclick = closeKeys;
-  $('keySave').onclick = saveKey;
-  $('keyInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); saveKey(); }
-  });
-  $('keyDelete').onclick = () => {
-    storage.removeItem(KEY_SLOT);
-    judge = null;
-    text('keyState', '키를 지웠어.');
-  };
+  window.addEventListener('pagehide', () => { if (link) link.leave(); });
+  window.addEventListener('pageshow', e => { if (e.persisted && link && mode === 'field') link.join(place.id); });
 
   // ---- 루프 ----
   function frame(now) {
@@ -280,12 +225,8 @@
     last = now;
     if (mode === 'field') {
       World.update(dt, keys);
-      if (!modalOpen()) stepFishing(dt);
+      if (!dexOpen()) stepFishing(dt);
       UI.field(fishing, hint());
-      World.render();
-    } else if (mode === 'battle') {
-      tickBattle(dt);
-      World.update(dt, {});
       World.render();
     }
     requestAnimationFrame(frame);
@@ -293,9 +234,8 @@
 
   // 자동 점검용
   window.__game = {
-    go, challenge, submit,
-    setJudge: fn => { fakeJudge = fn; },
-    state: () => ({ mode, save, fishing, battle: fight && fight.b, left: fight && fight.left, pos: place && World.position() })
+    go,
+    state: () => ({ mode, save, fishing, online, nick, peers: room.list(), shown: place && World.peerCount(), pos: place && World.position() })
   };
 
   if (!window.THREE) {
@@ -303,6 +243,15 @@
     return;
   }
   World.init($('view'));
-  UI.menu(save, go);
+  UI.menu(go);
+  $('nick').value = nick;
+  if (window.mqtt) {
+    link = Net.link({
+      mqtt: window.mqtt, url: BROKER, id: myId,
+      root: ROOT_TOPIC + (roomName ? '/' + roomName : ''),
+      onMessage, onStatus: on => { online = on; if (on) sendPose(true); }
+    });
+  }
+  setInterval(sync, 150); // 탭이 뒤에 있어도 신호는 계속 보낸다
   requestAnimationFrame(frame);
 })();

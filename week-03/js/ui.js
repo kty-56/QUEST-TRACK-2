@@ -3,9 +3,9 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
-  const tierName = t => (t < 0 ? '무티어' : Rules.TIERS[t]);
   const text = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
 
+  // 남이 보낸 글은 항상 textContent 로만 넣는다
   function el(tag, cls, value) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -13,15 +13,11 @@
     return e;
   }
 
-  function menu(save, onPick) {
-    text('menuTier', tierName(save.tier));
-    text('hudTier', tierName(save.tier));
+  function menu(onPick) {
     $('places').replaceChildren(...DATA.places.map(p => {
       const b = el('button');
       b.dataset.place = p.id;
-      const won = p.tiers.filter(t => save.beaten.includes(t)).length;
-      b.append(el('strong', '', p.name), el('small', '', p.desc),
-        el('small', '', `티어 ${tierName(p.tiers[0])} ~ ${tierName(p.tiers[p.tiers.length - 1])} · 이긴 상대 ${won}/${p.tiers.length}`));
+      b.append(el('strong', '', p.name), el('small', '', p.desc));
       b.onclick = () => onPick(p.id);
       return b;
     }));
@@ -36,41 +32,29 @@
     }) : [el('li', '', '아직 잡은 물고기가 없어.')]));
   }
 
-  // 말풍선 하나. note 는 작은 글씨(점수 등)
-  function say(who, value, note) {
-    const d = el('div', 'msg ' + who, value);
-    if (note) d.append(el('small', '', note));
-    $('log').append(d);
-    $('log').scrollTop = $('log').scrollHeight;
+  // who 가 없으면 안내 글
+  function chat(who, value) {
+    const p = el('p', who ? '' : 'note');
+    if (who) p.append(el('b', '', who));
+    p.append(document.createTextNode(value));
+    $('chatLog').append(p);
+    while ($('chatLog').children.length > 8) $('chatLog').firstChild.remove();
   }
 
-  function openBattle(npc, myTier) {
-    text('myTier', tierName(myTier));
-    text('foeName', npc.name);
-    text('foeTier', tierName(npc.tier));
-    $('log').replaceChildren();
-    $('line').value = '';
-    text('status', '');
-    text('leave', '도망가기');
-    show('compose', true);
-    show('battle', true);
-    say('foe', npc.opener);
-  }
+  const clearChat = () => $('chatLog').replaceChildren();
 
-  function battle(b, left) {
-    $('myHp').style.width = b.me + '%';
-    $('foeHp').style.width = b.foe + '%';
-    text('myHpText', '멘탈 ' + b.me);
-    text('foeHpText', '멘탈 ' + b.foe);
-    text('clock', b.result ? '끝' : String(Math.ceil(left)));
-    $('clock').classList.toggle('low', !b.result && left <= 10);
-    text('turns', `${b.turn} / ${Rules.MAX_TURNS} 턴`);
-    $('send').disabled = b.busy;
-    $('line').readOnly = b.busy;
-    if (b.result) {
-      show('compose', false);
-      text('leave', '낚시터로 돌아가기');
-    }
+  let shown = '';
+  function people(list, onBlock) {
+    const sign = JSON.stringify(list.map(p => [p.id, p.nick]));
+    if (sign === shown) return; // 바뀔 때만 다시 그려야 버튼이 눌린다
+    shown = sign;
+    $('people').replaceChildren(...list.map(p => {
+      const row = el('div', '', p.nick);
+      const b = el('button', '', '차단');
+      b.onclick = () => onBlock(p.id, p.nick);
+      row.append(b);
+      return row;
+    }));
   }
 
   function field(f, hint) {
@@ -89,5 +73,5 @@
     toastTimer = setTimeout(() => text('toast', ''), 2500);
   }
 
-  root.UI = { $, show, text, tierName, menu, dex, say, openBattle, battle, field, toast };
+  root.UI = { $, show, text, menu, dex, chat, clearChat, people, field, toast };
 })(this);
