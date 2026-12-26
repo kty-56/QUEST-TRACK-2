@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const NAMES = { luck: '행운', coin: '코인', xp: '경험치', bite: '입질', big: '대물' };
-  const KEYS = Object.keys(NAMES), MAX = 10, LUCK_MAX = 100, MIN = 60000, LONGEST = 120, COIN_MAX = 999999999;
+  const KEYS = Object.keys(NAMES), MAX = 10, LUCK_MAX = 100, MIN = 60000, LONGEST = 120, COIN_MAX = Number.MAX_SAFE_INTEGER; // 컴퓨터가 정확히 셀 수 있는 끝
   const WEATHER = ['auto', 'clear', 'cloudy', 'rain', 'fog'], TIME = { auto: null, dawn: 6, day: 12, dusk: 18.4, night: 23 };
   const HELD = ['event', 'sky', 'contest']; // 켜 두면 끝날 때까지 이어지는 명령
   const none = () => ({ luck: 1, coin: 1, xp: 1, bite: 1, big: 1 });

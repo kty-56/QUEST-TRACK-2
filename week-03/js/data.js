@@ -148,12 +148,32 @@
     { name: '보물상자', price: 280, weight: 6, shape: 'chest' }
   ];
 
-  // power: 버티는 힘, reel: 감는 속도, cast: 던지는 거리
+  // power: 버티는 힘, reel: 감는 속도, cast: 던지는 거리, boost: 이 낚싯대만의 배수(js/boost.js 와 같은 이름)
+  // tough: 줄이 안 끊어지고 안 빠진다, adminOnly: 관리자만 쓴다
   const rods = [
     { id: 'bamboo', name: '대나무 낚싯대', price: 0, power: 1, reel: 1, cast: 1, color: '#b48a4a', desc: '처음 쓰는 낚싯대' },
+    { id: 'glass', name: '유리섬유 낚싯대', price: 250, power: 1.12, reel: 1.05, cast: 1.05, color: '#5f8f6a', desc: '대나무보다 조금 더 질기다' },
     { id: 'carbon', name: '카본 낚싯대', price: 600, power: 1.25, reel: 1.15, cast: 1.1, color: '#2f3b44', desc: '더 질기고 조금 더 멀리' },
+    { id: 'swift', name: '번개 낚싯대', price: 1500, power: 1.25, reel: 1.7, cast: 1.1, color: '#d8c23a', desc: '감는 속도가 아주 빠르다' },
+    { id: 'long', name: '원투 낚싯대', price: 1900, power: 1.4, reel: 1.2, cast: 1.5, color: '#3f6fa8', desc: '누구보다 멀리 던진다' },
     { id: 'pro', name: '프로 낚싯대', price: 2600, power: 1.6, reel: 1.3, cast: 1.2, color: '#1f5f8a', desc: '큰 물고기도 거뜬' },
-    { id: 'legend', name: '용비늘 낚싯대', price: 9000, power: 2.1, reel: 1.45, cast: 1.35, color: '#b8862b', desc: '전설을 끌어올리는 낚싯대' }
+    { id: 'clover', name: '네잎클로버 낚싯대', price: 4500, power: 1.5, reel: 1.25, cast: 1.15, color: '#3f9a4a', boost: { luck: 1.5 }, desc: '귀한 고기가 1.5배 잘 문다' },
+    { id: 'merchant', name: '상인의 낚싯대', price: 6000, power: 1.6, reel: 1.3, cast: 1.15, color: '#a8742c', boost: { coin: 1.4 }, desc: '물고기 값을 1.4배 받는다' },
+    { id: 'scholar', name: '학자의 낚싯대', price: 6000, power: 1.6, reel: 1.3, cast: 1.15, color: '#7a5fb0', boost: { xp: 1.6 }, desc: '경험치를 1.6배 받는다' },
+    { id: 'legend', name: '용비늘 낚싯대', price: 9000, power: 2.1, reel: 1.45, cast: 1.35, color: '#b8862b', desc: '전설을 끌어올리는 낚싯대' },
+    { id: 'abyss', name: '심해 낚싯대', price: 18000, power: 2.4, reel: 1.45, cast: 1.35, color: '#1c2f5c', boost: { big: 2 }, desc: '큰 놈만 골라 문다' },
+    { id: 'frost', name: '서리꽃 낚싯대', price: 32000, power: 2.4, reel: 1.55, cast: 1.35, color: '#9fd8ea', boost: { bite: 1.7 }, desc: '입질이 1.7배 빨리 온다' },
+    { id: 'solar', name: '태양 낚싯대', price: 70000, power: 2.8, reel: 1.65, cast: 1.4, color: '#e8742a', boost: { luck: 2, coin: 1.3 }, desc: '행운 2배, 물고기 값 1.3배' },
+    { id: 'galaxy', name: '은하수 낚싯대', price: 200000, power: 3.4, reel: 1.85, cast: 1.5, color: '#8a5fe0', boost: { luck: 3, big: 2, bite: 1.4, coin: 1.5 }, desc: '행운 3배, 큰 놈, 빠른 입질, 값 1.5배' },
+    { id: 'admin', name: '관리자의 낚싯대', price: 0, power: 12, reel: 4, cast: 1.6, color: '#ff3d6e', adminOnly: true, tough: true, boost: { luck: 20, big: 5, bite: 5, coin: 5, xp: 5 }, desc: '줄이 절대 안 끊어진다. 행운 20배, 나머지 5배' }
+  ];
+
+  // 부적: 10분 동안 걸리는 배수. 겹쳐 쓸 수 있고, 또 사면 시간이 늘어난다
+  const charms = [
+    { id: 'luck', name: '행운의 부적', price: 900, color: '#3f9a4a', boost: { luck: 2 }, desc: '10분 동안 귀한 고기 2배' },
+    { id: 'bell', name: '입질 방울', price: 500, color: '#d8c23a', boost: { bite: 2 }, desc: '10분 동안 입질이 2배 빨리' },
+    { id: 'giant', name: '거인의 추', price: 700, color: '#5c6f8a', boost: { big: 3 }, desc: '10분 동안 큰 물고기가 잘 문다' },
+    { id: 'book', name: '낚시 비법서', price: 600, color: '#7a5fb0', boost: { xp: 2 }, desc: '10분 동안 경험치 2배' }
   ];
 
   const baits = [
@@ -196,7 +216,7 @@
 
   const emotes = ['👋', '😂', '🎉', '😭', '👍'];
 
-  const DATA = { places, rarity, fish, junk, rods, baits, hats, floats, achievements, emotes };
+  const DATA = { places, rarity, fish, junk, rods, charms, baits, hats, floats, achievements, emotes };
   if (typeof module !== 'undefined') module.exports = DATA;
   else root.DATA = DATA;
 })(this);

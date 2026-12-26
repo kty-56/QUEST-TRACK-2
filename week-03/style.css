@@ -159,6 +159,8 @@ ol li.mine { color: var(--gold); }
 .setting > span { min-width: 120px; }
 .code { display: flex; gap: 6px; flex: 1; max-width: 380px; justify-content: flex-end; }
 .code button { white-space: nowrap; }
+select { font: inherit; color: var(--text); background: rgba(4, 16, 22, .9); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; max-width: 100%; }
+.row-item small.stats { color: var(--teal); }
 body:not(.admin) .adminOnly { display: none; }
 .adminOnly { color: var(--gold) !important; }
 #tabs .adminOnly.selected { color: #1d1503 !important; }

@@ -20,12 +20,13 @@
   // 무엇이 물었는지. 조건에 맞는 등급을 먼저 뽑고(미끼·거리·행운이 귀한 쪽을 민다) 그 안에서 어종을 고른다
   function pick(ctx, power, perfectCast, rand) {
     const { luck, big } = ctx.boost || PLAIN;
-    if (rand() < .07 / Math.sqrt(luck)) {
+    if (!ctx.want && rand() < .07 / Math.sqrt(luck)) {
       const j = weighted(DATA.junk, x => x.weight, rand);
       const price = j.shape === 'chest' ? Math.round(j.price * (.6 + rand() * 1.2)) : j.price;
       return { name: j.name, junk: true, rarity: 0, cm: 0, price, str: j.shape === 'chest' ? .5 : .12 };
     }
-    const pool = DATA.fish[ctx.place].filter(k =>
+    const want = ctx.want && Object.values(DATA.fish).flat().find(k => k.name === ctx.want); // 관리자가 고른 물고기
+    const pool = want ? [want] : DATA.fish[ctx.place].filter(k =>
       (!k.when || k.when === ctx.band) && (!k.weather || k.weather === ctx.weather) && (!k.far || power >= k.far));
     const tier = weighted([1, 2, 3, 4, 5].filter(r => pool.some(k => k.rarity === r)), r => TIER[r] * ctx.bait.boost[r]
       * (r >= 3 ? (.6 + power * .8) * (perfectCast ? 1.4 : 1) * luck : 1), rand);
@@ -113,6 +114,7 @@
     f.dist = Math.min(f.max, f.dist);
     f.slack = f.tension <= .02 ? f.slack + dt : 0;
     f.tension = Math.max(0, f.tension);
+    if (ctx.rod.tough) { f.tension = Math.min(.84, f.tension); f.slack = 0; }
     if (f.tension >= 1) return lose(f, 'snap');
     if (f.slack > SLACK_LIMIT) return lose(f, 'slip');
     if (f.dist <= 0) { f.dist = 0; f.phase = 'caught'; return 'caught'; }

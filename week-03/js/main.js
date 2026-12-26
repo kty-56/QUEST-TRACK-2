@@ -5,7 +5,7 @@
   const BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const ROOT_TOPIC = 'fishchat-7f3k9q/v1';
   const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place';
-  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', KICK_SLOT = 'week03.kicked';
+  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', KICK_SLOT = 'week03.kicked';
 
   let storage;
   try { storage = window.localStorage; storage.getItem(NICK_SLOT); }
@@ -46,12 +46,15 @@
   // ---- 이벤트 ----
   // held: 관리자가 켜 둔 명령(event·sky·contest)의 서명된 원본. 그대로 간직했다가 늦게 온 사람에게 전해 준다
   const held = {}, everywhere = roomName + '/*', myLuck = stored(LUCK_SLOT, { luck: 1, until: 0 });
+  const charms = stored(CHARM_SLOT, {}); // 부적 → 언제까지
+  let free = storage.getItem(FREE_SLOT) === '1', robot = false, robotAt = 0, robotHold = false, want = '', combo = 0;
   let boost = Boost.none(), boostLeft = 0, skySet = null, surprised = Boost.surprise(Date.now()).active;
   const live = act => Boost.current(held[act], Date.now());
 
   function refreshBoost() {
     const now = Date.now(), event = live('event'), gift = myLuck.until > now ? { luck: myLuck.luck, left: Math.ceil((myLuck.until - now) / 1000) } : null;
-    const auto = Boost.surprise(now), on = [event, auto.active && auto, gift].filter(b => b && Boost.label(b));
+    const worn = DATA.charms.filter(c => charms[c.id] > now).map(c => Object.assign({ left: Math.ceil((charms[c.id] - now) / 1000) }, c.boost));
+    const auto = Boost.surprise(now), on = [event, auto.active && auto, gift, ...worn].filter(b => b && Boost.label(b));
     boost = Boost.combine(...on);
     boostLeft = on.length ? Math.min(...on.map(b => b.left)) : 0;
     skySet = live('sky');
@@ -109,13 +112,14 @@
     };
   }
   const gear = (list, id) => list.find(x => x.id === id) || list[0];
-  const rod = () => gear(DATA.rods, save.use.rod);
+  // 관리자를 끄면 관리자 낚싯대는 저절로 기본 낚싯대가 된다
+  const rod = () => { const r = gear(DATA.rods, save.use.rod); return r.adminOnly && !admin ? DATA.rods[0] : r; };
   const ctx = () => {
     const s = sky();
-    return { place: place.id, band: Env.band(s.hour), weather: s.weather, rod: rod(), bait: gear(DATA.baits, save.use.bait), boost };
+    return { place: place.id, band: Env.band(s.hour), weather: s.weather, rod: rod(), bait: gear(DATA.baits, save.use.bait), boost: Boost.combine(boost, rod().boost), want: admin ? want : '' };
   };
   const vibrate = pattern => { if (control === 'touch' && navigator.vibrate) navigator.vibrate(pattern); };
-  const keep = () => { Save.write(storage, save); UI.wallet(save); };
+  const keep = () => { Save.write(storage, save); UI.wallet(save, admin && free); };
 
   // ---- 온라인 ----
   function sendPose(force) {
@@ -187,6 +191,8 @@
   function setAdmin(who) {
     admin = who;
     document.body.classList.toggle('admin', !!who);
+    if (!who) { free = robot = robotHold = false; want = ''; storage.removeItem(FREE_SLOT); }
+    UI.wallet(save, !!who && free);
   }
 
   async function useCode(code) {
@@ -394,9 +400,9 @@
       onGift: (to, gift) => command('gift', to, JSON.stringify(gift)),
       onMyLuck(n) { if (admin) { setLuck(n, 24 * 60); openPanel('admin'); } },
       onLevel(value) {
-        const n = Number(value);
+        const n = Number(value.replace(/[,\s]/g, ''));
         if (!admin) return;
-        if (!Number.isInteger(n) || n < 1 || n > 200) return UI.toast('1부터 200까지 숫자로 넣어 줘', 'bad');
+        if (!Number.isInteger(n) || n < 1 || n > Progress.LEVELS) return UI.toast(`1부터 ${Progress.LEVELS.toLocaleString('ko-KR')}까지 숫자로 넣어 줘`, 'bad');
         save.xp = Progress.xpFor(n);
         keep();
         sendPose(true);
@@ -407,19 +413,35 @@
       onCoins(value) {
         const n = Number(value.replace(/[,\s]/g, ''));
         if (!admin) return;
-        if (!Number.isInteger(n) || n < 0 || n > 999999999) return UI.toast('0부터 999,999,999까지 숫자로 넣어 줘', 'bad');
+        if (!Number.isInteger(n) || n < 0 || n > Boost.COIN_MAX) return UI.toast(`0부터 ${Boost.COIN_MAX.toLocaleString('ko-KR')}까지 숫자로 넣어 줘`, 'bad');
         save.coins = n;
         keep();
         Sound.play('coin');
         UI.toast(`코인을 ${n.toLocaleString('ko-KR')}으로 바꿨어`, 'gold');
         openPanel('admin');
       },
-      onDrop() { Admin.drop(storage); setAdmin(null); setLuck(1, 0); UI.toast('관리자를 껐어'); openPanel('settings'); },
+      onDrop() { Admin.drop(storage); setAdmin(null); setLuck(1, 0); if (save.use.rod === 'admin') save.use.rod = 'bamboo'; keep(); UI.toast('관리자를 껐어'); openPanel('settings'); },
       onBuy(kind, id) {
-        const result = Progress.buy(save, kind, id);
+        const result = Progress.buy(save, kind, id, { admin: !!admin, free: admin && free });
         if (result === 'bought') Sound.play('coin');
         keep();
         sendPose(true);
+        openPanel('shop');
+      },
+      free: !!admin && free, robot, want, charms,
+      onFree() { if (!admin) return; free = !free; storage.setItem(FREE_SLOT, free ? '1' : '0'); keep(); openPanel('admin'); },
+      onRobot() { if (!admin) return; robot = !robot; robotHold = false; UI.toast(robot ? '자동 낚시를 켰어. 물가에 서 있으면 알아서 낚아' : '자동 낚시를 껐어'); openPanel('admin'); },
+      onWant(name) { if (!admin) return; want = name; UI.toast(name ? `이제 ${name}만 물어` : '아무거나 물어'); },
+      onCharm(id) {
+        const c = DATA.charms.find(x => x.id === id), pay = admin && free ? 0 : c.price;
+        if (save.coins < pay) return UI.toast('코인이 모자라', 'bad');
+        save.coins -= pay;
+        charms[id] = Math.min(Math.max(Date.now(), charms[id] || 0) + 10 * 60000, Date.now() + 60 * 60000);
+        storage.setItem(CHARM_SLOT, JSON.stringify(charms));
+        refreshBoost();
+        keep();
+        Sound.play('coin');
+        UI.toast(`${c.name}! ${Boost.label(c.boost)}`, 'gold');
         openPanel('shop');
       }
     });
@@ -500,12 +522,16 @@
 
   function onCaught() {
     const fish = fishing.fish, c = ctx();
-    const r = Progress.record(save, fish, { place: c.place, band: c.band, weather: c.weather, perfect: fishing.perfect, boost });
+    // 놓치지 않고 이어 낚으면 한 마리마다 코인 5%씩, 50%까지
+    if (!fish.junk) combo++;
+    const extra = Math.min(50, Math.max(0, combo - 1) * 5);
+    const r = Progress.record(save, fish, { place: c.place, band: c.band, weather: c.weather, perfect: fishing.perfect, boost: Boost.combine(c.boost, fish.junk ? null : { coin: 1 + extra / 100 }) });
     keep();
     World.caught(fish);
     Sound.play('caught', fish.rarity);
     vibrate([80, 40, 120]);
     UI.card(fish, r, fishing.perfect, [
+      ...(extra && !fish.junk ? [`연속 ${combo}마리 · 코인 +${extra}%`] : []),
       ...(r.levelUp ? [`레벨 업! Lv.${r.levelUp}`] : []),
       ...r.quests.map(q => `과제 달성: ${Progress.questText(q)} +${q.reward}`),
       ...r.achievements.map(a => `업적 「${a.name}」 +${a.reward}`)
@@ -518,13 +544,28 @@
     if (r.levelUp || r.quests.length) Sound.play('level');
   }
 
+  // 관리자의 자동 낚시: 사람이 누르는 것과 똑같은 길로 던지고, 채고, 감는다
+  function autoFish(now) {
+    robotHold = false;
+    if (!robot || panelOpen()) return;
+    const p = fishing.phase, m = move();
+    if (['idle', 'caught', 'lost'].includes(p)) {
+      if (!robotAt) robotAt = now + (p === 'caught' ? 1800 : 700);
+      if (now < robotAt || m.fwd || m.side || !World.nearWater()) return;
+      robotAt = 0;
+      press();
+    } else if (p === 'charge' && fishing.power >= .93) cast();
+    else if (p === 'bite') press();
+    else if (p === 'reeling') robotHold = fishing.tension < .7;
+  }
+
   function stepFishing(dt) {
     const phase = fishing.phase;
     if (['idle', 'caught', 'lost'].includes(phase)) return;
     const m = move();
     if ((phase === 'waiting' || phase === 'bite') && (m.fwd || m.side)) { fishing.phase = 'idle'; return; } // 걸으면 걷는다
-    const holding = mouseDown || fishHeld || !!keys.Space;
-    const happened = Fishing.step(fishing, dt, { holding, side: m.side > .3 ? 1 : m.side < -.3 ? -1 : 0 }, ctx(), Math.random);
+    const holding = mouseDown || fishHeld || !!keys.Space || robotHold;
+    const happened = Fishing.step(fishing, dt, { holding, side: robot && !m.side ? -fishing.dir : m.side > .3 ? 1 : m.side < -.3 ? -1 : 0 }, ctx(), Math.random);
     if (fishing.phase === 'reeling') {
       if (holding && (reelTick -= dt) <= 0) { reelTick = .09; Sound.play('reel'); }
       if (fishing.tension > .82 && (strainTick -= dt) <= 0) { strainTick = .22; Sound.play('strain'); vibrate(20); }
@@ -535,7 +576,7 @@
     if (happened === 'nibble') { Sound.play('nibble'); vibrate(25); }
     if (happened === 'bite') { Sound.play('bite'); vibrate([120, 60, 120]); }
     if (happened === 'run') Sound.play('run');
-    if (LOSS[happened]) { Sound.play(happened === 'snap' ? 'snap' : 'lost'); UI.toast(LOSS[happened], 'bad'); }
+    if (LOSS[happened]) { combo = 0; Sound.play(happened === 'snap' ? 'snap' : 'lost'); UI.toast(LOSS[happened], 'bad'); }
     if (happened === 'caught') onCaught();
   }
 
@@ -711,7 +752,7 @@
     last = now;
     watch(raw, now);
     const playing = mode === 'field';
-    if (playing) stepFishing(dt);
+    if (playing) { autoFish(now); stepFishing(dt); }
     const busy = ['charge', 'flying', 'reeling'].includes(fishing.phase);
     if (playing) {
       if (keys.ArrowLeft) World.look(-700 * dt, 0);

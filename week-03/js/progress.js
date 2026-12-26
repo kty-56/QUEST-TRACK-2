@@ -6,11 +6,16 @@
   const all = () => Object.values(DATA.fish).flat();
   const kindOf = name => all().find(k => k.name === name);
 
+  // 레벨 n+1 까지 모두 22.5n² + 37.5n. 레벨에 끝이 없으므로 하나씩 세지 않고 바로 푼다
+  const total = n => (n * (45 * n + 75)) / 2;
+  const COINS = Number.MAX_SAFE_INTEGER, LEVELS = 20000000; // 숫자가 정확한 끝
   function level(xp) {
-    let lv = 1, need = 60;
-    while (xp >= need) { xp -= need; lv++; need = 60 + (lv - 1) * 45; }
-    return { level: lv, have: xp, need };
+    let n = Math.max(0, Math.floor((Math.sqrt(1406.25 + 90 * xp) - 37.5) / 45));
+    while (total(n + 1) <= xp) n++;
+    while (n > 0 && total(n) > xp) n--;
+    return { level: n + 1, have: xp - total(n), need: 60 + n * 45 };
   }
+  const xpFor = target => total(target - 1);
 
   function value(fish, perfect) {
     if (fish.junk) return { coins: fish.price, xp: 0 };
@@ -87,21 +92,14 @@
   }
 
   function earn(save, coins) {
-    save.coins += coins;
+    save.coins = Math.min(COINS, save.coins + coins);
     save.stats.earned += coins;
-  }
-
-  // 그 레벨이 되는 데 필요한 경험치
-  function xpFor(target) {
-    let xp = 0;
-    for (let lv = 1; lv < target; lv++) xp += 60 + (lv - 1) * 45;
-    return xp;
   }
 
   // 낚아 올린 것을 저장에 반영하고, 화면에 알릴 것을 돌려준다. info.boost: 이벤트 배수
   function record(save, fish, info, rand = Math.random) {
     const plain = value(fish, info.perfect), { coin, xp: study } = info.boost || { coin: 1, xp: 1 };
-    const coins = plain.coins * coin, base = plain.xp * study;
+    const coins = Math.round(plain.coins * coin), base = Math.round(plain.xp * study);
     earn(save, coins);
     if (fish.junk) return { coins, xp: 0, first: false, best: false, levelUp: null, quests: [], achievements: [] };
 
@@ -124,12 +122,15 @@
     return { coins, xp, first, best, levelUp: after > before ? after : null, quests: done, achievements: award(save, fish) };
   }
 
-  function buy(save, kind, id) {
+  // 관리자는 관리자 낚싯대를 쓰고, 무한 코인(free)이면 돈이 안 든다
+  function buy(save, kind, id, { admin = false, free = false } = {}) {
     const item = (DATA[SHOP[kind]] || []).find(x => x.id === id);
-    if (!item) return 'none';
+    if (!item || (item.adminOnly && !admin)) return 'none';
     if (save.own[kind].includes(id)) { save.use[kind] = id; return 'equipped'; }
-    if (save.coins < item.price) return 'poor';
-    save.coins -= item.price;
+    if (!free) {
+      if (save.coins < item.price) return 'poor';
+      save.coins -= item.price;
+    }
     save.own[kind].push(id);
     save.use[kind] = id;
     return 'bought';
@@ -142,7 +143,7 @@
     return 100;
   }
 
-  const Progress = { level, xpFor, value, quests, questText, record, award, earn, buy, daily, all, kindOf };
+  const Progress = { LEVELS, level, xpFor, value, quests, questText, record, award, earn, buy, daily, all, kindOf };
   if (typeof module !== 'undefined') module.exports = Progress;
   else root.Progress = Progress;
 })(this);

@@ -33,10 +33,14 @@
     wallet(save);
   }
 
-  function wallet(save) {
+  // 1억이 넘으면 자리를 넘치지 않게 줄여 쓴다 (예: 12.3억)
+  const short = n => (n < 1e8 ? won(n) : new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  let endless = false;
+  function wallet(save, free = endless) {
+    endless = free;
     const l = Progress.level(save.xp);
-    for (const id of ['coins', 'menuCoins']) text(id, won(save.coins));
-    for (const id of ['level', 'menuLevel']) text(id, `Lv.${l.level}`);
+    for (const id of ['coins', 'menuCoins']) text(id, free ? '∞' : short(save.coins));
+    for (const id of ['level', 'menuLevel']) text(id, `Lv.${short(l.level)}`);
     $('xpFill').style.width = l.have / l.need * 100 + '%';
   }
 
@@ -137,18 +141,28 @@
     return out;
   }
 
-  function shopPage({ save, onBuy }) {
-    const out = [el('p', 'lead', `가진 코인 ${won(save.coins)}`)];
-    for (const [kind, title, list] of [['rod', '낚싯대', DATA.rods], ['bait', '미끼', DATA.baits], ['hat', '모자 (다른 사람에게 보여)', DATA.hats], ['float', '찌 색', DATA.floats]]) {
+  // 낚싯대끼리 견줄 수 있게 숫자로 보여 준다
+  const rodStats = r => `힘 ${r.power} · 감기 ${r.reel} · 거리 ${r.cast}` + (r.boost ? ` · ${Boost.label(r.boost)}` : '');
+
+  function shopPage({ save, onBuy, admin, free, charms, onCharm }) {
+    const out = [el('p', 'lead', `가진 코인 ${free ? '∞' : won(save.coins)}`), heading('부적 (10분 · 또 사면 시간이 늘어나)')];
+    out.push(with_(el('div', 'rows'), ...DATA.charms.map(c => {
+      const left = Math.ceil(((charms[c.id] || 0) - Date.now()) / 60000), b = button(`${won(c.price)} 코인`, () => onCharm(c.id), 'buy'), dot = el('s');
+      b.dataset.charm = c.id;
+      b.disabled = !free && save.coins < c.price;
+      dot.style.background = c.color;
+      return with_(el('div', 'row-item'), dot, with_(el('span'), el('strong', '', c.name), el('small', '', c.desc + (left > 0 ? ` · ${left}분 남음` : ''))), b);
+    })));
+    for (const [kind, title, list] of [['rod', '낚싯대', DATA.rods.filter(r => admin || !r.adminOnly)], ['bait', '미끼', DATA.baits], ['hat', '모자 (다른 사람에게 보여)', DATA.hats], ['float', '찌 색', DATA.floats]]) {
       out.push(heading(title));
       out.push(with_(el('div', 'rows'), ...list.map(item => {
         const own = save.own[kind].includes(item.id), used = save.use[kind] === item.id;
         const b = button(used ? '사용 중' : own ? '바꾸기' : `${won(item.price)} 코인`, () => onBuy(kind, item.id), used ? 'on' : own ? '' : 'buy');
         b.dataset.item = `${kind}:${item.id}`;
-        b.disabled = used || (!own && save.coins < item.price);
+        b.disabled = used || (!own && !free && save.coins < item.price);
         const dot = el('s');
         dot.style.background = item.color || '#7a6a52';
-        return with_(el('div', 'row-item'), dot, with_(el('span'), el('strong', '', item.name), el('small', '', item.desc || '')), b);
+        return with_(el('div', 'row-item'), dot, with_(el('span'), el('strong', '', item.name), el('small', '', item.desc || ''), ...(kind === 'rod' ? [el('small', 'stats', rodStats(item))] : [])), b);
       })));
     }
     return out;
@@ -209,6 +223,20 @@
     return form;
   }
 
+  function wantBox({ want, onWant }) {
+    const box = el('select'), option = (value, name) => { const o = el('option', '', name); o.value = value; return o; };
+    box.id = 'wantFish';
+    box.append(option('', '아무거나'), ...DATA.places.map(p => {
+      const g = el('optgroup');
+      g.label = p.name;
+      g.append(...DATA.fish[p.id].map(k => option(k.name, `${k.name} (${DATA.rarity[k.rarity].name})`)));
+      return g;
+    }));
+    box.value = want;
+    box.onchange = () => { onWant(box.value); box.blur(); };
+    return box;
+  }
+
   function adminPage(data) {
     if (!data.admin) return [el('p', 'lead', '관리자만 볼 수 있어')];
     const { event, sky, people, save } = data;
@@ -267,8 +295,12 @@
       }) : [el('p', 'lead', '지금은 나 혼자야')])),
       heading('나'),
       rows(
+        line('관리자의 낚싯대', act(save.use.rod === 'admin' ? '들고 있음' : '들기', 'rod', () => { data.onBuy('rod', 'admin'); data.onOpen('admin'); }, save.use.rod === 'admin' ? 'selected' : '')),
+        line('자동 낚시', act(data.robot ? '켜짐' : '꺼짐', 'robot', data.onRobot, data.robot ? 'selected' : '')),
+        line('낚을 물고기 고르기', wantBox(data)),
         line('내 행운', seg(times([1, 2, 5, 10, 50, 100]), data.myLuck, data.onMyLuck, 'my-luck')),
         line('내 코인 정하기', entry('coinLine', `지금 ${won(save.coins)}`, [['적용', data.onCoins]])),
+        line('무한 코인', act(data.free ? '켜짐 (써도 안 줄어)' : '꺼짐', 'free', data.onFree, data.free ? 'selected' : '')),
         line('내 레벨 정하기', entry('levelLine', `지금 ${Progress.level(save.xp).level}`, [['적용', data.onLevel]])),
         line('관리자', with_(el('div', 'code'), act('채팅 지우기', 'clear', () => data.onAdmin('clear')), act('관리자 끄기', 'drop', data.onDrop)))
       )

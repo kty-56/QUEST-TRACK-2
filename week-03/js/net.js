@@ -44,7 +44,7 @@
     const b = d.b;
     return {
       kind: 'pose', id, nick, x: clamp(d.x, -18, 18), z: clamp(d.z, -11, 16), yaw: d.y,
-      level: within(d.l, 1, 999) ? d.l : 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
+      level: within(d.l, 1, 20000000) ? d.l : 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
       bob: Array.isArray(b) && isNum(b[0]) && isNum(b[1]) ? [clamp(b[0], -40, 40), clamp(b[1], -40, 16)] : null
     };
   }
