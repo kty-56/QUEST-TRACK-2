@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>낚시터 말싸움</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <section id="menu" class="screen">
+    <h1>낚시터 말싸움</h1>
+    <p class="sub">낚시하고, 시비 걸고, 타자로 이겨라.</p>
+    <p>내 말싸움 티어 <b id="menuTier" class="tier"></b></p>
+    <div id="places"></div>
+    <div class="row">
+      <button id="btnKey">API 키</button>
+      <button id="btnDex">도감</button>
+    </div>
+    <p class="help">WASD 이동 · 마우스 시점 · 클릭(또는 Space) 낚시 · E 시비 · M 지도 · PC 전용</p>
+  </section>
+
+  <section id="hud" class="hidden">
+    <div id="info"><span id="hudPlace"></span> · 내 티어 <b id="hudTier" class="tier"></b></div>
+    <div id="hudButtons"><button id="btnMap">지도 (M)</button></div>
+    <div id="cross">+</div>
+    <div id="fishing" class="hidden">
+      <div class="bar tension"><div class="zone"></div><div id="needle"></div></div>
+      <div class="bar"><div id="progress"></div></div>
+    </div>
+    <div id="toast"></div>
+    <div id="prompt"></div>
+  </section>
+
+  <section id="battle" class="screen hidden">
+    <div class="panel">
+      <header>
+        <div class="side">
+          <span>나 <b id="myTier" class="tier"></b></span>
+          <div class="hp"><div id="myHp"></div></div><small id="myHpText"></small>
+        </div>
+        <div id="clock"></div>
+        <div class="side">
+          <span><span id="foeName"></span> <b id="foeTier" class="tier"></b></span>
+          <div class="hp"><div id="foeHp"></div></div><small id="foeHpText"></small>
+        </div>
+      </header>
+      <div id="log"></div>
+      <div id="status"></div>
+      <div id="compose">
+        <input id="line" maxlength="200" autocomplete="off" placeholder="논리와 드립으로 받아쳐라 (Enter)">
+        <button id="send">말하기</button>
+      </div>
+      <div class="row"><span id="turns"></span><button id="leave">도망가기</button></div>
+    </div>
+  </section>
+
+  <section id="keybox" class="screen hidden">
+    <div class="panel narrow">
+      <h2>Anthropic API 키</h2>
+      <p id="keyWhy">말싸움 상대와 심판은 AI 라서 네 API 키가 필요해.</p>
+      <p class="help">console.anthropic.com 에서 발급. 키는 이 브라우저에만 저장돼. 말 한 마디마다 요금이 나가(약 1센트, 추정). 여럿이 쓰는 컴퓨터에서는 끝나고 꼭 지워.</p>
+      <input id="keyInput" type="password" autocomplete="off" placeholder="sk-ant-...">
+      <div class="row">
+        <button id="keySave">저장</button>
+        <button id="keyDelete">키 지우기</button>
+        <button id="keyClose">닫기</button>
+      </div>
+      <p id="keyState" class="help"></p>
+    </div>
+  </section>
+
+  <section id="dex" class="screen hidden">
+    <div class="panel narrow">
+      <h2>낚시 도감</h2>
+      <ul id="dexList"></ul>
+      <div class="row"><button id="dexClose">닫기</button></div>
+    </div>
+  </section>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/fishing.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
