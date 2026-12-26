@@ -185,7 +185,7 @@
   }
 
   // 코드 입력 칸. 관리자가 되면 공지·채팅 지우기가 나온다
-  function codeRows({ admin, onCode, onAdmin, onDrop }) {
+  function codeRows({ admin, save, onCode, onAdmin, onDrop, onCoins }) {
     const line = (label, id, hint, name, act) => {
       const input = el('input'), form = el('form', 'code');
       Object.assign(input, { id, placeholder: hint, maxLength: 200, autocomplete: 'off' });
@@ -196,6 +196,7 @@
     if (!admin) return [line('코드 입력', 'codeLine', '코드', '확인', input => onCode(input.value))];
     return [
       line('관리자 공지', 'noticeLine', '이 낚시터 사람들에게 알릴 말', '보내기', input => { onAdmin('notice', '', input.value.trim()); input.value = ''; }),
+      line('내 코인 정하기', 'coinLine', `지금 ${won(save.coins)}`, '적용', input => onCoins(input.value)),
       with_(el('div', 'setting'), el('span', '', '관리자'), with_(el('div', 'code'), button('채팅 지우기', () => onAdmin('clear')), button('관리자 끄기', onDrop)))
     ];
   }

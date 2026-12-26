@@ -30,7 +30,7 @@
     },
     sea: {
       water: { deep: '#0b4368', shallow: '#32aaa6', amp: .15, flow: [.1, .3] },
-      grass: ['#9ba45a', '#87944c', '#b3ae66'], sand: '#dbc794', bed: '#6d7a62',
+      grass: ['#9ba45a', '#87944c', '#b3ae66'], sand: '#d2b981', bed: '#6d7a62',
       pines: [['#33603f', '#3f704a', '#4c8056']], pineShare: 1,
       leaves: [['#5b8a45', '#70a04e']],
       ranges: [[230, 20, '#4a6a80', .55, 99, true]],
@@ -44,6 +44,7 @@
   let rod, rodParts, rodColor = '', bobber, bobberTop, line, alarm, marker;
   let target = { x: 0, z: -12 }, hookDist = 10, phase = 'idle', flightFrom;
   let drops, rain, flies, birds = [], shadows = [], fire, lamps = [], glows = [], windows, beam, floaters = [], leapers = [], nextLeap = 3;
+  let lawn, post = null, frames = 0, scale = 1, crowns = [], mist = [], skyState;
   const peers = new Map();
 
   const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -53,9 +54,12 @@
   const coast = z => 31 + (-3.6 - z) * .7 + Math.sin(z * .16) * 3;
 
   function height(x, z) {
-    const out = -3.6 - z, side = Math.abs(x) - coast(z);
+    const out = -1.6 - z + Math.sin(x * .35) * .35 + Math.sin(x * .9 + 1) * .15, side = Math.abs(x) - coast(z);
     const far = cfg.farBank ? -37 + Math.sin(x * .09) * 2.5 - z : -1;
-    if (out > 0 && side < 0 && far <= 0) return Math.max(-1.6, LAND - Math.min(out, -side) * .55);
+    if (out > 0 && side < 0 && far <= 0) {
+      const d = Math.min(out, -side * 1.5);
+      return Math.max(-1.6, LAND - (d < 2 ? d * .16 : .32 + (d - 2) * .5)); // 완만하게 잠기다가 깊어진다
+    }
     let rise = Math.max(0, z - 20) * .2 + Math.max(0, Math.abs(x) - 23) * .11;
     if (far > 0) rise = far * .16;
     else if (out > 0) rise = Math.min(rise, Math.max(0, side) * .28);
@@ -63,38 +67,63 @@
   }
 
   // ---- 땅 ----
-  function terrain(rnd) {
-    const flat = new THREE.PlaneGeometry(200, 150, 160, 120);
-    flat.rotateX(-PI / 2);
-    flat.translate(0, 0, 5);
-    const geo = flat.toNonIndexed();
-    flat.dispose();
-    const p = geo.attributes.position.array, col = new Float32Array(p.length);
-    for (let i = 0; i < p.length; i += 3) {
-      const x = p[i], z = p[i + 2]; // 같은 꼭짓점은 같은 만큼 흔들려야 틈이 안 생긴다
-      p[i] += Math.sin(x * 12.9 + z * 78.2) * .42;
-      p[i + 2] += Math.sin(x * 39.3 + z * 11.1) * .42;
-      p[i + 1] = height(p[i], p[i + 2]);
-    }
+  // 색의 결은 화면 점마다 계산한다: 풀밭 얼룩, 모래 알갱이와 물결 자국, 젖은 모래, 물속 빛무늬
+  function groundMaterial() {
+    const m = Props.lit();
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { uTime: Props.wind, uSand: { value: new THREE.Color(cfg.sand) }, uBed: { value: new THREE.Color(cfg.bed) } });
+      s.vertexShader = 'attribute float sandy; varying float vSandy; varying vec3 vAt;\n' + s.vertexShader
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vSandy = sandy; vAt = position;');
+      s.fragmentShader = `uniform float uTime; uniform vec3 uSand, uBed; varying float vSandy; varying vec3 vAt;
+        float gHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+        ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 gp = vAt.xz;
+        float n1 = gNoise(gp * 0.55), n2 = gNoise(gp * 2.3 + 7.0), n3 = gNoise(gp * 9.0), n4 = gNoise(gp * 34.0);
+        float fade = clamp(1.0 - length(vViewPositionG) / 45.0, 0.0, 1.0);
+        float rise = gNoise(gp * 9.0 + vec2(0.35, -0.25)) - n3;
+        vec3 turf = diffuseColor.rgb * (0.78 + n1 * 0.3 + n2 * 0.16 + (n3 - 0.5) * 0.3 * fade + (n4 - 0.5) * 0.24 * fade + rise * 0.3 * fade);
+        turf = mix(turf, turf * vec3(1.16, 1.02, 0.7), smoothstep(0.55, 0.85, n2) * 0.45);
+        float ridge = sin(gp.y * 9.0 + sin(gp.x * 0.9) * 1.6 + n1 * 5.0) * 0.5 + 0.5;
+        vec3 sand = uSand * (0.84 + n1 * 0.14 + (n4 - 0.5) * 0.16 * fade + ridge * 0.05 * fade + (n3 - 0.5) * 0.1 * fade);
+        sand = mix(sand, sand * 0.55, smoothstep(0.93, 0.99, gNoise(gp * 17.0)) * fade);
+        sand *= mix(0.6, 1.0, smoothstep(0.03, 0.12, vAt.y + (n2 - 0.5) * 0.05)); // 젖은 모래
+        float edge = smoothstep(0.44, 0.56, vSandy + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.3);
+        vec3 ground = mix(turf, sand, edge);
+        float under = smoothstep(0.12, -0.5, vAt.y);
+        vec2 cp = gp * 1.5 + vec2(sin(uTime * 0.7 + gp.y), cos(uTime * 0.6 + gp.x)) * 0.25;
+        float ca = pow(1.0 - abs(gNoise(cp + uTime * 0.22) - gNoise(cp * 1.3 - uTime * 0.19)), 9.0);
+        ground = mix(ground, uBed * (0.85 + n2 * 0.4), under) + vec3(0.5, 0.6, 0.5) * ca * 0.38 * smoothstep(0.02, -0.12, vAt.y);
+        diffuseColor.rgb = ground;`);
+      s.vertexShader = 'varying vec3 vViewPositionG;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vViewPositionG = mvPosition.xyz;');
+      s.fragmentShader = 'varying vec3 vViewPositionG;\n' + s.fragmentShader;
+    };
+    return m;
+  }
+
+  function terrain() {
+    const geo = new THREE.PlaneGeometry(2, 2, quality === 'high' ? 200 : 120, quality === 'high' ? 170 : 100);
+    geo.rotateX(-PI / 2);
+    const p = geo.attributes.position.array, col = new Float32Array(p.length), sandy = new Float32Array(p.length / 3);
     const c = new THREE.Color(), grass = cfg.grass.map(g => new THREE.Color(g));
-    for (let i = 0; i < p.length; i += 9) {
-      const x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+    const spread = (v, r) => Math.sign(v) * (Math.abs(v) * .3 + Math.pow(Math.abs(v), 2.4) * .7) * r; // 발밑은 촘촘하게
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i] = spread(p[i], 100), z = p[i + 2] = spread(p[i + 2], 75) + 1, y = p[i + 1] = height(x, z);
       const n = Math.sin(x * .17 + Math.sin(z * .13) * 2) + Math.sin(z * .21 - x * .07);
-      if (y < -.12) c.set(cfg.bed);
-      else if (y < LAND - .04 || (z < -2.3 && y < LAND + .2)) c.set(cfg.sand);
-      else if (cfg.beach && z < 13 + Math.sin(x * .3) * 2 && y < 2) c.set(cfg.sand);
-      else {
-        c.copy(grass[0]).lerp(grass[n > 0 ? 2 : 1], Math.min(1, Math.abs(n) * .7));
-        if (y > 3) c.lerp(grass[1], .6).multiplyScalar(.88);
-        // 오솔길
-        if (z < 24 && z > -2 && Math.abs(x - Math.sin(z * .21) * 1.6 - (z < 1 ? (1 - z) * 1.5 : 0)) < .95) c.lerp(new THREE.Color(cfg.sand), .6);
-      }
-      c.multiplyScalar(.975 + rnd() * .05);
-      for (let k = 0; k < 9; k += 3) col.set([c.r, c.g, c.b], i + k);
+      c.copy(grass[0]).lerp(grass[n > 0 ? 2 : 1], Math.min(1, Math.abs(n) * .7));
+      if (y > 3) c.lerp(grass[1], .6).multiplyScalar(.88);
+      c.toArray(col, i);
+      const shore = 1 - Math.max(0, Math.min(1, (z + 1.7) / 1.3));
+      let s = y < LAND + .3 ? Math.max(shore, y < LAND - .04 ? 1 : 0) : 0;
+      if (cfg.beach && y < 2.4) s = Math.max(s, 1 - Math.max(0, Math.min(1, (z - 12) / 4)));
+      if (z < 24 && z > -3) s = Math.max(s, .8 * (1 - Math.max(0, Math.min(1, (Math.abs(x - Math.sin(z * .21) * 1.6 - (z < 1 ? (1 - z) * 1.5 : 0)) - .35) / 1.1)))); // 오솔길
+      sandy[i / 3] = s;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('sandy', new THREE.BufferAttribute(sandy, 1));
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, Props.lit());
+    const mesh = new THREE.Mesh(geo, groundMaterial());
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
@@ -148,8 +177,8 @@
     land.position.y = .22;
     scene.add(land);
     const kinds = cfg.pines.map(c => ({ geo: Props.pine(...c), list: [] }))
-      .concat(cfg.pineShare < .5 ? cfg.leaves.map(c => ({ geo: Props.broad(...c), list: [] })) : []);
-    for (let i = 0; i < (quality === 'high' ? 620 : 260); i++) {
+      .concat(cfg.pineShare < .5 ? cfg.leaves.map(c => ({ geo: Props.broad(...c, 0), list: [] })) : []);
+    for (let i = 0; i < (quality === 'high' ? 760 : 260); i++) {
       const a = rnd() * PI * 2, r = 107 + Math.pow(rnd(), 1.5) * 16;
       kinds[Math.floor(rnd() * kinds.length)].list.push({ x: Math.sin(a) * r, y: -.1, z: Math.cos(a) * r, s: 1.3 + rnd() * 1.5, h: .9 + rnd() * .5, ry: rnd() * 7 });
     }
@@ -197,10 +226,16 @@
       if (height(x, z) < .2 || (cfg.beach && z < 14) || Math.abs(x - Math.sin(z * .21) * 1.6) < 1.2) continue;
       flowers.push({ x, y: height(x, z), z, s: span(.55, 1), ry: rnd() * 7, c: pickOf(flowerColors, rnd) });
     }
-    for (let i = 0; i < (low ? 1600 : 7000); i++) {
-      const x = span(-32, 32), z = span(-3, 32), y = height(x, z);
-      if (y < .2 || (cfg.beach && z < 14) || Math.abs(x - Math.sin(z * .21) * 1.6) < .9 || Math.hypot(x + 6.5, z - 3) < 1.5) continue;
-      grass.push({ x, y: y - .02, z, s: span(.2, .42), ry: rnd() * 7, c: pickOf(cfg.grass, rnd) });
+    for (let i = 0; i < (low ? 3200 : 17000); i++) {
+      const x = span(-1, 1), z = -2.7 + Math.pow(rnd(), 1.35) * 30;
+      grassAt(Math.sign(x) * Math.pow(Math.abs(x), 1.25) * 27, z);
+    }
+    function grassAt(x, z) {
+      const y = height(x, z);
+      if (y < .2 || (cfg.beach && z < 14) || Math.abs(x - Math.sin(z * .21) * 1.6) < .9 || Math.hypot(x + 6.5, z - 3) < 1.5 || (z < -1.7 && rnd() < .6)) return;
+      // 무리 지어 길고 짧게
+      const thick = .5 + .5 * Math.sin(x * .9 + Math.sin(z * .7) * 2) * Math.sin(z * .8 + 1);
+      grass.push({ x, y: y - .02, z, s: .13 + thick * .2 + rnd() * .1, ry: rnd() * 7, c: pickOf(cfg.grass, rnd) });
     }
     for (let i = 0; i < cfg.reeds * (low ? .45 : 1); i += 7) {
       let x = (rnd() < .5 ? -1 : 1) * span(8, 30), z = span(-6.4, -3.6);
@@ -216,8 +251,9 @@
       }
     }
     const solid = P.lit({ side: THREE.DoubleSide });
+    lawn = P.scatter(P.tuft(rnd), P.sway(.2, 0, true), grass);
     scene.add(P.scatter(P.bush(cfg.leaves[0][0], cfg.grass[1]), sway, bushes, !low), P.scatter(P.rock(), solid, rocks, !low),
-      P.scatter(P.flower(), P.sway(.3, 0), flowers), P.scatter(P.tuft(rnd), P.sway(.22, 0), grass),
+      P.scatter(P.flower(), P.sway(.3, 0), flowers), lawn,
       P.scatter(P.reed(), P.sway(.07, .3), reeds), P.scatter(P.lily(), solid, lilies));
   }
 
@@ -391,15 +427,47 @@
       const x = (rnd() < .5 ? -1 : 1) * (4 + rnd() * 18), z = -7 + rnd() * 16;
       return { x, y: .5 + rnd() * 1.8, z, k: rnd() * 9 };
     });
-    const p = points(160, 0xf2fbff, .085);
-    drops = { mesh: p, list: Array.from({ length: 160 }, () => ({ life: 0 })), next: 0 };
+    // 물이 튈 때 솟는 왕관 모양 물막
+    const film = Props.texture(128, 64, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(.35, 'rgba(255,255,255,.75)'); grad.addColorStop(1, 'rgba(255,255,255,.12)');
+      g.fillStyle = grad;
+      for (let i = 0; i < 32; i++) { const top = (i % 2 ? 4 : 26) + rnd() * 12; g.fillRect(i * 4, top, 4.4, h - top); }
+    });
+    crowns = Array.from({ length: 5 }, () => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, .62, 1, 28, 1, true), new THREE.MeshBasicMaterial({ map: film, color: 0xeefaff, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      mesh.visible = false;
+      scene.add(mesh);
+      return { mesh, t: 1, power: 0 };
+    });
+    // 새벽과 밤, 물 위에 낮게 깔리는 안개
+    const haze = Props.texture(128, 64, (g, w, h) => {
+      const grad = g.createRadialGradient(64, 32, 2, 64, 32, 62);
+      grad.addColorStop(0, 'rgba(255,255,255,.55)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.setTransform(1, 0, 0, .5, 0, 16); g.fillStyle = grad; g.fillRect(0, -32, w, h * 2);
+    });
+    mist = Array.from({ length: quality === 'high' ? 12 : 5 }, (_, i) => {
+      const s = Props.sprite(haze, 34 + rnd() * 22, 5 + rnd() * 3);
+      s.position.set(rnd() * 110 - 55, 1.3 + rnd() * .8, -30 - rnd() * 55);
+      s.userData.at = s.position.x;
+      s.renderOrder = 2;
+      scene.add(s);
+      return s;
+    });
+    const p = points(320, 0xf2fbff, .07);
+    drops = { mesh: p, list: Array.from({ length: 320 }, () => ({ life: 0 })), next: 0 };
   }
 
   function splash(x, z, power) {
     water.ripple(x, z, Math.min(1.4, power));
-    for (let i = 0; i < 26 * power; i++) {
+    if (power >= .5) {
+      const c = crowns.find(c => c.t >= 1) || crowns[0];
+      Object.assign(c, { t: 0, power });
+      c.mesh.position.set(x, .02, z);
+    }
+    for (let i = 0; i < 44 * power; i++) {
       const d = drops.list[drops.next = (drops.next + 1) % drops.list.length];
-      const a = Math.random() * 7, v = Math.random() * 1.3 * power;
+      const a = Math.random() * 7, v = (.35 + Math.random()) * 1.2 * power;
       Object.assign(d, { x, y: .05, z, vx: Math.cos(a) * v, vy: 1.2 + Math.random() * 2.4 * power, vz: Math.sin(a) * v, life: 1 });
     }
   }
@@ -415,7 +483,13 @@
       P.part(P.cyl(.042, .042, .05, 14), '#c8ccd0', -.05, .08, .02, 0, 0, PI / 2),
       P.part(P.cyl(.02, .02, .085, 10), '#2a2f33', -.05, .08, .02, 0, 0, PI / 2),
       P.part(P.box(.012, .07, .012), '#2a2f33', -.092, .055, .02),
-      P.part(P.ball(.016, 8, 6), '#c79b68', -.1, .022, .02)
+      P.part(P.ball(.016, 8, 6), '#c79b68', -.1, .022, .02),
+      // 쥔 손과 소매
+      P.part(P.ball(.05, 14, 10), '#e8b48a', .012, -.03, .014, 0, 0, 0, .95, 1.25, .85),
+      ...[0, 1, 2, 3].map(i => P.part(P.ball(.0165, 10, 8), '#edbd95', -.012, .012 - i * .029, -.03, 0, 0, .1, 2, .92, 1.15)),
+      P.part(P.cyl(.036, .046, .12, 12), '#e8b48a', .055, -.115, .05, -.5, 0, .55),
+      P.part(P.cyl(.052, .078, .34, 14), '#35606b', .15, -.29, .16, -.5, 0, .5),
+      P.part(P.cyl(.056, .056, .035, 14), '#274a54', .078, -.16, .078, -.5, 0, .5)
     ]));
     rodParts = [];
     let parent = rod, y = .06;
@@ -578,7 +652,7 @@
   }
 
   function resize() {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.6 : 1));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.6 : 1) * (quality === 'high' ? scale : 1));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
     baseFov = camera.aspect < 1 ? 84 : 68;
@@ -597,6 +671,8 @@
     scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xbfe0ee, 70, 330);
     renderer.shadowMap.enabled = quality === 'high';
+    if (quality === 'high' && !post) post = Post.create(renderer);
+    if (quality !== 'high' && post) { post.dispose(); post = null; }
     resize();
     peers.clear();
     mountains = [];
@@ -617,7 +693,7 @@
     water = Water.create(Object.assign({ mirror: quality === 'high' }, cfg.water));
     scene.add(water.mesh);
     const rnd = seeded(id.length * 7919 + id.charCodeAt(0) * 131);
-    terrain(rnd);
+    terrain();
     if (!cfg.beach) farShore(rnd);
     cfg.ranges.forEach((r, i) => range(r, i * 2.1 + id.length));
     plants(rnd);
@@ -797,6 +873,22 @@
       pos.setXYZ(i, d.x, d.y, d.z);
     });
     pos.needsUpdate = true;
+    for (const c of crowns) {
+      c.t += dt * 2.3;
+      c.mesh.visible = c.t < 1;
+      if (c.t >= 1) continue;
+      const r = (.16 + Math.sqrt(c.t) * .5) * c.power;
+      c.mesh.scale.set(r, Math.max(.01, Math.sin(Math.min(1, c.t * 1.15) * PI) * .62 * c.power), r);
+      c.mesh.position.y = c.mesh.scale.y / 2;
+      c.mesh.material.opacity = (1 - c.t) * .85;
+    }
+    const damp = env.rain ? .1 : Math.max(env.night * .16, env.dawn * .42);
+    for (const [i, s] of mist.entries()) {
+      s.visible = damp > .02;
+      s.position.x = s.userData.at + Math.sin(clock * .03 + i) * 9;
+      s.material.opacity = damp * (.7 + .3 * Math.sin(clock * .2 + i * 2));
+      s.material.color.copy(env.horizon);
+    }
     fire.flames.forEach((f, i) => {
       f.scale.set(1 + Math.sin(clock * 11 + i * 2) * .12, 1 + Math.sin(clock * 13 + i * 4) * .22 + Math.sin(clock * 7) * .1, 1);
       f.rotation.y = clock * (1 + i);
@@ -861,6 +953,7 @@
     if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
 
     const env = sky.update(s.hour, s.weather, camera, clock);
+    skyState = env;
     scene.fog.color.copy(env.fog);
     scene.fog.near = env.fogNear;
     scene.fog.far = env.fogFar;
@@ -886,9 +979,10 @@
 
   function render() {
     if (!scene) return;
-    renderer.shadowMap.needsUpdate = true;
-    water.reflect(renderer, scene, camera, [rod, line, marker, flies, rain], clip);
-    renderer.render(scene, camera);
+    renderer.shadowMap.needsUpdate = frames++ % 2 === 0;
+    water.reflect(renderer, scene, camera, [rod, line, marker, flies, rain, lawn, ...crowns.map(c => c.mesh), ...mist], clip);
+    if (post) post.render(scene, camera, skyState, clock);
+    else renderer.render(scene, camera);
   }
 
   function turn(dx, dy) {
@@ -906,6 +1000,13 @@
       camera.position.copy(keep[0]);
       yaw = keep[1];
       pitch = keep[2];
+    },
+    // 화면이 버벅이면 그리는 해상도를 한 단계 낮춘다. 더 못 낮추면 false
+    coarser() {
+      if (scale < .65) return false;
+      scale *= .86;
+      resize();
+      return true;
     },
     nearWater: () => camera.position.z < 2.5,
     position: () => ({ x: camera.position.x, z: camera.position.z, yaw }),

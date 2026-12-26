@@ -265,6 +265,16 @@
     UI.panel(tab, {
       save, settings, contest, board: ranked(board), best: ranked(best), onSet: set,
       admin, onCode: useCode, onAdmin: command,
+      onCoins(value) {
+        const n = Number(value.replace(/[,\s]/g, ''));
+        if (!admin) return;
+        if (!Number.isInteger(n) || n < 0 || n > 999999999) return UI.toast('0부터 999,999,999까지 숫자로 넣어 줘', 'bad');
+        save.coins = n;
+        keep();
+        Sound.play('coin');
+        UI.toast(`코인을 ${n.toLocaleString('ko-KR')}으로 바꿨어`, 'gold');
+        openPanel('settings');
+      },
       onDrop() { Admin.drop(storage); admin = null; UI.toast('관리자를 껐어'); openPanel('settings'); },
       onBuy(kind, id) {
         const result = Progress.buy(save, kind, id);
@@ -538,9 +548,16 @@
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
 
   // ---- 루프 ----
-  // 자동 화질: 3초 넘게 버벅이면 한 번 낮춘다
+  // 버벅이면 먼저 해상도를 조금씩 낮추고, 그래도 3초 넘게 버벅이면 가벼운 그래픽으로 바꾼다
+  let smooth = 16, checkAt = 0;
   function watch(raw, now) {
-    if (params.has('quality') || settings.quality !== 'auto' || lowered || document.hidden || quality() !== 'high') return;
+    if (params.has('quality') || lowered || document.hidden || quality() !== 'high') return;
+    if (raw < 400) smooth += (raw - smooth) * .05; // 장소를 불러올 때의 긴 멈춤은 뺀다
+    if (now > checkAt) {
+      checkAt = now + 1500;
+      if (smooth > 24) World.coarser();
+    }
+    if (settings.quality !== 'auto') return;
     if (raw < 42) { slowSince = 0; return; }
     slowSince = slowSince || now;
     if (now - slowSince > 3000) {
@@ -584,7 +601,7 @@
   window.__game = {
     go,
     state: () => ({
-      mode, admin: !!admin, save, fishing, online, nick, control, quality: quality(), contest,
+      mode, admin: !!admin, save, fishing, online, nick, control, quality: quality(), width: $('view').width, contest,
       peers: room.list(), shown: World.peerCount(), pos: place && World.position()
     })
   };

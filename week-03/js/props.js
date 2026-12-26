@@ -43,17 +43,19 @@
 
   // 바람에 흔들리는 재질 (풀·갈대·나무)
   const wind = { value: 0 };
-  function sway(amp, base) {
-    const m = lit();
+  // blade: 얇은 잎. 뒷면도 앞면과 같은 빛을 받아야 검게 안 보인다
+  function sway(amp, base, blade) {
+    const m = lit(blade ? { side: THREE.DoubleSide } : {});
     m.onBeforeCompile = s => {
       s.uniforms.uTime = wind;
+      if (blade) s.fragmentShader = s.fragmentShader.replace(/\( gl_FrontFacing \) \? (vLightFront|vIndirectFront) : (vLightBack|vIndirectBack)/g, '$1');
       s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
         float ph = instanceMatrix[3][0] * .6 + instanceMatrix[3][2] * .45;
-        transformed.x += sin(uTime * 1.6 + ph) * ${amp.toFixed(3)} * max(position.y - ${base.toFixed(3)}, 0.0);
+        transformed.x += (sin(uTime * 1.6 + ph) + sin(uTime * .7 + ph * .3) * .8) * ${amp.toFixed(3)} * max(position.y - ${base.toFixed(3)}, 0.0);
         #endif`);
     };
-    m.customProgramCacheKey = () => `sway-${amp}-${base}`;
+    m.customProgramCacheKey = () => `sway-${amp}-${base}-${!!blade}`;
     return m;
   }
 
@@ -75,46 +77,78 @@
     return mesh;
   }
 
+  // 아래는 어둡고 위는 밝게, 조각마다 조금씩 다르게: 한 덩어리 색이 아니라 잎이 겹친 것처럼 보인다
+  function shade(geo, y0, y1, low, high) {
+    const p = geo.attributes.position.array, c = geo.attributes.color.array;
+    for (let i = 0; i < p.length; i += 9) {
+      const speck = .93 + .14 * Math.abs(Math.sin(p[i] * 91.7 + p[i + 1] * 47.3 + p[i + 2] * 63.1));
+      for (let k = i; k < i + 9; k += 3) {
+        const t = Math.max(0, Math.min(1, (p[k + 1] - y0) / (y1 - y0))), v = (low + (high - low) * t) * speck;
+        c[k] *= v * (1 + t * .06); c[k + 1] *= v; c[k + 2] *= v * (1 - t * .05);
+      }
+    }
+    return geo;
+  }
+
+  // 가장자리가 들쭉날쭉한 침엽수 한 층
+  function skirt(r, h, n, seed) {
+    const g = new THREE.ConeGeometry(r, h, n, 1, true), a = g.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) {
+      if (a[i + 1] > 0) continue;
+      const k = Math.round(Math.atan2(a[i], a[i + 2]) / (PI * 2) * n + n) % n, out = k % 2 ? 1.12 : .74;
+      a[i] *= out; a[i + 2] *= out;
+      a[i + 1] -= (k % 2 ? .16 : -.05) + Math.sin(k * 5.3 + seed) * .05;
+    }
+    return g;
+  }
+
+  // 울퉁불퉁한 잎 덩어리
+  function clump(r, seed, detail = 1) {
+    const g = new THREE.IcosahedronGeometry(r, detail), a = g.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) {
+      const n = 1 + .13 * Math.sin(a[i] * 7.1 / r + seed) + .11 * Math.sin(a[i + 1] * 8.3 / r + seed * 2) + .09 * Math.sin(a[i + 2] * 9.7 / r);
+      a[i] *= n; a[i + 1] *= n * .88; a[i + 2] *= n;
+    }
+    return g;
+  }
+
   // ---- 식물·바위 (원본 모양) ----
-  const pine = (a, b, c) => merge([
-    part(cyl(.11, .18, 1.1, 6), '#59402f', 0, .55),
-    part(cone(1.2, 1.7), a, 0, 1.75),
-    part(cone(.95, 1.5), b, 0, 2.5, 0, 0, .4),
-    part(cone(.65, 1.35), c, 0, 3.25, 0, 0, .8)
-  ]);
-  const broad = (a, b) => merge([
-    part(cyl(.13, .22, 1.7, 6), '#5e4634', 0, .85),
-    part(ico(1.05), a, 0, 2.35),
-    part(ico(.78), b, -.75, 1.95, .2, .5, .3),
-    part(ico(.72), b, .72, 2.05, -.2, .2, 1),
-    part(ico(.66), a, .1, 3.1, .05, 1, .4)
-  ]);
-  const bush = (a, b) => merge([
-    part(ico(.55), a, 0, .34), part(ico(.4), b, .45, .24, .1, .3, .8), part(ico(.36), b, -.42, .2, -.1, 1, .2)
-  ]);
+  const pine = (a, b, c) => {
+    const parts = [part(cyl(.07, .17, 1.5, 6), '#59402f', 0, .7)];
+    for (let i = 0; i < 6; i++) parts.push(part(skirt(1.22 - i * .185, 1.15 - i * .06, 14, i * 2.1), [a, a, b, b, c, c][i], 0, 1.3 + i * .5, 0, 0, i * 1.3));
+    return shade(merge(parts), .5, 4.3, .62, 1.3);
+  };
+  const broad = (a, b, detail) => {
+    const parts = [part(cyl(.1, .22, 2, 7), '#5e4634', 0, .95), part(cyl(.04, .08, 1, 5), '#5e4634', .35, 1.8, 0, 0, 0, -.7), part(cyl(.04, .08, 1, 5), '#5e4634', -.35, 1.7, .1, 0, 0, .75)];
+    [[.98, a, 0, 2.5, 0], [.74, b, -.82, 2.05, .2], [.7, b, .8, 2.15, -.25], [.66, a, .12, 3.2, .1], [.6, b, .15, 2.1, .72], [.58, a, -.2, 2.2, -.75], [.5, b, -.55, 2.85, -.1]]
+      .forEach(([r, c, x, y, z], i) => parts.push(part(clump(r, i * 1.9, detail), c, x, y, z, 0, i)));
+    return shade(merge(parts), 1.3, 3.7, .6, 1.24);
+  };
+  const bush = (a, b) => shade(merge([
+    part(clump(.55, 1), a, 0, .34), part(clump(.42, 2), b, .45, .24, .1, .3, .8), part(clump(.38, 3), b, -.42, .2, -.1, 1, .2), part(clump(.3, 4), a, .1, .22, .42)
+  ]), 0, .85, .55, 1.25);
 
   function rock() {
-    const g = new THREE.DodecahedronGeometry(1, 0);
+    const g = new THREE.IcosahedronGeometry(1, 1);
     const a = g.attributes.position.array;
     for (let i = 0; i < a.length; i += 3) {
       // 같은 꼭짓점은 같이 움직여야 틈이 안 생긴다
-      const n = Math.sin(a[i] * 12.9 + a[i + 1] * 78.2 + a[i + 2] * 37.7) * .18 + 1;
+      const n = Math.sin(a[i] * 12.9 + a[i + 1] * 78.2 + a[i + 2] * 37.7) * .12 + 1;
       a[i] *= n; a[i + 1] *= n * .72; a[i + 2] *= n;
     }
-    return merge([part(g, '#8b918c')]);
+    return shade(merge([part(g, '#8d918b')]), -.6, .6, .62, 1.14);
   }
 
   // 풀 한 포기: 가는 삼각형 여러 장
   function tuft(rand) {
-    const pos = [], col = [], low = new THREE.Color('#ffffff').multiplyScalar(.82), high = new THREE.Color('#ffffff').multiplyScalar(1.18);
+    const pos = [], col = [], low = new THREE.Color('#ffffff').multiplyScalar(.66), high = new THREE.Color('#ffffff').multiplyScalar(1.32);
     for (let i = 0; i < 7; i++) {
       const a = rand() * PI * 2, r = rand() * .16, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const h = .55 + rand() * .45, lean = .28, w = .035;
+      const h = .55 + rand() * .45, lean = .28, w = .03;
       const sx = Math.cos(a + PI / 2) * w, sz = Math.sin(a + PI / 2) * w;
       const tx = x + Math.cos(a) * lean * h, tz = z + Math.sin(a) * lean * h;
-      // 뒷면은 빛을 못 받아 검게 보이므로 앞뒤를 따로 만든다
-      pos.push(x - sx, 0, z - sz, x + sx, 0, z + sz, tx, h, tz, x + sx, 0, z + sz, x - sx, 0, z - sz, tx, h, tz);
-      for (let k = 0; k < 2; k++) col.push(low.r, low.g, low.b, low.r, low.g, low.b, high.r, high.g, high.b);
+      pos.push(x - sx, 0, z - sz, x + sx, 0, z + sz, tx, h, tz);
+      col.push(low.r, low.g, low.b, low.r, low.g, low.b, high.r, high.g, high.b);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -126,7 +160,8 @@
 
   const flower = () => merge([
     part(cyl(.01, .01, .24, 4), '#8fc070', 0, .12),
-    part(new THREE.OctahedronGeometry(.055), '#ffffff', 0, .26, 0, 0, 0, 0, 1, .7, 1)
+    ...[0, 1, 2, 3, 4].map(i => part(new THREE.OctahedronGeometry(.03), '#ffffff', Math.cos(i * 1.257) * .035, .25, Math.sin(i * 1.257) * .035, 0, -i * 1.257, .35, 1.25, .3, .8)),
+    part(ico(.016), '#f2c34a', 0, .262)
   ]);
   const reed = () => merge([
     part(cyl(.012, .022, 1.7, 5), '#8f9a52', 0, .85),
@@ -429,7 +464,7 @@
 
   root.Props = {
     part, merge, lit, solid, sway, wind, scatter, box, cyl, cone, ico, ball,
-    pine, broad, bush, rock, tuft, flower, reed, lily,
+    clump, shade, pine, broad, bush, rock, tuft, flower, reed, lily,
     dock, rowboat, cabin, lighthouse, sailboat, bridge, dam, campfire, lantern,
     avatar, texture, sprite, tag, bubble, emoji, fish3d, dispose
   };

@@ -30,12 +30,25 @@
       float h = noise(p);
       return vec2(noise(p + vec2(0.12, 0.0)) - h, noise(p + vec2(0.0, 0.12)) - h) / 0.12;
     }
+    // 물거품 그물: 칸마다 점 하나, 가장 가까운 둘까지 거리의 차이가 작은 곳이 줄이 된다
+    float lace(vec2 p) {
+      vec2 i = floor(p), f = fract(p); float a = 8.0, b = 8.0;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 o = vec2(float(x), float(y));
+        float h = hash(i + o), k = hash(i + o + 41.0);
+        vec2 r = o + 0.5 + 0.42 * sin(time * 0.7 + 6.28 * vec2(h, k)) - f;
+        float d = dot(r, r);
+        if (d < a) { b = a; a = d; } else if (d < b) b = d;
+      }
+      return 1.0 - smoothstep(0.02, 0.2, sqrt(b) - sqrt(a));
+    }
     void main() {
       vec2 p = vWorld.xz;
       float dist = length(cameraPosition - vWorld);
       float calm = 1.0 / (1.0 + dist * 0.035);
       vec2 g = slope(p * vec2(0.55, 0.85) - flow * time * 0.6 + vec2(time * 0.13, time * 0.09)) * 0.55
-             + slope(p * vec2(1.6, 2.2) - flow * time * 2.2 + vec2(-time * 0.17, time * 0.23)) * 0.3;
+             + slope(p * vec2(1.6, 2.2) - flow * time * 2.2 + vec2(-time * 0.17, time * 0.23)) * 0.3
+             + slope(p * vec2(4.6, 6.2) - flow * time * 3.5 + vec2(time * 0.5, -time * 0.42)) * 0.17 * calm;
       g *= (0.075 + amp * 0.55) * (0.35 + calm);
       float light = 0.0;
       for (int i = 0; i < ${RIPPLES}; i++) {
@@ -68,17 +81,32 @@
         uv += vec2(N.x, N.z) * 0.09;
         refl = texture2D(mirror, clamp(uv, 0.002, 0.998)).rgb;
       }
-      float depth = smoothstep(-4.6, -12.0, vWorld.z);
+      float depth = smoothstep(-3.4, -11.5, vWorld.z);
       vec3 body = mix(shallow, deep, depth) * (1.0 - night * 0.55);
-      vec3 col = mix(body, refl, clamp(fres * 0.85 + 0.2, 0.0, 0.94));
+      body += shallow * max(0.0, g.x * 0.6 + g.y) * (0.35 + amp) * (1.0 - night * 0.7); // 햇빛이 물결을 비쳐 나온다
+      float shine = clamp(fres * 0.88 + 0.16, 0.0, 0.95);
+      vec3 col = mix(body, refl, shine);
       float s = max(dot(R, sunDir), 0.0);
-      col += sunColor * (pow(s, 320.0) * 1.5 + pow(s, 40.0) * 0.12);
-      float edge = smoothstep(-5.7, -4.5, vWorld.z + noise(p * 1.4 + time * 0.25) * 0.8 + sin(time * 1.1 + p.x * 0.5) * (0.18 + amp));
-      float foam = edge * smoothstep(0.35, 0.75, noise(p * 3.6 + vec2(time * 0.35, time * 0.2)));
-      col = mix(col, vec3(0.93, 0.97, 0.97) * (1.0 - night * 0.6), foam * 0.75);
+      float glint = smoothstep(0.45, 0.95, noise(p * vec2(7.0, 11.0) + time * vec2(0.9, -1.1)));
+      col += sunColor * (pow(s, 380.0) * 2.4 + pow(s, 70.0) * glint * 0.75 + pow(s, 22.0) * 0.07) * (1.0 - rain * 0.8);
+      // 물가: 밀려왔다 사라지는 흰 줄과 그 뒤에 남는 거품 그물
+      float white = 0.0;
+      if (vWorld.z > -11.0) {
+        float d = -3.2 - vWorld.z + sin(p.x * 0.35) * 0.35 + sin(p.x * 0.9 + 1.0) * 0.15 + (noise(p * 0.9) - 0.5) * 0.4 + sin(time * 0.6 + p.x * 0.35) * (0.08 + amp * 0.6);
+        float net = lace(p * 1.9) * 0.75 + lace(p * 4.3 + 3.0) * 0.4, reach = 1.1 + amp * 14.0;
+        white = smoothstep(0.2, 0.0, abs(d - 0.12)) * (0.45 + 0.55 * net);
+        for (int i = 0; i < 2; i++) {
+          float ph = fract(time * 0.09 + float(i) * 0.5), at = (1.0 - ph) * reach + 0.15;
+          float gone = sin(ph * 3.14159);
+          white += (smoothstep(0.13, 0.0, abs(d - at)) * 0.55 * (0.3 + net) + smoothstep(0.0, 0.1, d - at) * smoothstep(0.9, 0.0, d - at) * net * 0.45) * gone;
+        }
+      }
+      if (amp > 0.1) white += smoothstep(0.62, 0.85, noise(p * vec2(0.35, 0.9) + time * vec2(0.12, 0.35))) * smoothstep(0.55, 0.8, noise(p * vec2(2.4, 5.0) - time * 0.3)) * 0.4 * depth * calm * 2.0;
+      white = clamp(white, 0.0, 1.0);
+      col = mix(col, vec3(0.94, 0.98, 0.98) * (1.0 - night * 0.6), white * 0.85);
       col += light * 0.22 * (1.0 - night * 0.5);
       col = mix(col, fogColor, smoothstep(fogNear, fogFar, dist));
-      gl_FragColor = vec4(col, mix(0.62, 1.0, depth));
+      gl_FragColor = vec4(col, max(max(mix(0.42, 1.0, smoothstep(0.0, 0.75, depth)), shine), white));
     }`;
 
   function create({ mirror, deep, shallow, amp, flow }) {
@@ -92,7 +120,7 @@
     const geo = new THREE.PlaneGeometry(440, 280, 176, 140);
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true }));
-    mesh.position.set(0, 0, -143.5); // z -3.5 ~ -283.5
+    mesh.position.set(0, 0, -141.8); // z -1.8 부터. 땅이 0 보다 높은 곳은 저절로 가려진다
     mesh.frustumCulled = false;
 
     const target = mirror ? new THREE.WebGLRenderTarget(4, 4) : null;

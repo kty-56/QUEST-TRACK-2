@@ -43,23 +43,27 @@
       float y = max(d.y, 0.0);
       vec3 col = mix(horizon, zenith, pow(y, 0.55));
       float s = max(dot(d, sunDir), 0.0);
-      col += sunColor * (pow(s, 6.0) * 0.16 + pow(s, 90.0) * 0.4) * (1.0 - cover * 0.6);
-      col = mix(col, min(sunColor * 1.25 + 0.12, vec3(1.0)), smoothstep(1.0 - sunSize, 1.0 - sunSize * 0.7, s) * (1.0 - cover * 0.85));
+      col += sunColor * (pow(s, 5.0) * 0.12 + pow(s, 48.0) * 0.2 + pow(s, 420.0) * 0.5) * (1.0 - cover * 0.6);
+      col = mix(col, sunColor * 1.5 + 0.7, smoothstep(1.0 - sunSize, 1.0 - sunSize * 0.55, s) * (1.0 - cover * 0.85)); // 1 을 넘는 밝기는 빛 번짐이 받는다
+      col = mix(col, horizon * 1.06, exp(-y * 11.0) * 0.55);
       if (stars > 0.0 && d.y > 0.03) {
         vec2 g = vec2(atan(d.z, d.x) * 90.0, d.y * 130.0);
         float h = hash(floor(g));
         if (h > 0.965) {
-          float m = smoothstep(0.34, 0.0, length(fract(g) - 0.5));
+          float m = smoothstep(0.2, 0.0, length((fract(g) - 0.5) * vec2(max(0.25, sqrt(1.0 - d.y * d.y)), 1.0))) * (0.4 + (h - 0.965) * 40.0);
           col += vec3(m * stars * (0.65 + 0.35 * sin(time * 2.0 + h * 90.0)) * (1.0 - cover * 0.8));
         }
       }
       if (d.y > 0.0) {
-        vec2 uv = d.xz / (d.y + 0.16) * 1.15 + vec2(time * 0.006, time * 0.002);
+        vec2 uv = d.xz / (d.y + 0.2) * 1.35 + vec2(time * 0.006, time * 0.002);
+        uv += (vec2(noise(uv * 1.7 + 3.0), noise(uv * 1.7 + 9.0)) - 0.5) * 0.2;
         float n = fbm(uv);
-        float edge = 0.78 - cover * 0.58;
-        float c = smoothstep(edge, edge + 0.3, n);
-        float lit = clamp((n - fbm(uv + sunDir.xz * 0.16)) * 3.0 + 0.6, 0.0, 1.0);
-        vec3 cc = mix(cloudColor * 0.8, cloudColor + sunColor * (0.1 + 0.3 * pow(s, 4.0)), lit);
+        n += (noise(uv * 13.0) - 0.5) * 0.07;
+        float edge = 0.7 - cover * 0.5;
+        float c = smoothstep(edge, edge + 0.2, n);
+        float lit = clamp((n - fbm(uv + sunDir.xz * 0.2)) * 3.4 + 0.62 - smoothstep(edge + 0.1, edge + 0.45, n) * 0.35, 0.0, 1.0);
+        vec3 cc = mix(cloudColor * 0.74, cloudColor * 0.98 + sunColor * (0.06 + 0.45 * pow(s, 5.0)), lit);
+        cc += sunColor * (1.0 - smoothstep(edge, edge + 0.12, n)) * pow(s, 8.0) * 0.7;
         col = mix(col, cc, c * smoothstep(0.015, 0.2, d.y) * 0.92);
       }
       gl_FragColor = vec4(col, 1.0);
@@ -85,13 +89,13 @@
     };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 18),
       new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false }));
-    dome.renderOrder = -10;
+    dome.renderOrder = 10; // 맨 뒤지만 나중에 그려서 나무·산에 가린 곳은 계산하지 않는다
     dome.frustumCulled = false;
 
     const state = {
       light: new THREE.Vector3(), disc: new THREE.Vector3(), sunColor: new THREE.Color(), hemiSky: new THREE.Color(), hemiGround: new THREE.Color(),
       zenith: uniforms.zenith.value, horizon: uniforms.horizon.value, fog: new THREE.Color(),
-      sunInt: 1, hemiInt: 1, fogNear: 60, fogFar: 300, night: 0, rain: 0
+      sunInt: 1, hemiInt: 1, fogNear: 60, fogFar: 300, night: 0, rain: 0, dawn: 0
     };
 
     function update(hour, weather, camera, time) {
@@ -115,7 +119,7 @@
       uniforms.cloudColor.value.copy(uniforms.horizon.value).lerp(new THREE.Color('#ffffff'), night ? .06 : .55).multiplyScalar(bright * bright);
       uniforms.cover.value = cover;
       uniforms.stars.value = stars * (1 - mix);
-      uniforms.sunSize.value = night ? .0006 : .0011;
+      uniforms.sunSize.value = night ? .00045 : .0006;
       uniforms.time.value = time;
       dome.position.copy(camera.position);
 
@@ -129,6 +133,7 @@
       state.fogFar = far;
       state.night = stars > .5 || night ? 1 : hour > 18.6 || hour < 6 ? .6 : 0;
       state.rain = weather === 'rain' ? 1 : 0;
+      state.dawn = Math.max(0, 1 - Math.abs(hour - 6.4) / 2.4);
       return state;
     }
     return { dome, update, state };
