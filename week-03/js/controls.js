@@ -33,7 +33,10 @@
     return { x: pos.x, z: pos.z };
   }
 
-  const Controls = { resolve, stick, keys, walk, onDock, DOCK };
+  // 신의 걸음: 물 위든 하늘이든 막히지 않는다. 세상 끝에서만 멈춘다
+  const roam = (pos, dx, dz) => ({ x: Math.max(-30, Math.min(30, pos.x + dx)), z: Math.max(-34, Math.min(16, pos.z + dz)) });
+
+  const Controls = { roam, resolve, stick, keys, walk, onDock, DOCK };
   if (typeof module !== 'undefined') module.exports = Controls;
   else root.Controls = Controls;
 })(this);

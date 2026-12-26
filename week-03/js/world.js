@@ -562,7 +562,7 @@
         o = Object.assign(body, { scene, hat: p.hat, label: '', tag: null, bubble: null, until: 0, emote: null, emoteUntil: 0, stride: 0, line: null, float: null });
         peers.set(p.id, o);
       }
-      Object.assign(o, { x: p.x, z: p.z, yaw: p.yaw, bob: p.bob, floatColor: (DATA.floats.find(f => f.id === p.float) || DATA.floats[0]).color });
+      Object.assign(o, { x: p.x, z: p.z, up: p.up || 0, yaw: p.yaw, bob: p.bob, floatColor: (DATA.floats.find(f => f.id === p.float) || DATA.floats[0]).color });
       const label = p.nick + '|' + p.level;
       if (o.label !== label) {
         if (o.tag) Props.dispose(o.tag);
@@ -599,7 +599,7 @@
     o.emoteUntil = clock + 2.4;
   }
 
-  const groundY = (x, z) => (Controls.onDock({ x, z }) ? DECK : LAND);
+  const groundY = (x, z) => (Controls.onDock({ x, z }) ? DECK : z < -3.4 ? .06 : LAND);
 
   function movePeers(dt) {
     const k = Math.min(1, dt * 9);
@@ -610,7 +610,8 @@
       p.z += (o.z - p.z) * k;
       o.stride = walking ? o.stride + dt * 10 : 0;
       o.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(o.stride + i * PI) * .65; });
-      p.y = groundY(p.x, p.z) + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012);
+      o.high = (o.high || 0) + ((o.up || 0) - (o.high || 0)) * k; // 날고 있는 관리자
+      p.y = groundY(p.x, p.z) + o.high + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012);
       o.group.rotation.y = o.yaw + PI;
       if (o.bubble && clock > o.until) { Props.dispose(o.bubble); o.bubble = null; }
       if (o.emote) {
@@ -939,13 +940,14 @@
       const { fwd, side } = s.move;
       walking = !!(fwd || side);
       if (walking) {
-        const step = 4.6 * dt, c = camera.position;
-        const to = Controls.walk({ x: c.x, z: c.z }, (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * step, (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * step);
+        const god = s.god || {}, step = 4.6 * dt * (god.speed || 1), c = camera.position;
+        if (god.fly) c.y = Math.max(groundY(c.x, c.z) + EYE, Math.min(26, c.y + Math.sin(pitch) * fwd * step));
+        const to = (god.fly || god.water || !(Controls.onDock(c) || c.z >= -3.4) ? Controls.roam : Controls.walk)({ x: c.x, z: c.z }, (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * step, (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * step);
         c.x = to.x;
         c.z = to.z;
       }
       const y = groundY(camera.position.x, camera.position.z) + EYE + (walking ? Math.abs(Math.sin(clock * 8.5)) * .05 : Math.sin(clock * 1.4) * .006);
-      camera.position.y += (y - camera.position.y) * Math.min(1, dt * 14);
+      if (!(s.god && s.god.fly) || camera.position.y < y) camera.position.y += (y - camera.position.y) * Math.min(1, dt * 14);
     }
     shake = Math.max(0, shake - dt * 1.8);
     camera.rotation.set(pitch + (Math.random() - .5) * shake * .035, yaw + (Math.random() - .5) * shake * .035, 0);
@@ -1009,7 +1011,9 @@
       return true;
     },
     nearWater: () => camera.position.z < 2.5,
-    position: () => ({ x: camera.position.x, z: camera.position.z, yaw }),
+    position: () => ({ x: camera.position.x, z: camera.position.z, yaw, up: Math.max(0, camera.position.y - EYE - groundY(camera.position.x, camera.position.z) - .1) }),
+    // 순간이동
+    stand(x, z) { const to = Controls.roam({ x, z }, 0, 0); camera.position.set(to.x, groundY(to.x, to.z) + EYE, to.z); },
     bobber: () => (['waiting', 'bite', 'reeling'].includes(phase) ? [bobber.position.x, bobber.position.z] : null),
     peerCount: () => peers.size
   };

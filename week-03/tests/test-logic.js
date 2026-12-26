@@ -305,7 +305,7 @@ test('이상한 메시지는 버린다', () => {
   for (const raw of ['', '{', 'null', '[]', '{"id":"x"}', pose(A, { x: 'a' }), pose('<script>'), 'x'.repeat(9000)])
     assert.strictEqual(Net.decode(raw), null, raw.slice(0, 30));
   assert.deepStrictEqual(Net.decode(pose(A, { x: 999, z: -999 })),
-    { kind: 'pose', id: A, nick: '철수', x: 18, z: -11, yaw: 0, level: 1, hat: 'none', float: 'red', bob: null });
+    { kind: 'pose', id: A, nick: '철수', x: 32, z: -36, yaw: 0, level: 1, hat: 'none', float: 'red', bob: null });
   assert.deepStrictEqual(Net.decode(pose(A, { l: 7, h: 'straw', c: 'gold', b: [3, -900] })),
     { kind: 'pose', id: A, nick: '철수', x: 1, z: 2, yaw: 0, level: 7, hat: 'straw', float: 'gold', bob: [3, -40] });
   assert.deepStrictEqual(msg({ t: '하이' }), { kind: 'chat', id: A, nick: '철수', text: '하이' });
@@ -509,7 +509,7 @@ test('내 것이 하나도 안 돌아오면 다시 구독하고, 그래도 조�
 const command = (act, spec, at = 1e12) => ({ from: A, act, to: '', text: JSON.stringify(spec), at });
 
 test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이거나 버린다', () => {
-  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":99,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1 });
+  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":101,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1 });
   for (const bad of ['', 'x', 'null', '[]', '{}', '{"m":0}', '{"m":9999,"luck":5}']) assert.strictEqual(Boost.parse('event', bad), null, bad);
   assert.deepStrictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"night"}'), { m: 60, weather: 'fog', time: 'night' });
   assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"태풍","time":"night"}'), null);
@@ -518,6 +518,26 @@ test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이
   assert.deepStrictEqual(Boost.parse('gift', '{"luck":5,"m":10}'), { luck: 5, m: 10 });
   for (const bad of ['{"coin":-5}', '{"coin":1e16}', '{"coin":"9"}', '{"luck":5}', '{"luck":1000,"m":5}']) assert.strictEqual(Boost.parse('gift', bad), null, bad);
   assert.strictEqual(Boost.parse('kick', '{"m":5}'), null);
+});
+
+test('신 명령: 정한 모양만 받는다', () => {
+  assert.deepStrictEqual(Boost.parse('gift', '{"up":10}'), { up: 10 });
+  assert.deepStrictEqual(Boost.parse('gift', '{"rod":"galaxy"}'), { rod: 'galaxy' });
+  assert.deepStrictEqual(Boost.parse('warp', '{"x":1.5,"z":-3,"place":"sea"}'), { x: 1.5, z: -3, place: 'sea' });
+  assert.deepStrictEqual(Boost.parse('freeze', '{"s":10}'), { s: 10 });
+  assert.deepStrictEqual(Boost.parse('show', '{"kind":"quake"}'), { kind: 'quake' });
+  assert.strictEqual(Boost.parse('crown', '{"m":60,"on":0}').on, false);
+  for (const [act, bad] of [['gift', '{"rod":"<b>"}'], ['gift', '{"up":-1}'], ['warp', '{}'], ['warp', '{"x":"1","z":2}'], ['freeze', '{"s":61}'], ['show', '{"kind":"x"}'], ['crown', '{}']])
+    assert.strictEqual(Boost.parse(act, bad), null, act + bad);
+});
+
+test('무한 레벨과 날고 있는 높이가 전해지고, 이상한 값은 버린다', () => {
+  const far = Net.decode(pose(A, { l: -1, v: 8 }));
+  assert.strictEqual(far.level, '∞');
+  assert.strictEqual(far.up, 8);
+  assert.strictEqual(Net.decode(pose(A, { l: -2, v: 999 })).level, 1);
+  assert.strictEqual(Net.decode(pose(A, { v: 999 })).up, 25);
+  assert.strictEqual('up' in Net.decode(pose(A, { v: 'x' })), false);
 });
 
 test('켜 둔 이벤트는 정한 시간만 살아 있고, 남은 시간을 알려 준다', () => {

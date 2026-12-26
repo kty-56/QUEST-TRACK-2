@@ -5,7 +5,7 @@
   const BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const ROOT_TOPIC = 'fishchat-7f3k9q/v1';
   const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place';
-  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', KICK_SLOT = 'week03.kicked';
+  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', GOD_SLOT = 'week03.god', KICK_SLOT = 'week03.kicked';
 
   let storage;
   try { storage = window.localStorage; storage.getItem(NICK_SLOT); }
@@ -48,6 +48,12 @@
   const held = {}, everywhere = roomName + '/*', myLuck = stored(LUCK_SLOT, { luck: 1, until: 0 });
   const charms = stored(CHARM_SLOT, {}); // 부적 → 언제까지
   let free = storage.getItem(FREE_SLOT) === '1', robot = false, robotAt = 0, robotHold = false, want = '', combo = 0;
+  const mortal = { endless: false, fly: false, water: false, hidden: false, speed: 1 }, god = stored(GOD_SLOT, { ...mortal });
+  let frozenUntil = 0, given = { fish: '', until: 0 }; // 관리자가 얼린 때, 관리자가 물게 해 준 물고기
+  const mighty = () => admin && god.endless && god.fly && free;
+  // 관리자 왕관은 서명된 것만. 사람 목록과 이름표에 붙는다
+  const crowned = () => { const c = live('crown'); return c && c.on ? held.crown.from : ''; };
+  const folk = () => { const id = crowned(); return room.list().map(p => (p.id === id ? { ...p, nick: '👑 ' + p.nick } : p)); };
   let boost = Boost.none(), boostLeft = 0, skySet = null, surprised = Boost.surprise(Date.now()).active;
   const live = act => Boost.current(held[act], Date.now());
 
@@ -102,7 +108,8 @@
 
   const typing = () => document.activeElement === $('chatLine');
   const panelOpen = () => !!UI.tab();
-  const move = () => (stick.fwd || stick.side ? stick : Controls.keys(keys));
+  const frozen = () => frozenUntil > Date.now();
+  const move = () => frozen() ? { fwd: 0, side: 0 } : (stick.fwd || stick.side ? stick : Controls.keys(keys));
   const quality = () => params.get('quality') || (settings.quality === 'auto' ? (coarse || lowered ? 'low' : 'high') : settings.quality);
   function sky() {
     const now = Date.now(), set = skySet, time = set && Boost.TIME[set.time];
@@ -116,17 +123,18 @@
   const rod = () => { const r = gear(DATA.rods, save.use.rod); return r.adminOnly && !admin ? DATA.rods[0] : r; };
   const ctx = () => {
     const s = sky();
-    return { place: place.id, band: Env.band(s.hour), weather: s.weather, rod: rod(), bait: gear(DATA.baits, save.use.bait), boost: Boost.combine(boost, rod().boost), want: admin ? want : '' };
+    return { place: place.id, band: Env.band(s.hour), weather: s.weather, rod: rod(), bait: gear(DATA.baits, save.use.bait), boost: Boost.combine(boost, rod().boost), want: (admin && want) || (given.until > Date.now() ? given.fish : '') };
   };
   const vibrate = pattern => { if (control === 'touch' && navigator.vibrate) navigator.vibrate(pattern); };
-  const keep = () => { Save.write(storage, save); UI.wallet(save, admin && free); };
+  const keep = () => { Save.write(storage, save); UI.wallet(save, power()); };
+  const power = () => ({ free: !!admin && free, endless: !!admin && god.endless });
 
   // ---- 온라인 ----
   function sendPose(force) {
-    if (!link || mode !== 'field') return;
+    if (!link || mode !== 'field' || (admin && god.hidden)) return;
     const p = World.position(), now = Date.now(), bob = World.bobber();
-    const state = { x: p.x, z: p.z, yaw: p.yaw, level: Progress.level(save.xp).level, hat: save.use.hat, float: save.use.float, bob };
-    const sign = [p.x, p.z, p.yaw, ...(bob || [])].map(v => v.toFixed(1)).join() + state.level + state.hat + state.float;
+    const state = { x: p.x, z: p.z, yaw: p.yaw, up: p.up, level: admin && god.endless ? -1 : Progress.level(save.xp).level, hat: save.use.hat, float: save.use.float, bob };
+    const sign = [p.x, p.z, p.yaw, p.up, ...(bob || [])].map(v => v.toFixed(1)).join() + state.level + state.hat + state.float;
     if (!force && sign === sentPose && now - sentAt < 2000) return; // 가만히 있으면 2초마다
     sentPose = sign;
     sentAt = now;
@@ -160,20 +168,81 @@
       if (!c.to || c.to === myId) take(c);
       if (c.to !== myId) UI.chat('', `관리자가 ${c.to ? name + ' 님에게' : '모두에게'} 선물을 보냈어`);
     }
+    const said = Boost.parse(c.act, c.text), forMe = c.to === myId || (!c.to && c.from !== myId);
+    if (c.act === 'voice') { Show.voice(c.text); UI.chat('', '👑 ' + c.text, 'note big'); Sound.play('horn'); }
+    if (c.act === 'show' && said) { Show.play(said.kind); if (said.kind === 'quake') UI.toast('땅이 흔들린다!', 'gold'); Sound.play(said.kind === 'quake' ? 'snap' : 'level'); }
+    if (c.act === 'freeze' && said && forMe) { frozenUntil = Date.now() + said.s * 1000; letGo(); UI.toast(`관리자가 ${said.s}초 동안 얼렸어`, 'bad'); }
+    if (c.act === 'warp' && said && forMe && mode === 'field') warp(said);
     if (Boost.HELD.includes(c.act)) adopt(c);
     if (mode === 'field') sync();
+  }
+
+  function warp({ x, z, place: id }) {
+    if (id && id !== place.id) { if (!DATA.places.some(p => p.id === id)) return; go(id); }
+    if (x !== undefined) World.stand(x, z);
+    letGo();
+    Object.assign(fishing, Fishing.create());
+    UI.toast('관리자가 불렀어!', 'gold');
+    sendPose(true);
+  }
+
+  // 관리자가 바로 낚기: 진짜로 낚은 것과 똑같이 뽑고 똑같이 적는다. 남에게는 제일 좋은 하나만 알린다
+  function bulk(n) {
+    if (!admin) return;
+    if (mode !== 'field') return UI.toast('낚시터에 들어가서 써 줘');
+    const c = ctx();
+    let top = null, coins = 0, xp = 0;
+    for (let i = 0; i < n; i++) {
+      const fish = Fishing.pick(c, 1, true, Math.random), r = Progress.record(save, fish, { place: c.place, band: c.band, weather: c.weather, perfect: true, boost: c.boost });
+      coins += r.coins;
+      xp += r.xp;
+      if (!top || fish.rarity > top.rarity || (fish.rarity === top.rarity && fish.cm > top.cm)) top = fish;
+    }
+    keep();
+    UI.closePanel();
+    World.caught(top);
+    Sound.play('caught', top.rarity);
+    UI.card(top, { coins, xp, first: false, best: false }, true, n > 1 ? [`${n}마리 중 가장 좋은 것`] : []);
+    if (top.junk) return;
+    link && link.catch(nick, top);
+    record(best, myId, nick, top.name, top.cm, true);
+  }
+
+  function setGod(part) {
+    if (!admin) return;
+    const was = god.hidden;
+    Object.assign(god, part);
+    storage.setItem(GOD_SLOT, JSON.stringify(god));
+    if (god.hidden && !was && link) link.vanish();
+    keep();
+    sendPose(true);
+  }
+
+  // "무한" 이라고 쓰거나 셀 수 있는 끝을 넘기면 무한
+  function amount(value, most) {
+    const t = value.replace(/[,\s]/g, '');
+    if (/^(무한|무한대|∞|inf|infinity)$/i.test(t)) return Infinity;
+    if (!/^\d+$/.test(t)) return null;
+    return Number(t) > most ? Infinity : Number(t);
   }
 
   // 같은 선물을 다시 보내 두 번 받는 일이 없게 받은 표를 적어 둔다
   function take(c) {
     const gift = Boost.parse('gift', c.text), got = stored(GIFT_SLOT, {});
     if (!gift || got[c.sig]) return;
+    const rodGift = gift.rod && DATA.rods.find(r => r.id === gift.rod && !r.adminOnly);
+    if ((gift.rod && !rodGift) || (gift.fish && !Progress.kindOf(gift.fish))) return;
     for (const sig of Object.keys(got)) if (Date.now() - got[sig] > 15 * 60000) delete got[sig];
     got[c.sig] = Date.now();
     storage.setItem(GIFT_SLOT, JSON.stringify(got));
-    if (gift.coin) { save.coins = Math.min(Boost.COIN_MAX, save.coins + gift.coin); keep(); }
-    else setLuck(gift.luck, gift.m);
-    UI.toast(gift.coin ? `관리자 선물! +${gift.coin.toLocaleString('ko-KR')} 코인` : `관리자 선물! ${gift.m}분 동안 행운 ×${gift.luck}`, 'gold');
+    let what = '';
+    if (gift.coin) { save.coins = Math.min(Boost.COIN_MAX, save.coins + gift.coin); what = `+${gift.coin.toLocaleString('ko-KR')} 코인`; }
+    if (gift.luck) { setLuck(gift.luck, gift.m); what = `${gift.m}분 동안 행운 ×${gift.luck}`; }
+    if (gift.up) { save.xp = Progress.xpFor(Math.min(Progress.LEVELS, Progress.level(save.xp).level + gift.up)); what = `레벨 +${gift.up}`; }
+    if (rodGift) { if (!save.own.rod.includes(rodGift.id)) save.own.rod.push(rodGift.id); save.use.rod = rodGift.id; what = rodGift.name; }
+    if (gift.fish) { given = { fish: gift.fish, until: Date.now() + gift.m * 60000 }; what = `${gift.m}분 동안 ${gift.fish}만 물어`; }
+    keep();
+    UI.toast('관리자 선물! ' + what, 'gold');
     Sound.play('coin');
   }
 
@@ -192,7 +261,8 @@
     admin = who;
     document.body.classList.toggle('admin', !!who);
     if (!who) { free = robot = robotHold = false; want = ''; storage.removeItem(FREE_SLOT); }
-    UI.wallet(save, !!who && free);
+    if (!who) { Object.assign(god, mortal); storage.removeItem(GOD_SLOT); }
+    UI.wallet(save, power());
   }
 
   async function useCode(code) {
@@ -222,7 +292,7 @@
     if (!room.receive(m, Date.now())) return;
     if (m.kind === 'pose' && !known) {
       UI.chat('', `${m.nick} 님이 여기 있어`);
-      World.setPeers(room.list());
+      World.setPeers(folk());
       sendPose(true); // 새로 온 사람이 나를 바로 보게
     }
     if (m.kind === 'bye' && known) UI.chat('', `${known.nick} 님이 나갔어`);
@@ -284,8 +354,8 @@
     if (mode !== 'field') return;
     sendPose(false);
     room.prune(Date.now());
-    World.setPeers(room.list());
-    UI.people(room.list(), block, admin && { muted: isMuted, run: command });
+    World.setPeers(folk());
+    UI.people(folk(), block, admin && { muted: isMuted, run: command });
     text('hudNet', netLabel());
     const s = sky(), h = Math.floor(s.hour), min = String(Math.floor((s.hour % 1) * 6) * 10).padStart(2, '0');
     text('hudTime', `${String(h).padStart(2, '0')}:${min} · ${{ clear: '맑음', cloudy: '흐림', rain: '비', fog: '안개' }[s.weather] || ''}`);
@@ -393,31 +463,79 @@
       save, settings, contest, board: ranked(board), best: ranked(best), surprise: Boost.surprise(Date.now()), onSet: set,
       admin, onCode: useCode, onAdmin: command, onOpen: openPanel,
       people: crowd(), event: live('event'), sky: skySet, myLuck: myLuck.until > Date.now() ? myLuck.luck : 1,
-      onEvent: spec => command('event', '', JSON.stringify(spec || Object.assign(Boost.none(), { m: 120 })), true),
+      onEvent: spec => command('event', '', JSON.stringify(spec || Object.assign(Boost.none(), { m: 1440 })), true),
       onSky: spec => command('sky', '', JSON.stringify(Object.assign({ m: 60 }, spec)), true),
       onContest: () => (contest.active ? UI.toast('이미 대회 중이야') : command('contest', '', '{"m":3}', true)),
       onNotice: (value, wide) => command('notice', '', value, wide),
-      onGift: (to, gift) => command('gift', to, JSON.stringify(gift)),
+      onGift: (to, gift, wide) => command('gift', to, JSON.stringify(gift), wide),
+      god: { ...god, all: !!mighty() }, crown: !!crowned(),
+      onGod(key, value) { setGod({ [key]: value }); openPanel(UI.tab()); },
+      onGodMode() {
+        const on = !mighty();
+        free = on;
+        storage.setItem(FREE_SLOT, on ? '1' : '0');
+        setGod({ endless: on, fly: on, water: on, speed: on ? 3 : 1 });
+        setLuck(on ? 100 : 1, on ? 24 * 60 : 0);
+        if (on) Progress.buy(save, 'rod', 'admin', { admin: true });
+        keep();
+        UI.toast(on ? '신 모드! 무한 코인 · 무한 레벨 · 하늘 날기 · 행운 ×100' : '신 모드를 껐어', 'gold');
+        Sound.play('level');
+        openPanel(UI.tab());
+      },
+      onUnlock() {
+        if (!admin) return;
+        for (const [kind, list] of [['rod', DATA.rods], ['bait', DATA.baits], ['hat', DATA.hats], ['float', DATA.floats]])
+          for (const x of list) if (!x.adminOnly && !save.own[kind].includes(x.id)) save.own[kind].push(x.id);
+        keep();
+        UI.toast('장비를 전부 열었어', 'gold');
+        openPanel('admin');
+      },
+      onDex() {
+        if (!admin) return;
+        for (const k of Progress.all()) if (!save.dex[k.name]) save.dex[k.name] = { count: 1, maxCm: k.maxCm };
+        Progress.award(save, null);
+        keep();
+        UI.toast('도감을 전부 채웠어', 'gold');
+        openPanel('admin');
+      },
+      onQuests() {
+        if (!admin) return;
+        const sum = save.quests.reduce((n, q) => n + q.reward, 0);
+        Progress.earn(save, sum);
+        save.quests = [];
+        Progress.quests(save);
+        keep();
+        UI.toast(`과제를 끝냈어 +${sum}`, 'gold');
+        openPanel('admin');
+      },
+      onCatch: bulk,
+      onShow: kind => command('show', '', JSON.stringify({ kind }), true),
+      onVoice: value => command('voice', '', value, true),
+      onCrown: () => command('crown', '', JSON.stringify({ m: 1440, on: crowned() ? 0 : 1 }), true),
+      onSummon(to, wide) { if (mode !== 'field') return UI.toast('낚시터에 들어가서 써 줘'); const p = World.position(); command('warp', to, JSON.stringify({ x: Math.round(p.x * 10) / 10, z: Math.round(Math.max(p.z, -3) * 10) / 10 + 1.5, ...(wide && { place: place.id }) }), wide); },
+      onFreeze: to => command('freeze', to, '{"s":10}'),
+      onVisit(id) { const p = room.list().find(x => x.id === id); if (p && admin) { World.stand(p.x, p.z + 1.2); UI.closePanel(); sendPose(true); } },
       onMyLuck(n) { if (admin) { setLuck(n, 24 * 60); openPanel('admin'); } },
       onLevel(value) {
-        const n = Number(value.replace(/[,\s]/g, ''));
+        const n = amount(value, Progress.LEVELS);
         if (!admin) return;
-        if (!Number.isInteger(n) || n < 1 || n > Progress.LEVELS) return UI.toast(`1부터 ${Progress.LEVELS.toLocaleString('ko-KR')}까지 숫자로 넣어 줘`, 'bad');
-        save.xp = Progress.xpFor(n);
-        keep();
-        sendPose(true);
+        if (!n) return UI.toast('1 이상의 숫자나 "무한"이라고 써 줘', 'bad');
+        if (n !== Infinity) save.xp = Progress.xpFor(n);
+        setGod({ endless: n === Infinity });
         Sound.play('level');
-        UI.toast(`레벨을 ${n}(으)로 바꿨어`, 'gold');
+        UI.toast(n === Infinity ? '레벨이 무한이 됐어' : `레벨을 ${n.toLocaleString('ko-KR')}(으)로 바꿨어`, 'gold');
         openPanel('admin');
       },
       onCoins(value) {
-        const n = Number(value.replace(/[,\s]/g, ''));
+        const n = amount(value, Boost.COIN_MAX);
         if (!admin) return;
-        if (!Number.isInteger(n) || n < 0 || n > Boost.COIN_MAX) return UI.toast(`0부터 ${Boost.COIN_MAX.toLocaleString('ko-KR')}까지 숫자로 넣어 줘`, 'bad');
-        save.coins = n;
+        if (n === null) return UI.toast('숫자나 "무한"이라고 써 줘', 'bad');
+        free = n === Infinity;
+        storage.setItem(FREE_SLOT, free ? '1' : '0');
+        if (!free) save.coins = n;
         keep();
         Sound.play('coin');
-        UI.toast(`코인을 ${n.toLocaleString('ko-KR')}으로 바꿨어`, 'gold');
+        UI.toast(free ? '코인이 무한이 됐어' : `코인을 ${n.toLocaleString('ko-KR')}(으)로 바꿨어`, 'gold');
         openPanel('admin');
       },
       onDrop() { Admin.drop(storage); setAdmin(null); setLuck(1, 0); if (save.use.rod === 'admin') save.use.rod = 'bamboo'; keep(); UI.toast('관리자를 껐어'); openPanel('settings'); },
@@ -429,7 +547,7 @@
         openPanel('shop');
       },
       free: !!admin && free, robot, want, charms,
-      onFree() { if (!admin) return; free = !free; storage.setItem(FREE_SLOT, free ? '1' : '0'); keep(); openPanel('admin'); },
+      onFree() { if (!admin) return; free = !free; storage.setItem(FREE_SLOT, free ? '1' : '0'); keep(); openPanel(UI.tab()); },
       onRobot() { if (!admin) return; robot = !robot; robotHold = false; UI.toast(robot ? '자동 낚시를 켰어. 물가에 서 있으면 알아서 낚아' : '자동 낚시를 껐어'); openPanel('admin'); },
       onWant(name) { if (!admin) return; want = name; UI.toast(name ? `이제 ${name}만 물어` : '아무거나 물어'); },
       onCharm(id) {
@@ -497,6 +615,7 @@
   const LOSS = { missed: '입질을 놓쳤다', snap: '줄이 끊어졌다!', slip: '바늘이 빠졌다…' };
 
   function press() {
+    if (frozen()) return;
     if (mode !== 'field' || panelOpen()) return;
     if (['idle', 'caught', 'lost'].includes(fishing.phase)) {
       if (!World.nearWater()) return UI.toast('물가에 더 가까이 가야 해');
@@ -764,7 +883,7 @@
     World.update(dt, {
       move: playing && !busy && !panelOpen() ? move() : { fwd: 0, side: 0 },
       hour: s.hour, weather: s.weather, fishing: playing ? fishing : null, rod: rod(),
-      floatColor: gear(DATA.floats, save.use.float).color, showcase: !playing
+      god: admin ? god : null, floatColor: gear(DATA.floats, save.use.float).color, showcase: !playing
     });
     World.render();
     if (playing) {
