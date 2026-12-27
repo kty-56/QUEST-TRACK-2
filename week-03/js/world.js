@@ -55,6 +55,28 @@
         peaks: [[-27, 286, 128, 84], [-9, 326, 92, 66], [15, 300, 122, 78], [35, 292, 92, 70], [58, 300, 104, 80], [-56, 290, 100, 80], [180, 290, 110, 90]]
       },
       reeds: 0, lilies: 0, trees: 330, boat: '#a8483a', cabin: [-25, 6, .95], snow: true, aurora: 1
+    },
+    reef: {
+      water: { deep: '#0b7fa3', shallow: '#56dccb', amp: .06, flow: [.08, .16], clear: -25, reef: true },
+      grass: ['#8aa347', '#74923c', '#a8b45c'], sand: '#f8eed6', bed: '#efe6c4', stone: 1.45,
+      palms: [['#6f9a3c', '#86ad48'], ['#5f8a3a', '#7ca044'], ['#84983f', '#a0ad55']], leaves: [['#5d8f3e', '#7aa84c']], tall: 1.35,
+      grove: [[-10.6, -1.9, 1.5, 1.9], [-13.4, .2, 1.8, 2.6], [-15.6, -1.4, 1.35, 1.2], [11.6, -1.2, 1.55, 1.1], [14.6, .8, 1.85, .3], [-9.2, 5.6, 1.6, 3.4], [9.8, 6.4, 1.7, -.4]],
+      far: { belt: [170, 378], low: 0, rock: '#a39880', snow: 999, line: 70, seed: 23, peaks: [[-52, 270, 46, 80], [33, 300, 52, 84], [46, 280, 34, 60], [4, 330, 24, 62]] },
+      stacks: [[-26, 116, 25, 15, 1.3], [-34, 134, 34, 20, 4.2], [-18.5, 150, 17, 10, 2.6], [15, 170, 30, 17, 5.1], [24, 132, 20, 11, 3.4], [36, 142, 33, 19, 6.3]], cays: [[-6, 78, 9], [-37, 45, 8], [31, 54, 9]],
+      reeds: 0, lilies: 0, trees: 170, boat: '#e2a13c', beach: true, sailboat: true, coral: true, shoal: ['#ffd84a', '#2f86c9', '#f0b62c'],
+      mood: { zenith: ['#3f8fe6', .3, .1], middle: ['#8fd0ee', .3, .1], horizon: ['#ffe9cf', .3, .1], away: ['#ffe6d6', .28, .1] }
+    },
+    volcano: {
+      water: { deep: '#0c3035', shallow: '#23665f', amp: .014, flow: [0, 0], ember: -11 },
+      grass: ['#3b3534', '#2d2928', '#4a423e'], tuft: ['#6d5b45', '#584836', '#80694c'], sand: '#454140', bed: '#23292a', stone: .4,
+      pines: [['#2b2523', '#3a322e', '#463c36']], dead: true, barren: true, tall: 1.15,
+      grove: [[-12.4, -.6, 1.35, .6], [-15.8, 1.4, 1.7, 2.1], [12.6, .6, 1.45, 3.2], [16.4, -.8, 1.7, 1.4], [-10.5, 7, 1.3, 4]],
+      far: {
+        shore: 104, hills: [3, 12], gap: [-11, 24], belt: [186, 386], low: 34, rock: '#4b4346', snow: 999, line: -999, seed: 31, vent: [-11, 276, 88, 132],
+        peaks: [[24, 300, 62, 80], [38, 310, 78, 90], [-44, 300, 70, 84], [-62, 300, 84, 90], [66, 300, 70, 80], [160, 300, 70, 90]]
+      },
+      reeds: 0, lilies: 0, trees: 150, boat: '#6d3a30', shoal: ['#f2a27a', '#7a2f2a', '#c8553a'], steam: [[-9, -9.5, 1.5], [-17, -14, 2.2], [13.5, -12, 1.9], [3, -21, 2.4]],
+      mood: { zenith: ['#6f6f96', .42, .2], middle: ['#c8a6a4', .42, .3], horizon: ['#ff9d68', .42, .75], away: ['#d99a8a', .42, .5], shade: ['#c9a59c', .4, .35] }
     }
   };
 
@@ -63,7 +85,7 @@
   let yaw = 0, pitch = 0, shake = 0, lean = 0, baseFov = 70, hooked = 0, released = false, spot = null;
   let gear, cradle, heldRod = null, heldReel = null, bobber, bobberTop, line, alarm, marker, burst;
   let target = { x: 0, z: -12 }, hookDist = 10, phase = 'idle', foe = null, trophy = null;
-  let drops, sparks, trail, rings = [], crowns = [], drifts = [], storm, flies, birds, butterflies, shadows = [], lurker, litter, smoke = [], smokeAt = [];
+  let drops, sparks, trail, rings = [], crowns = [], drifts = [], storm, flies, birds, butterflies, shadows = [], lurker, litter, smoke = [], smokeAt = [], schools = [], plume = null;
   let fire, lamps = [], glows = [], windows, beam, floaters = [], crewAt = null, leapers = [], nextLeap = 3;
   let post = null, frames = 0, scale = 1, mist = [], skyState;
   let swarm = null, guide = null, called = { school: null, beacon: null }, thrown = false, aimAt = null; // called: 밖에서 켜 둔 표시
@@ -125,6 +147,7 @@
     }
 
     floaters = [];
+    schools = [];
     if (cfg.boat) {
       const boat = P.rowboat(cfg.boat);
       boat.position.set(D.x + 2.6, .28, -7.4);
@@ -141,8 +164,10 @@
       windows = c.glass;
       smokeAt.push([x + Math.cos(ry) * 1.2, height(x, z) + 4.8, z - Math.sin(ry) * 1.2, 1]);
     }
+    for (const [x, z, big] of cfg.steam || []) smokeAt.push([x, .1, z, big]);
     creatures(rnd);
     if (cfg.snow) icescape(rnd);
+    if (cfg.coral) tropics(rnd);
     beam = null;
     if (cfg.lighthouse) {
       const [x, z] = cfg.lighthouse, l = P.lighthouse();
@@ -216,6 +241,17 @@
     }
   }
 
+  // 산호 위를 도는 색색의 작은 물고기들
+  function tropics(rnd) {
+    const P = Props, n = quality === 'low' ? 16 : 40;
+    schools = [['#ffd84a', '#f2b62c', '#fff0b0'], ['#ff8f4a', '#f6f1e4', '#ff7a3a'], ['#4fb7ea', '#2467b8', '#ffe066']].map((c, i) => {
+      const mesh = new THREE.InstancedMesh(P.minnow(...c), P.lit(), n);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return { mesh, x: [-3, 2.5, -8.5][i], z: [-7.4, -8.8, -8.6][i], all: Array.from({ length: n }, () => ({ r: .5 + rnd() * 1.7, at: rnd() * 1.6, y: rnd() * .5, s: .12 + rnd() * .1, k: rnd() * 7 })) };
+    });
+  }
+
   // 얼음 조각, 먼 얼음산, 물범, 눈사람
   function icescape(rnd) {
     const P = Props, ice = P.lit(), far = [];
@@ -257,8 +293,8 @@
   function signs() {
     const P = Props, low = quality === 'low', R = Env.SCHOOL_R || 3.2;
     swarm = Object.assign(P.shoal(R, low ? 16 : 30), { R, x: 0, z: -11, wait: 0, hops: Array.from({ length: 4 }, () => ({ t: 1 })) });
-    swarm.fish = new THREE.InstancedMesh(P.minnow(), P.lit(), 4);
-    swarm.birds = P.flock(P.birdShape('#d3dadf', '#2e343a', '#fbfcfc'), 5);
+    swarm.fish = new THREE.InstancedMesh(P.minnow(...(cfg.shoal || [])), P.lit(), 4);
+    swarm.birds = P.flock(cfg.barren ? P.birdShape('#4a4144', '#231f22', '#6b5d5c') : P.birdShape('#d3dadf', '#2e343a', '#fbfcfc'), 5);
     swarm.fish.frustumCulled = false;
     guide = P.beacon('#ffc62e');
     for (const o of [swarm.group, swarm.fish, swarm.birds.mesh, guide.group]) { o.visible = false; scene.add(o); }
@@ -346,6 +382,14 @@
       grad.addColorStop(0, 'rgba(255,255,255,.55)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
       g.setTransform(1, 0, 0, .5, 0, 16); g.fillStyle = grad; g.fillRect(0, -32, w, h * 2);
     }),
+    // 화산재 구름 한 덩이: 둥근 뭉치가 겹쳐 위는 밝고 아래는 어둡다
+    ash: () => Props.shared('ash', 128, 128, g => {
+      for (let i = 0; i < 46; i++) {
+        const a = i * 2.4, r = Math.sqrt(i / 46) * 34, x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r, s = 13 + Math.abs(Math.sin(i * 3.7)) * 11, v = Math.round(200 - (y - 30) * 1.1 + Math.sin(i * 5.1) * 18), grad = g.createRadialGradient(x - 2, y - 4, 1, x, y, s);
+        grad.addColorStop(0, `rgba(${v},${v},${v},.62)`); grad.addColorStop(.55, `rgba(${v - 22},${v - 22},${v - 22},.36)`); grad.addColorStop(1, `rgba(${v - 40},${v - 40},${v - 40},0)`);
+        g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      }
+    }),
     puff: () => Props.shared('puff', 64, 64, (g, w, h) => glow(g, w, h, [[0, .55], [.5, .28], [1, 0]])),
     // 솟는 물막: 위로 갈수록 갈라지는 물줄기
     film: () => Props.shared('film', 256, 128, (g, w, h) => {
@@ -395,7 +439,9 @@
     river: { kind: 'leaf', n: 84, size: .15, colors: ['#e08a2c', '#c9502f', '#e2b53b', '#a93f2a', '#d9702e'], fall: .75, wind: [1.15, .25] },
     reservoir: { kind: 'petal', n: 110, size: .095, colors: ['#f6cbd7', '#f0b4c6', '#fbe3ea'], fall: .5, wind: [.6, .2] },
     sea: { kind: 'seed', n: 26, size: .03, colors: ['#ffffff'], fall: .05, wind: [1.6, .5], day: true },
-    glacier: { kind: 'snow', n: 170, size: .035, colors: ['#ffffff', '#dff0ff'], fall: .34, wind: [.45, .15] }
+    glacier: { kind: 'snow', n: 170, size: .035, colors: ['#ffffff', '#dff0ff'], fall: .34, wind: [.45, .15] },
+    reef: { kind: 'seed', n: 24, size: .03, colors: ['#ffffff', '#fff2d0'], fall: .05, wind: [1, .3], day: true },
+    volcano: { kind: 'seed', n: 90, size: .03, colors: ['#ff8a34', '#ff5a1e', '#ffc05e', '#8d8480'], fall: -.42, wind: [.5, .12], glow: true }
   };
   const BUTTERFLIES = { lake: ['#f4d35e', '#33302a'], river: ['#e8833a', '#2c211b'], reservoir: ['#f3f0ff', '#6d5b86'] };
 
@@ -460,6 +506,23 @@
       scene.add(s);
       return s;
     });
+    // 화산에서 솟는 연기 기둥과 분화구의 붉은 빛
+    plume = null;
+    if (cfg.far.vent) {
+      const [deg, far, tall] = cfg.far.vent, t = deg * PI / 180, x = Math.sin(t) * far, z = -Math.cos(t) * far, n = low ? 12 : 22;
+      plume = { x, y: tall * .93, z, all: [], glow: Props.sprite(ART.puff(), 130, 90) };
+      plume.glow.material.blending = THREE.AdditiveBlending;
+      plume.glow.position.set(x, tall * 1.02, z);
+      plume.glow.renderOrder = 11; // 하늘(10)을 그린 다음에
+      scene.add(plume.glow);
+      for (let i = 0; i < n; i++) {
+        const s = Props.sprite(ART.ash(), 1, 1);
+        s.userData = { k: i / n, spin: rnd() * 7, off: rnd() - .5 };
+        s.renderOrder = 12;
+        scene.add(s);
+        plume.all.push(s);
+      }
+    }
     // 굴뚝과 모닥불의 연기
     smoke = [];
     for (const [x, y, z, big] of smokeAt) for (let i = 0; i < 5; i++) {
@@ -799,7 +862,7 @@
 
   // ---- 내 찌와 물고기 ----
   const fishLength = fish => (fish && fish.cm ? clamp(.52 + fish.cm / 100 * .95, .55, 3) : .55);
-  const artOf = fish => { const k = fish && Object.values(DATA.fish).flat().find(k => k.name === fish.name); return k && k.art; };
+  const artOf = fish => { const k = fish && Object.values(DATA.fish).flat().find(k => k.name === fish.name); return k && DATA.paint(k.art, fish.mut); };
   function modelOf(fish, length) {
     const art = artOf(fish);
     if (art) return Props.fish3d(art, length, fish.shiny);
@@ -1053,7 +1116,7 @@
 
   // ---- 잡은 순간 ----
   // 0 고물, 1 흔한 고기, 2 희귀·영웅, 3 전설·반짝이·괴물
-  const tierOf = fish => (fish.junk || !artOf(fish) ? 0 : fish.rarity >= 5 || fish.shiny || fish.grade >= 4 ? 3 : fish.rarity >= 3 ? 2 : 1);
+  const tierOf = fish => (fish.junk || !artOf(fish) ? 0 : fish.rarity >= 5 || fish.shiny || fish.mut || fish.grade >= 4 ? 3 : fish.rarity >= 3 ? 2 : 1);
   const HERO = [{ rise: .5, show: .75 }, { rise: .56, show: .9 }, { rise: .72, show: 1.25 }, { rise: 1.3, show: 2.1 }];
 
   // 물에서 솟아 눈앞에 온전히 보인다. 카드를 띄우기 좋은 때(초)를 돌려준다
@@ -1176,7 +1239,7 @@
     for (const [id, o] of peers) if (!here.has(id)) { removePeer(o); peers.delete(id); }
     for (const p of list) {
       let o = peers.get(p.id);
-      const grown = p.level === '∞' ? 99 : p.level, rank = grown >= 18 ? 3 : grown >= 9 ? 2 : grown >= 3 ? 1 : 0; // 든 낚싯대가 바뀌는 레벨
+      const grown = p.level === '∞' ? 99 : Math.min(99, Number(p.level)), rank = grown >= 18 ? 3 : grown >= 9 ? 2 : grown >= 3 ? 1 : 0; // 든 낚싯대가 바뀌는 레벨
       if (o && (o.hat !== p.hat || o.rank !== rank || o.scene !== scene)) { removePeer(o); o = null; }
       if (!o) {
         const body = Props.avatar({ seed: parseInt(p.id.slice(-4), 36) || 1, hat: p.hat, level: grown });
@@ -1230,7 +1293,7 @@
 
   // 옆 사람이 낚은 물고기: 물에서 튀어올라 머리 위로 들어 올린다
   function peerCatch(id, fish) {
-    const o = peers.get(id), art = fish && artOf({ name: fish.fish });
+    const o = peers.get(id), art = fish && artOf({ name: fish.fish, mut: fish.mut });
     if (!o || !art) return;
     if (o.prize) Props.dispose(o.prize);
     o.prize = Props.fish3d(art, clamp(.4 + (fish.cm || 30) / 100 * .75, .45, 1.9), fish.shiny);
@@ -1240,10 +1303,10 @@
     o.show = clock;
     o.from = o.float ? o.float.position.clone() : new THREE.Vector3(o.goal.x || o.x, 0, o.goal.z || o.z - 5);
     if (!o.float && !o.bob) o.from.set(o.x - Math.sin(o.yaw) * 6, 0, Math.min(-5, o.z - Math.cos(o.yaw) * 6));
-    const special = fish.rarity >= 5 || fish.shiny;
+    const special = fish.rarity >= 5 || fish.shiny || !!fish.mut;
     splash(o.from.x, o.from.z, .9);
     if (special) column(o.from.x, o.from.z, 1);
-    o.prizeColor = fish.rarity >= 3 || fish.shiny ? DATA.rarity[clamp(fish.rarity || 1, 0, 5)].color : null;
+    o.prizeColor = fish.mut ? DATA.mutOf(fish.mut).color : fish.rarity >= 3 || fish.shiny ? DATA.rarity[clamp(fish.rarity || 1, 0, 5)].color : null;
     o.prizeLast = special ? 5.5 : 3.6;
     if (o.prizeColor) shimmer(o.from, special ? 60 : 24, o.prizeColor, 1.2, 1.8);
   }
@@ -1411,7 +1474,7 @@
     nextLeap = clock + 2;
     frames = 0; // 새 해의 그림자 지도를 첫 장면부터 그린다
 
-    sky = Sky.create(quality, { snow: cfg.snow, aurora: cfg.aurora });
+    sky = Sky.create(quality, { snow: cfg.snow, aurora: cfg.aurora, mood: cfg.mood });
     scene.add(sky.dome);
     hemi = new THREE.HemisphereLight(0xffffff, 0x666655, .7);
     sunLight = new THREE.DirectionalLight(0xffffff, .8);
@@ -1490,10 +1553,10 @@
       d.mesh.visible = d.storm ? !!(env.rain || env.snow) : !(d.when.day && (env.night || !calmSky)) && !(env.snow && cfg.snow);
       if (!d.mesh.visible) continue;
       const u = d.uniforms;
-      u.time.value = clock; u.eye.value.copy(camera.position); u.light.value.setScalar(light); u.scale.value = pointScale;
+      u.time.value = clock; u.eye.value.copy(camera.position); u.light.value.setScalar(d.when.glow ? 1.3 : light); u.scale.value = pointScale;
     }
     if (env.rain && Math.random() < .3) water.ripple(Math.random() * 20 - 10, -6 - Math.random() * 16, .3);
-    flies.visible = env.night >= .6 && calmSky && !cfg.beach && !cfg.snow;
+    flies.visible = env.night >= .6 && calmSky && !cfg.beach && !cfg.snow && !cfg.barren;
     if (flies.visible) {
       const pos = flies.geometry.attributes.position;
       flies.userData.at.forEach((f, i) => {
@@ -1525,7 +1588,7 @@
       r.mesh.material.opacity = Math.pow(1 - r.t, 1.7) * .5;
       r.mesh.material.color.setScalar(.3 + dayLight * .7);
     }
-    const damp = env.rain ? .1 : Math.max(env.night * .16, env.dawn * .42, cfg.snow ? .2 : 0);
+    const damp = env.rain ? .1 : Math.max(env.night * .16, env.dawn * .42, cfg.snow ? .2 : cfg.barren ? .3 : 0);
     for (const [i, s] of mist.entries()) {
       s.visible = damp > .02;
       s.position.x = s.userData.at + Math.sin(clock * .03 + i) * 9;
@@ -1539,6 +1602,26 @@
       s.material.rotation = u.spin + k;
       s.material.opacity = Math.sin(Math.min(1, k * 1.4 + .05) * PI) * .3;
       s.material.color.setRGB(.82, .84, .87).multiplyScalar(.3 + dayLight * .7);
+    }
+    if (plume) {
+      const dark = env.night, soot = .24 + dayLight * .5;
+      for (const s of plume.all) {
+        const u = s.userData, k = (clock * .016 + u.k) % 1, r = 26 + Math.pow(k, .8) * 92, warm = Math.pow(1 - k, 3) * (.35 + dark * .9);
+        s.position.set(plume.x + k * k * 95 + u.off * (6 + k * 34) + Math.sin(k * 7 + u.spin) * 4, plume.y + Math.pow(k, .75) * 128, plume.z + 14);
+        s.scale.set(r, r * .86, 1);
+        s.material.rotation = Math.sin(u.spin) * .5 + k * .5;
+        s.material.opacity = Math.min(1, k * 9) * Math.pow(1 - k, .8) * .85 * (1 - env.murk * .75);
+        s.material.color.setRGB(soot * .98 + warm, soot * .92 + warm * .3, soot * .92 + warm * .08).lerp(env.fog, k * .4 * (1 - dark * .5));
+      }
+      plume.glow.material.color.setRGB(1, .3, .08).multiplyScalar((.25 + dark * .75) * (.9 + Math.sin(clock * 1.3) * .06 + Math.sin(clock * 3.7) * .04) * (1 - env.murk * .7));
+    }
+    for (const o of schools) {
+      o.all.forEach((f, i) => {
+        const a = clock * (.32 + (i % 5) * .02) + f.at * 1.5, r = f.r * (1 + Math.sin(clock * .4 + f.k) * .15);
+        DUMMY.position.set(o.x + Math.cos(a) * r * 1.4, -.72 - f.y + Math.sin(clock * .8 + f.k) * .07, o.z + Math.sin(a) * r); DUMMY.rotation.set(0, -a - PI / 2 + Math.sin(clock * 7 + f.k) * .16, 0); DUMMY.scale.setScalar(f.s); DUMMY.updateMatrix();
+        o.mesh.setMatrixAt(i, DUMMY.matrix);
+      });
+      o.mesh.instanceMatrix.needsUpdate = true;
     }
     if (litter) {
       litter.all.forEach((l, i) => {

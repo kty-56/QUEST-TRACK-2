@@ -45,10 +45,10 @@
   const fishing = Fishing.create();
   const keys = {};
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-  const settings = { control: storage.getItem(CONTROL_SLOT) || 'auto', quality: 'auto', volume: .7, ambient: true, music: true, sens: 1, scale: 1, shake: 'auto' };
+  const settings = { control: storage.getItem(CONTROL_SLOT) || 'auto', quality: 'auto', volume: .7, ambient: true, music: true, sens: 1, scale: 1, shake: 'auto', theme: 'auto' };
   try {
     const kept = JSON.parse(storage.getItem(SETTINGS_SLOT)) || {};
-    for (const k of ['quality', 'volume', 'ambient', 'music', 'sens', 'scale', 'shake']) if (typeof kept[k] === typeof settings[k]) settings[k] = kept[k];
+    for (const k of ['quality', 'volume', 'ambient', 'music', 'sens', 'scale', 'shake', 'theme']) if (typeof kept[k] === typeof settings[k]) settings[k] = kept[k];
   } catch (e) { /* 처음이거나 깨진 설정 */ }
 
   // 화면 흔들림: '자동' 이면 기기의 '움직임 줄이기'를 따른다
@@ -56,6 +56,18 @@
   const steady = () => document.documentElement.classList.toggle('calm', settings.shake === 'auto' ? lessMotion.matches : settings.shake === 'off');
   if (lessMotion.addEventListener) lessMotion.addEventListener('change', steady);
   steady();
+
+  // 화면 색: '자동' 이면 기기를 따른다
+  const darkDevice = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+  function paintTheme(soft) {
+    const root = document.documentElement, dark = settings.theme === 'auto' ? darkDevice.matches : settings.theme === 'dark';
+    if (soft) { root.classList.add('tint'); setTimeout(() => root.classList.remove('tint'), 380); }
+    root.classList.toggle('dark', dark);
+    root.classList.toggle('light', !dark);
+    document.querySelector('meta[name=theme-color]').content = dark ? '#07181f' : '#dfe8e0';
+  }
+  if (darkDevice.addEventListener) darkDevice.addEventListener('change', () => paintTheme(true));
+  paintTheme();
 
   let nick = account.me || Net.cleanNick(storage.getItem(NICK_SLOT) || '낚시꾼' + Math.floor(1000 + Math.random() * 9000));
   let mode = 'menu', place = null, online = false, link = null, last = performance.now();
@@ -80,7 +92,7 @@
   const held = {}, everywhere = roomName + '/*', myLuck = stored(LUCK_SLOT, { luck: 1, until: 0 });
   const charms = stored(CHARM_SLOT, {}); // 부적 → 언제까지
   let free = storage.getItem(FREE_SLOT) === '1', robot = false, robotAt = 0, robotHold = false, want = '', combo = 0;
-  const mortal = { endless: false, fly: false, water: false, hidden: false, giant: false, shiny: false, instant: false, size: 1, speed: 1 }, god = stored(GOD_SLOT, { ...mortal });
+  const mortal = { endless: false, fly: false, water: false, hidden: false, giant: false, shiny: false, mut: '', instant: false, size: 1, speed: 1 }, god = stored(GOD_SLOT, { ...mortal });
   let shrunk = { n: 1, until: 0 }; // 관리자가 바꿔 놓은 내 몸 크기
   const size = () => (shrunk.until > Date.now() ? shrunk.n : admin ? god.size : 1);
   let frozenUntil = 0, given = { fish: '', until: 0 }; // 관리자가 얼린 때, 관리자가 물게 해 준 물고기
@@ -184,7 +196,7 @@
   function sendPose(force) {
     if (!link || mode !== 'field' || (admin && god.hidden)) return;
     const p = World.position(), now = Date.now(), bob = World.bobber();
-    const state = { x: p.x, z: p.z, yaw: p.yaw, up: p.up, size: size(), level: level === Infinity ? -1 : level, hat: save.use.hat, float: save.use.float, bob };
+    const state = { x: p.x, z: p.z, yaw: p.yaw, up: p.up, size: size(), level: level === Infinity ? -1 : Progress.level(save.xp).exact, hat: save.use.hat, float: save.use.float, bob };
     const sign = [p.x, p.z, p.yaw, p.up, ...(bob || [])].map(v => v.toFixed(1)).join() + [state.level, state.hat, state.float, state.size].join();
     if (!force && sign === sentPose && now - sentAt < 2000) return; // 가만히 있으면 2초마다
     sentPose = sign;
@@ -288,14 +300,6 @@
     sendPose(true);
   }
 
-  // "무한" 이라고 쓰거나 셀 수 있는 끝을 넘기면 무한
-  function amount(value, most) {
-    const t = value.replace(/[,\s]/g, '');
-    if (/^(무한|무한대|∞|inf|infinity)$/i.test(t)) return Infinity;
-    if (!/^\d+$/.test(t)) return null;
-    return Number(t) > most ? Infinity : Number(t);
-  }
-
   // 같은 선물을 다시 보내 두 번 받는 일이 없게 받은 표를 적어 둔다
   function take(c) {
     const gift = Boost.parse('gift', c.text), got = stored(GIFT_SLOT, {});
@@ -306,9 +310,9 @@
     got[c.sig] = Date.now();
     storage.setItem(GIFT_SLOT, JSON.stringify(got));
     let what = '';
-    if (gift.coin) { save.coins = Math.min(Boost.COIN_MAX, save.coins + gift.coin); what = `+${gift.coin.toLocaleString('ko-KR')} 코인`; }
+    if (gift.coin) { save.coins = Num.plus(save.coins, gift.coin); what = `+${won(gift.coin)} 코인`; }
     if (gift.luck) { setLuck(gift.luck, gift.m); what = `${gift.m}분 동안 행운 ×${gift.luck}`; }
-    if (gift.up) { save.xp = Progress.xpFor(Math.min(Progress.LEVELS, Progress.level(save.xp).level + gift.up)); what = `레벨 +${gift.up}`; }
+    if (gift.up) { save.xp = Progress.xpFor(Num.plus(Progress.level(save.xp).exact, gift.up)); what = `레벨 +${gift.up}`; }
     if (rodGift) { if (!save.own.rod.includes(rodGift.id)) save.own.rod.push(rodGift.id); save.use.rod = rodGift.id; what = rodGift.name; }
     if (gift.fish) { given = { fish: gift.fish, until: Date.now() + gift.m * 60000 }; what = `${gift.m}분 동안 ${gift.fish}만 물어`; }
     keep();
@@ -374,10 +378,11 @@
     }
     if (m.kind === 'catch' && m.rarity > 0) {
       World.peerCatch(m.id, m);
-      UI.chat('', `${m.nick}, ${m.shiny ? '반짝이 ' : ''}${m.fish} ${m.cm}cm 잡음`, m.rarity >= 3 || m.shiny ? 'note big' : 'note');
+      UI.chat('', `${m.nick}, ${DATA.title({ ...m, name: m.fish })} ${m.cm}cm 잡음`, m.rarity >= 3 || m.shiny || m.mut ? 'note big' : 'note');
       record(best, m.id, m.nick, m.fish, m.cm);
       if (contest.active) record(board, m.id, m.nick, m.fish, m.cm);
-      if (m.rarity === 5) UI.toast(`${m.nick}, 전설 ${m.fish} 잡음!`, 'gold');
+      if (m.mut) UI.toast(`${m.nick}, ${DATA.title({ mut: m.mut, name: m.fish })} 낚음!`, 'gold');
+      else if (m.rarity === 5) UI.toast(`${m.nick}, 전설 ${m.fish} 잡음!`, 'gold');
     }
     if (m.kind === 'emote') { World.emote(m.id, DATA.emotes[m.emote] || DATA.emotes[0]); Sound.play('emote'); }
   }
@@ -572,6 +577,7 @@
     if (key === 'music') Sound.setMusic(value);
     if (key === 'scale') UI.setScale(value);
     if (key === 'shake') steady();
+    if (key === 'theme') paintTheme(true);
     if (key === 'quality') { if (value === 'best') UI.toast('렉 걸리면 높음으로 바꿔'); lowered = false; if (quality() !== before) World.setQuality(quality()); }
     if (!quiet) openPanel('settings');
   }
@@ -709,25 +715,25 @@
       onVisit(id) { const p = room.list().find(x => x.id === id); if (p && admin) { World.stand(p.x, p.z + 1.2); closePanel(); sendPose(true); } },
       onMyLuck(n) { if (admin) { setLuck(n, 24 * 60); openPanel('admin'); } },
       onLevel(value) {
-        const n = amount(value, Progress.LEVELS);
+        const n = Num.read(value);
         if (!admin) return;
-        if (!n) return UI.toast('1 이상의 숫자나 "무한"이라고 써 줘', 'bad');
+        if (!n) return UI.toast(`1 이상의 숫자(${Num.DIGITS}자리까지)나 "무한"이라고 써 줘`, 'bad');
         if (n !== Infinity) save.xp = Progress.xpFor(n);
         setGod({ endless: n === Infinity });
         Sound.play('level');
-        UI.toast(n === Infinity ? '무한 레벨 켜짐' : `레벨 ${n.toLocaleString('ko-KR')}`, 'gold');
+        UI.toast(n === Infinity ? '무한 레벨 켜짐' : `레벨 ${won(n)}`, 'gold');
         openPanel('admin');
       },
       onCoins(value) {
-        const n = amount(value, Boost.COIN_MAX);
+        const n = Num.read(value);
         if (!admin) return;
-        if (n === null) return UI.toast('숫자나 "무한"이라고 써 줘', 'bad');
+        if (n === null) return UI.toast(`숫자(${Num.DIGITS}자리까지)나 "무한"이라고 써 줘`, 'bad');
         free = n === Infinity;
         storage.setItem(FREE_SLOT, free ? '1' : '0');
         if (!free) save.coins = n;
         keep();
         Sound.play('coin');
-        UI.toast(free ? '무한 코인 켜짐' : `코인 ${n.toLocaleString('ko-KR')}`, 'gold');
+        UI.toast(free ? '무한 코인 켜짐' : `코인 ${won(n)}`, 'gold');
         openPanel('admin');
       },
       onDrop() { Admin.drop(storage); setAdmin(null); setLuck(1, 0); if (save.use.rod === 'admin') save.use.rod = 'bamboo'; keep(); UI.toast('관리자를 껐어'); openPanel('settings'); },
@@ -759,7 +765,7 @@
       onCharm(id) {
         const c = DATA.charms.find(x => x.id === id), pay = admin && free ? 0 : c.price;
         if (save.coins < pay) return UI.toast('코인이 모자라', 'bad');
-        save.coins -= pay;
+        save.coins = Num.minus(save.coins, pay);
         charms[id] = Math.min(Math.max(Date.now(), charms[id] || 0) + 10 * 60000, Date.now() + 60 * 60000);
         storage.setItem(CHARM_SLOT, JSON.stringify(charms));
         refreshBoost();
@@ -973,12 +979,14 @@
     const goals = Guide.settle(save), mine = fish.junk || lesson ? null : save.bag.find(b => b.u === save.lastU);
     keep();
     Sound.play('caught', fish.rarity, fish);
-    vibrate(fish.rarity >= 4 || fish.shiny ? [80, 40, 80, 40, 260] : [80, 40, 120]);
+    vibrate(fish.rarity >= 4 || fish.shiny || fish.mut ? [80, 40, 80, 40, 260] : [80, 40, 120]);
     // 물고기가 솟구치는 것을 먼저 보고, 그다음에 카드
     const showAt = World.caught(fish) * 1000;
     restUntil = performance.now() + showAt + 250;
     cardTimer = setTimeout(() => {
       const free = UI.card(fish, r, perfect, [
+        ...(r.fresh ? [`돌연변이 도감에 ${DATA.mutOf(r.mut).name} 추가 (${Progress.mutsSeen(save).size}/${DATA.muts.length})`] : []),
+        ...(r.trait ? [`${DATA.traitOf(r.trait).name} 녀석: ${DATA.traitOf(r.trait).tip}`] : []),
         ...(extra && !fish.junk ? [`연속 ${combo}마리, 값 +${extra}%`] : []),
         ...goals.map(g => `할 일 완료: ${g.text} +${won(g.coin)}`),
         ...r.quests.map(q => `과제 완료: ${Progress.questText(q)} +${won(q.reward)}`),

@@ -1,5 +1,5 @@
 // 낚시 진행: idle → charge(힘 모으기) → flying → waiting → bite → reeling → caught | lost
-// ctx = { place, band, weather, level, rod: {power, cast, luck, tough}, reel: {speed, drag}, bait: {wait, boost}, boost: 이벤트 배수(없으면 1), want: 이것만 문다, fate: 관리자가 정한 { giant, shiny }, lesson: 처음 안내 중 } (강화까지 반영된 수치)
+// ctx = { place, band, weather, level, rod: {power, cast, luck, tough}, reel: {speed, drag}, bait: {wait, boost}, boost: 이벤트 배수(없으면 1), want: 이것만 문다, fate: 관리자가 정한 { giant, shiny, mut }, lesson: 처음 안내 중 } (강화까지 반영된 수치)
 // 화면이 읽는 값:
 //   fish 떨어질 때 미리 정해진 고기 · near 0~1 고기가 찌에 다가온 정도 · holdT 기다리며 꾹 누른 시간(HOLD 가 되면 걷는다)
 //   tension 0~1 · strain 0~1(1 이면 끊김) · stamina 1→0 · flow 0~1 · dist/max m · mood calm|run|jump|tired
@@ -13,7 +13,7 @@
   const WARN = .35, AIR = .6, SWEET = [.5, .85], SNAP = .35, SLACK = 1.3;
   const TICK = 1 / 60;
   const TIER = [0, 100, 38, 12, 4, .9]; // 등급마다 무는 정도. 어종이 늘어도 전설이 흔해지지 않게 등급부터 뽑는다
-  const PLAIN = { luck: 1, bite: 1, big: 1, shiny: 1 };
+  const PLAIN = { luck: 1, bite: 1, big: 1, shiny: 1, mutant: 1 };
 
   // calm·run: 가만히 있는·내달리는 시간, hold·pull: 그때 당기는 힘, jump: 뛰어오를 확률, flip: 달리다 방향을 꺾을 확률,
   // counter·give: 반대로 버틸 때·줄을 내줄 때 더 지치는 정도
@@ -37,21 +37,28 @@
     return list[list.findIndex(x => (r -= weight(x)) < 0)] ?? list[list.length - 1];
   }
 
+  // 저마다의 chance 로 하나를 뽑거나 아무것도 안 뽑는다
+  function one(list, k, rand) {
+    let r = rand();
+    const x = list.find(x => (r -= x.chance * k) < 0);
+    return x ? x.id : '';
+  }
+
   // 크기를 정한 물고기 한 마리
-  function make(kind, cm, place, shiny) {
+  function make(kind, cm, place, shiny, mut = '', trait = '') {
     const ratio = (cm - kind.minCm) / (kind.maxCm - kind.minCm);
     return {
-      name: kind.name, rarity: kind.rarity, cm, style: kind.style, shiny: !!shiny, grade: DATA.gradeOf(kind.name, cm),
-      str: DATA.rarity[kind.rarity].str * (1 + .22 * ratio) + DATA.places.find(p => p.id === place).hard
+      name: kind.name, rarity: kind.rarity, cm, style: kind.style, shiny: !!shiny, mut, trait, grade: DATA.gradeOf(kind.name, cm),
+      str: DATA.rarity[kind.rarity].str * (1 + .22 * ratio) * (trait ? DATA.traitOf(trait).str : 1) + DATA.places.find(p => p.id === place).hard
     };
   }
 
   // 무엇이 물지. 조건에 맞는 등급을 먼저 뽑고(미끼·거리·행운이 귀한 쪽을 민다) 그 안에서 어종을 고른다
   function pick(ctx, power, perfectCast, rand) {
-    const { luck, big, shiny } = ctx.boost || PLAIN, fate = ctx.fate || {}, want = ctx.want && DATA.kindOf(ctx.want);
+    const { luck, big, shiny, mutant } = ctx.boost || PLAIN, fate = ctx.fate || {}, want = ctx.want && DATA.kindOf(ctx.want);
     if (!want && rand() < .06 / Math.sqrt(luck)) {
       const j = weighted(DATA.junk, x => x.weight, rand), chest = j.shape === 'chest';
-      return { name: j.name, junk: true, rarity: 0, cm: 0, price: chest ? Math.round(j.price * (.6 + rand() * 1.2)) : j.price, str: chest ? .5 : .15, style: 'steady', shiny: false, grade: 0 };
+      return { name: j.name, junk: true, rarity: 0, cm: 0, price: chest ? Math.round(j.price * (.6 + rand() * 1.2)) : j.price, str: chest ? .5 : .15, style: 'steady', shiny: false, mut: '', trait: '', grade: 0 };
     }
     const pool = want ? [want] : DATA.fish[ctx.place].filter(k => (!k.when || k.when === ctx.band) && (!k.weather || k.weather === ctx.weather)
       && (!k.far || power >= k.far) && (!k.lv || ctx.level >= k.lv));
@@ -65,7 +72,7 @@
     // 크기 등급마다 센티미터 칸을 나눠 그 안에서 고른다. 작은 물고기도 반올림으로 등급이 바뀌지 않는다
     const at = g => Math.ceil(kind.minCm + (kind.maxCm - kind.minCm) * DATA.grades[g].min);
     const lo = at(grade), hi = grade === 4 ? kind.maxCm : Math.max(lo, at(grade + 1) - 1);
-    return make(kind, lo + Math.floor(rand() * (hi - lo + 1)), ctx.place, fate.shiny || rand() < (shiny || 1) * (ctx.bait.shiny || 1) / 60);
+    return make(kind, lo + Math.floor(rand() * (hi - lo + 1)), ctx.place, fate.shiny || rand() < (shiny || 1) * (ctx.bait.shiny || 1) / 60, fate.mut || one(DATA.muts, mutant || 1, rand), one(DATA.traits, 1, rand));
   }
 
   function startWait(f, ctx, rand) {

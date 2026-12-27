@@ -4,8 +4,7 @@
   const $ = id => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const text = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
-  const won = n => Math.round(n).toLocaleString('ko-KR');
-  const short = n => (n < 1e8 ? won(n) : new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  const { full: won, short } = Num;
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // 화면 흔들림을 끈 사람(main.js 의 steady). 떨림과 화면을 크게 쓸고 지나가는 것만 뺀다
   const still = { get matches() { return document.documentElement.classList.contains('calm'); } };
@@ -108,11 +107,11 @@
     }
     if (waiting.length) setTimeout(paint, 12);
   }
-  function fishArt(kind, { dark, shiny, w = 300, h = 160, fill = .92 } = {}) {
-    const c = mark(el('canvas'), { art: [kind.name, dark ? 1 : 0, shiny ? 1 : 0, w].join() });
+  function fishArt(kind, { dark, shiny, mut = '', w = 300, h = 160, fill = .92 } = {}) {
+    const c = mark(el('canvas'), { art: [kind.name, dark ? 1 : 0, shiny ? 1 : 0, mut, w].join() });
     c.width = w;
     c.height = h;
-    c.brush = () => FishArt.draw(c, kind, dark, { shiny, fill });
+    c.brush = () => FishArt.draw(c, kind, dark, { shiny, mut, fill });
     return c;
   }
   const hang = box => { for (const c of box.querySelectorAll('canvas')) if (c.brush) eyes ? eyes.observe(c) : queue(c); };

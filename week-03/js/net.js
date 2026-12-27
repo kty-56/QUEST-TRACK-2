@@ -10,6 +10,7 @@
   const cleanText = s => cut(tidy(s), TEXT_MAX);
   const cleanNick = s => cut(tidy(s), NICK_MAX) || '낚시꾼';
 
+  const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA, Num = typeof module !== 'undefined' ? require('./num.js') : root.Num;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const isNum = Number.isFinite;
   const within = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
@@ -37,14 +38,14 @@
     }
     if (d.f !== undefined) {
       const fish = typeof d.f === 'string' ? cut(tidy(d.f), 16) : '';
-      return fish && within(d.s, 0, 999) && within(d.r, 0, 5) ? { kind: 'catch', id, nick, fish, cm: d.s, rarity: d.r, ...(d.w === 1 ? { shiny: true } : {}), ...seq } : null;
+      return fish && within(d.s, 0, 999) && within(d.r, 0, 5) ? { kind: 'catch', id, nick, fish, cm: d.s, rarity: d.r, ...(d.w === 1 ? { shiny: true } : {}), ...(DATA.mutOf(d.m) ? { mut: d.m } : {}), ...seq } : null;
     }
     if (d.e !== undefined) return within(d.e, 0, 9) ? { kind: 'emote', id, nick, emote: d.e, ...seq } : null;
     if (!isNum(d.x) || !isNum(d.z) || !isNum(d.y)) return null;
     const b = d.b;
     return {
       kind: 'pose', id, nick, x: clamp(d.x, -32, 32), z: clamp(d.z, -36, 16), ...(isNum(d.v) ? { up: clamp(d.v, 0, 25) } : {}), ...(isNum(d.g) ? { size: clamp(d.g, .4, 6) } : {}), yaw: d.y,
-      level: d.l === -1 ? '∞' : within(d.l, 1, 20000000) ? d.l : 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
+      level: d.l === -1 ? '∞' : Num.tally(d.l) || 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
       bob: Array.isArray(b) && isNum(b[0]) && isNum(b[1]) ? [clamp(b[0], -40, 40), clamp(b[1], -40, 16)] : null
     };
   }
@@ -186,7 +187,7 @@
       },
       pose(nick, p) {
         if (!ready()) return;
-        pose = { topic, data: { id, n: cleanNick(nick), x: round(p.x), z: round(p.z), y: round(p.yaw), v: p.up > .3 ? round(p.up) : undefined, g: p.size && p.size !== 1 ? p.size : undefined, l: p.level, h: p.hat, c: p.float, b: p.bob ? p.bob.map(round) : undefined } };
+        pose = { topic, data: { id, n: cleanNick(nick), x: round(p.x), z: round(p.z), y: round(p.yaw), v: p.up > .3 ? round(p.up) : undefined, g: p.size && p.size !== 1 ? p.size : undefined, l: Num.pack('', p.level), h: p.hat, c: p.float, b: p.bob ? p.bob.map(round) : undefined } };
         pump();
       },
       // 투명해질 때: 나간 것처럼 알리고 이 자리에 남는다
@@ -196,7 +197,7 @@
         const t = cleanText(text);
         return t && say({ id, n: cleanNick(nick), t }) ? t : null;
       },
-      catch(nick, fish) { say({ id, n: cleanNick(nick), f: fish.name, s: fish.cm, r: fish.rarity, w: fish.shiny ? 1 : undefined }); },
+      catch(nick, fish) { say({ id, n: cleanNick(nick), f: fish.name, s: fish.cm, r: fish.rarity, w: fish.shiny ? 1 : undefined, m: fish.mut || undefined }); },
       // everywhere: 모든 낚시터에. 메뉴에 있어도 보낼 수 있다
       admin: (nick, c, everywhere) => say({ id, n: cleanNick(nick), a: c.act, to: c.to, x: c.text, at: c.at, sig: c.sig, by: c.from === id ? undefined : c.from }, everywhere ? wide : topic),
       ask: nick => say({ id, n: cleanNick(nick), k: 1 }, wide), // 켜져 있는 이벤트를 아는 사람?

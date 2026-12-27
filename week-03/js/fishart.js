@@ -287,12 +287,12 @@
     }
   }
 
-  function eye(g, x, y, r) {
+  function eye(g, x, y, r, red) {
     const ring = (c, k, dx = 0, dy = 0) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx * r, y + dy * r, r * k, 0, TAU); g.fill(); };
     ring('rgba(6,12,12,.55)', 1.14);
-    ring('#d9c388', 1);
-    ring('#8f7434', .84);
-    ring('#0b0f10', .6);
+    ring(red ? '#ffb0a4' : '#d9c388', 1);
+    ring(red ? '#e0322c' : '#8f7434', .84);
+    ring(red ? '#7a0d12' : '#0b0f10', .6);
     ring('rgba(255,255,255,.95)', .2, .26, -.3);
     ring('rgba(255,255,255,.4)', .11, -.24, .26);
   }
@@ -371,8 +371,8 @@
     g.lineWidth = 1.8;
     g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - L * .035, my + H * .055, mx - L * (art.shape === 'catfish' ? .1 : .07), my + H * .045); g.stroke();
     const [ex, ey] = at(sh.snout ? .06 : .105, -.38);
-    eye(g, ex, ey, sh.eye);
-    if (flat) eye(g, ...at(.17, -.62), sh.eye * .85);
+    eye(g, ex, ey, sh.eye, art.mut === 'albino');
+    if (flat) eye(g, ...at(.17, -.62), sh.eye * .85, art.mut === 'albino');
     for (let i = 0; i < (sh.barbel || 0); i++) {
       const reach = [58, 40, 28][i], [bx, by] = at(sh.snout ? .02 : .025 + i * .03, .8);
       g.strokeStyle = mix(art.back, '#0a0f0f', .1);
@@ -427,8 +427,45 @@
     }
   }
 
+  // 돌연변이마다 몸에 얹는 것: 무지갯빛, 유리 결, 금가루, 비치는 몸, 형광 줄
+  function mutate(g, mut, thing, place, width, height) {
+    const b = bodyOf(thing.name, thing.art), rand = seeded(thing.name + mut);
+    if (mut === 'rainbow') {
+      const bow = g.createLinearGradient(width * .12, 0, width * .88, height * .3);
+      ['#ff5a7a', '#ffb03c', '#ffe95c', '#5ce08a', '#4cb8ff', '#a87cff', '#ff6cc0'].forEach((c, i) => bow.addColorStop(i / 6, c));
+      g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .62; g.fillStyle = bow; g.fillRect(0, 0, width, height); g.globalAlpha = 1;
+    }
+    if (mut === 'ghost') {
+      g.globalCompositeOperation = 'destination-out';
+      const fade = g.createLinearGradient(width * .1, 0, width * .8, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,.8)'); fade.addColorStop(1, 'rgba(0,0,0,.18)');
+      g.fillStyle = fade; g.fillRect(0, 0, width, height);
+    }
+    place();
+    if (mut === 'crystal') {
+      g.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 16; i++) {
+        const [x, y] = b.at(.06 + i * .058, (rand() - .5) * 1.7), r = 12 + rand() * 20;
+        g.fillStyle = `rgba(${rand() < .4 ? '40,120,180' : '255,255,255'},${.16 + rand() * .3})`;
+        g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .7, y + r * .3); g.lineTo(x - r * .5, y + r * .8); g.fill();
+      }
+    }
+    if (mut === 'neon') {
+      g.globalCompositeOperation = 'source-atop'; g.lineWidth = 5; g.strokeStyle = 'rgba(255,79,195,.85)'; g.shadowColor = '#ff4fc3'; g.shadowBlur = 12;
+      for (const v of [-.35, .3]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const [x, y] = b.at(.2 + i * .065, v); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+      g.shadowBlur = 0;
+    }
+    g.globalCompositeOperation = 'source-over';
+    if (mut === 'gold' || mut === 'crystal' || mut === 'rainbow') {
+      g.fillStyle = '#fffdf0'; g.shadowColor = DATA.mutOf(mut).color; g.shadowBlur = 9;
+      for (let i = 0; i < 6; i++) star(g, ...b.at(.1 + i * .15 + rand() * .04, (rand() - .5) * 2.3), 5 + rand() * 9);
+      g.shadowBlur = 0;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
   // canvas 가운데에 그린다. silhouette 이면 아직 못 잡은 그림자.
-  // look = { shiny, fill(0~1: 물고기 길이가 캔버스 폭에서 차지할 만큼) }
+  // look = { shiny, mut, fill(0~1: 물고기 길이가 캔버스 폭에서 차지할 만큼) }
   // 돌려주는 값: 꼬리 끝과 주둥이 끝의 가로 자리(0~1). 밑에 자를 댈 때 쓴다
   function draw(canvas, thing, silhouette, look = {}) {
     const g = canvas.getContext('2d'), { width, height } = canvas;
@@ -444,7 +481,11 @@
     }
     const place = () => g.setTransform(k, 0, 0, k, width / 2 + dx * k, height / 2);
     place();
-    if (thing.art) drawFish(g, thing.name, thing.art);
+    const art = thing.art && DATA.paint(thing.art, look.mut);
+    if (art) {
+      if (art.mut) { g.shadowColor = DATA.mutOf(art.mut).color; g.shadowBlur = { dark: 10, albino: 8 }[art.mut] || 20; drawFish(g, thing.name, art); g.shadowBlur = 0; }
+      drawFish(g, thing.name, art);
+    }
     else drawJunk(g, thing.shape);
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (silhouette) {
@@ -453,7 +494,8 @@
       g.globalCompositeOperation = 'source-in';
       g.fillStyle = dim;
       g.fillRect(0, 0, width, height);
-    } else if (look.shiny && thing.art) {
+    } else if (look.mut && thing.art) mutate(g, look.mut, thing, place, width, height);
+    if (!silhouette && look.shiny && thing.art) {
       // 반짝이: 몸에만 무지갯빛을 입히고 별빛을 얹는다
       const glow = g.createLinearGradient(width * .1, 0, width * .9, height);
       for (const [at, c] of [[0, '#ffd36a'], [.3, '#fff3c4'], [.5, '#ffb7d5'], [.7, '#9be8ff'], [1, '#ffe08a']]) glow.addColorStop(at, c);
@@ -577,7 +619,9 @@
     river: ['#f0c98a', '<path d="M0 22l20-12 22 10 30-9v37H0z" fill="#b3743c"/><circle cx="12" cy="20" r="9" fill="#d8622c"/><circle cx="60" cy="18" r="11" fill="#e88a34"/><circle cx="48" cy="22" r="6" fill="#c9502a"/><path d="M34 24c-14 6 14 9-4 15-9 3-14 6-16 9h38c0-6-8-9 0-14 7-5-3-9-18-10z" fill="#3f8f9c"/><path d="M34 29c5 2 8 4 4 7M28 42c5-3 10-3 14-1" stroke="#d8f0ee" stroke-width="1.4"/>'],
     reservoir: ['#e9a48a', '<circle cx="46" cy="20" r="8" fill="#ffe3b0"/><path d="M0 24c20-6 50-6 72 0v24H0z" fill="#8a5f73"/><path d="M0 28h72v20H0z" fill="#5a5f86"/><path d="M36 33h20M40 38h12M43 43h6" stroke="#ffd9a8" stroke-width="1.6"/><path d="M8 48c1-14 0-22-2-30M14 48c0-12 2-20 5-27M22 48c0-10-1-14-3-19" stroke="#4a3a2a" stroke-width="1.6"/><path d="M6 18v-7M19 21l2-7M19 29l-2-6" stroke="#7a4d2a" stroke-width="3.4"/>'],
     sea: ['#7fbfe8', '<path d="M0 27h72v21H0z" fill="#1f5f96"/><path d="M46 30l3-22h7l3 22z" fill="#f3f0e6"/><path d="M47.6 18h10l.8 6H46.8z" fill="#d9545a"/><path d="M47.5 4h10v5h-10z" fill="#33434c"/><path d="M57 6l15-4v9z" fill="#fff0b0" fill-opacity=".75"/><path d="M36 34c4-6 28-6 36-1v5H34z" fill="#4c5a5f"/><path d="M0 35c5-4 9 3 15 0s9 3 15 0M0 43c6-4 10 3 17 0s11 3 18 0 12 3 18 0 12 2 19 0" stroke="#d8eefb" stroke-width="1.6"/>'],
-    glacier: ['#24406e', '<path d="M0 10c18-12 34 8 72-6v9C40 26 22 4 0 20z" fill="#6ff0c8" fill-opacity=".5"/><path d="M8 18c18-10 30 6 60-6v5C40 28 24 10 8 24z" fill="#a78bf0" fill-opacity=".45"/><path d="M0 32l16-18 10 11 14-19 14 18 7-7 11 13v18H0z" fill="#9fc0dc"/><path d="M40 6l8 10-5 2-3-3-6 4-1-3zM16 14l6 7-5 1-3 3-4-4z" fill="#f7fbff"/><path d="M0 33h72v15H0z" fill="#4f8fb8"/><path d="M6 38l10-2 8 4-9 3zM40 41l14-3 9 4-12 4z" fill="#eaf6fc"/>']
+    glacier: ['#24406e', '<path d="M0 10c18-12 34 8 72-6v9C40 26 22 4 0 20z" fill="#6ff0c8" fill-opacity=".5"/><path d="M8 18c18-10 30 6 60-6v5C40 28 24 10 8 24z" fill="#a78bf0" fill-opacity=".45"/><path d="M0 32l16-18 10 11 14-19 14 18 7-7 11 13v18H0z" fill="#9fc0dc"/><path d="M40 6l8 10-5 2-3-3-6 4-1-3zM16 14l6 7-5 1-3 3-4-4z" fill="#f7fbff"/><path d="M0 33h72v15H0z" fill="#4f8fb8"/><path d="M6 38l10-2 8 4-9 3zM40 41l14-3 9 4-12 4z" fill="#eaf6fc"/>'],
+    reef: ['#7fd4ea', '<circle cx="58" cy="10" r="5" fill="#fff6c8"/><path d="M0 24h72v24H0z" fill="#1fb0b4"/><path d="M0 36c14-6 30-4 44 0s20 4 28 1v11H0z" fill="#62dcc8"/><path d="M4 26c4-9 26-10 32 0z" fill="#f4e6b8"/><path d="M18 21c1-7 0-10-3-15" stroke="#8a5f34" stroke-width="2.2"/><path d="M15 6c-5-3-9-1-11 3 4-1 7-1 11-3zM15 6c-1-4-5-6-9-5 3 2 6 3 9 5zM15 6c5-4 10-2 12 2-5-1-8 0-12-2zM15 6c2-4 6-5 10-4-4 1-7 3-10 4z" fill="#2f8f4c"/><path d="M46 44c-1-6 2-8 1-12M50 44c1-5-1-6 3-10M56 45c-2-4 0-6-1-9M60 45c1-4 3-4 3-8" stroke="#ff7a6a" stroke-width="2.4"/><path d="M30 42l6-3 1 6z" fill="#ffc62e"/>'],
+    volcano: ['#5a2a34', '<path d="M0 18c16-8 30-2 40-10s22-6 32-4v20H0z" fill="#3c2028"/><path d="M8 34l20-24h12l22 24z" fill="#241a1e"/><path d="M28 10h12l-3 3-3-1-3 2z" fill="#ff9a3c"/><path d="M34 11c-2 6 3 8 0 13s2 6 0 10" stroke="#ff5a1c" stroke-width="2.6"/><path d="M34 11c-2 6 3 8 0 13" stroke="#ffd25c" stroke-width="1"/><path d="M30 8c-4-4 2-7 7-6 8 1 12-2 18 1-6 1-8 5-14 4-4 0-7 0-11 1z" fill="#6a5058"/><path d="M0 33h72v15H0z" fill="#1c3a40"/><path d="M24 36h20M20 40h28M28 44h14" stroke="#ff7a2c" stroke-width="1.6"/><path d="M0 48l6-9 7 4 5 5zM54 48l6-7 5 2 7-4v9z" fill="#0f0d10"/>']
   };
   const scene = id => { const [sky, art] = SCENES[id] || SCENES.lake; return `<svg class="scene" viewBox="0 0 72 48" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M0 0h72v48H0z" fill="${sky}"/>${art}</svg>`; };
 

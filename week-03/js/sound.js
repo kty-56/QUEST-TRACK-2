@@ -824,7 +824,9 @@
     river: { beds: { babble: [.35, .32], breeze: [.12, .06], insects: [0, .07], fire: [.05, .11] }, cues: [['warbler', 'day', 7, 22, .18], ['tit', 'day', 10, 30, .15], ['rustle', 'any', 14, 40, .13], ['owl', 'night', 22, 60, .15], ['plop', 'any', 18, 50, .2]] },
     reservoir: { beds: { lap: [.17, .15], reeds: [.17, .11], insects: [0, .12], fire: [.05, .12] }, cues: [['frog', 'night', 2.5, 9, .15], ['frog', 'day', 25, 70, .1], ['toad', 'night', 9, 28, .13], ['warbler', 'day', 9, 26, .15], ['cuckoo', 'day', 40, 100, .12], ['rustle', 'any', 10, 28, .15], ['plop', 'any', 14, 40, .2]] },
     sea: { beds: { waves: [.5, .46], breeze: [.14, .12], fire: [.03, .08] }, cues: [['gull', 'day', 6, 22, .17], ['gull', 'night', 60, 140, .08], ['buoy', 'any', 24, 70, .1]] },
-    glacier: { beds: { howl: [.3, .34], lap: [.08, .08], fire: [.05, .11] }, cues: [['ice', 'any', 13, 42, .24], ['plop', 'any', 26, 70, .15]] }
+    glacier: { beds: { howl: [.3, .34], lap: [.08, .08], fire: [.05, .11] }, cues: [['ice', 'any', 13, 42, .24], ['plop', 'any', 26, 70, .15]] },
+    reef: { beds: { waves: [.36, .33], breeze: [.16, .12], insects: [0, .05], fire: [.03, .08] }, cues: [['gull', 'day', 12, 40, .12], ['warbler', 'day', 10, 34, .14], ['plop', 'any', 12, 36, .2]] },
+    volcano: { beds: { howl: [.2, .24], fire: [.42, .46], lap: [.14, .14] }, cues: [['plop', 'any', 5, 16, .26], ['toad', 'night', 30, 80, .07]] }
   };
   const beds = {}, cueAt = {};
   let here = null;
@@ -897,7 +899,9 @@
     river: { day: [67, MAJOR, 78, ['harp', 'piano']], night: [64, DORIAN, 62, ['piano', 'harp']] },
     reservoir: { day: [65, MAJOR, 64, ['zither', 'harp']], night: [62, MINOR, 56, ['zither', 'vibes']] },
     sea: { day: [64, LYDIAN, 72, ['vibes', 'harp']], night: [61, DORIAN, 58, ['piano', 'vibes']] },
-    glacier: { day: [66, LYDIAN, 60, ['glass', 'piano']], night: [63, DORIAN, 52, ['glass', 'vibes']] }
+    glacier: { day: [66, LYDIAN, 60, ['glass', 'piano']], night: [63, DORIAN, 52, ['glass', 'vibes']] },
+    reef: { day: [67, LYDIAN, 80, ['vibes', 'harp']], night: [62, MAJOR, 62, ['vibes', 'glass']] },
+    volcano: { day: [57, MINOR, 66, ['zither', 'piano']], night: [55, MINOR, 56, ['zither', 'glass']] }
   };
   const TUNE = { piano: 1, harp: .85, zither: .8, vibes: .95, glass: .75 };
   const RHYTHMS = [[0, 3, 4, 8, 11], [0, 2, 4, 6, 8], [2, 4, 7, 8], [0, 6, 8, 14], [0, 4, 6, 8, 12], [0, 3, 6, 8], [4, 6, 8, 10, 12]];

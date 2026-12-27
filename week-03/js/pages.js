@@ -41,7 +41,7 @@
 
   // ---- 지도 ----
   // 산에서 녹은 물이 강을 지나 호수와 저수지로, 바다로 간다. 핀의 자리는 그림의 백분율
-  const SPOTS = { glacier: [19, 28], river: [41.5, 36.8], lake: [36, 64], reservoir: [63, 49.6], sea: [84, 65.6] };
+  const SPOTS = { glacier: [19, 28], river: [41.5, 36.8], lake: [36, 64], reservoir: [63, 49.6], sea: [84, 65.6], reef: [77, 85.5], volcano: [15, 74] };
   const pine = (x, y, s = 1) => `<path d="M${x} ${y - 13 * s}l${5.500 * s} ${8 * s}h-${2 * s}l${3.500 * s} ${6 * s}h-${14 * s}l${3.500 * s}-${6 * s}h-${2 * s}z"/>`;
   const LANDMAP = `<svg class="landmap" viewBox="0 -40 640 500" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M0-40h640v500H0z" fill="#0f3f54"/>
@@ -61,13 +61,20 @@
     <g stroke="#c9b574" stroke-width="2"><path d="M366 236v-10M372 238v-13M379 239v-10M424 236v-11M430 234v-12"/></g>
     <path d="M498 296c14-22 66-26 84-4 10 16-14 28-42 28s-50-8-42-24z" fill="#1f6880" stroke="#1f6880" stroke-width="22"/><path d="M498 296c14-22 66-26 84-4 10 16-14 28-42 28s-50-8-42-24z" fill="#5a7a58" stroke="#d8c690" stroke-width="4"/>
     <path d="M545 284l4-46h12l4 46z" fill="#f3f0e6"/><path d="M547.500 262h15l1.200 12h-17.500zM549.400 240h11.200l.8 9h-12.800z" fill="#d9545a"/><path d="M547 230h16v9h-16z" fill="#33434c"/><path d="M549 232h12v5h-12z" fill="#ffe48a"/><path d="M545 230l10-8 10 8z" fill="#d9545a"/>
-    <g fill="#2c4c3e">${[[30, 214], [48, 224], [66, 212], [22, 236], [96, 210], [114, 222], [306, 60], [326, 74], [346, 58], [366, 78], [300, 88], [408, 40], [428, 54], [446, 36], [300, 350], [318, 366], [286, 368], [58, 330], [40, 348], [78, 350], [98, 336], [112, 356], [330, 160], [350, 172], [332, 184], [150, 330], [168, 346],
-      [24, 18], [42, 4], [66, 16], [222, 14], [244, 0], [262, 18], [396, -10], [418, 4], [440, -8], [34, 410], [54, 426], [76, 408], [222, 416], [242, 432], [262, 412], [284, 428], [338, 408], [356, 424]].map(t => pine(...t)).join('')}</g>
-    <g stroke="#3f8ba3" stroke-width="2.500"><path d="M560 60c6-5 12-5 18 0s12 5 18 0M520 130c6-5 12-5 18 0s12 5 18 0M470 356c6-5 12-5 18 0s12 5 18 0M590 210c6-5 12-5 18 0M580 372c6-5 12-5 18 0s12 5 18 0M440 424c6-5 12-5 18 0s12 5 18 0M572 436c6-5 12-5 18 0"/></g>
-    <path d="M512 410h34l-7 11h-20z" fill="#a8743c"/><path d="M528 382v26" stroke="#e8e2d0" stroke-width="2.500"/><path d="M531 384c12 6 16 14 16 22h-16zM525 388c-8 5-11 11-11 18h11z" fill="#f3f0e6"/>
+    <g fill="#2c4c3e">${[[30, 214], [48, 224], [66, 212], [22, 236], [96, 210], [114, 222], [306, 60], [326, 74], [346, 58], [366, 78], [300, 88], [408, 40], [428, 54], [446, 36], [300, 350], [318, 366], [286, 368], [330, 160], [350, 172], [332, 184], [150, 330], [168, 346],
+      [24, 18], [42, 4], [66, 16], [222, 14], [244, 0], [262, 18], [396, -10], [418, 4], [440, -8], [14, 330], [28, 346], [12, 418], [30, 436], [222, 416], [242, 432], [262, 412], [284, 428], [338, 408], [356, 424]].map(t => pine(...t)).join('')}</g>
+    <g stroke="#3f8ba3" stroke-width="2.500"><path d="M560 60c6-5 12-5 18 0s12 5 18 0M520 130c6-5 12-5 18 0s12 5 18 0M590 210c6-5 12-5 18 0M580 372c6-5 12-5 18 0s12 5 18 0M420 436c6-5 12-5 18 0s12 5 18 0M572 436c6-5 12-5 18 0"/></g>
+    <path d="M462 372c4-24 52-34 82-20 26 12 22 40-6 46-34 8-80 2-76-26z" fill="#2fb7b8" stroke="#2fb7b8" stroke-width="24"/><path d="M462 372c4-24 52-34 82-20 26 12 22 40-6 46-34 8-80 2-76-26z" fill="#7fe0d0" stroke="#d6f3e2" stroke-width="2" stroke-dasharray="7 9"/>
+    <path d="M478 366c8-15 40-18 52-7 8 9-4 18-24 18s-34-1-28-11z" fill="#f2dfaa"/><path d="M486 364c8-10 28-12 36-4 4 6-6 10-18 10s-22 0-18-6z" fill="#5fa65c"/>
+    <path d="M498 364c1-10 0-16-3-22M512 362c0-7 2-12 5-16" stroke="#8a5f34" stroke-width="3"/><path d="M495 342c-7-4-12-2-14 3 5-1 10-1 14-3zM495 342c-2-6-7-8-12-6 4 1 8 3 12 6zM495 342c5-6 11-5 14 0-5-1-10-1-14 0zM495 342c0-6 4-10 9-10-3 3-6 6-9 10zM517 346c-5-3-9-1-10 2 4 0 7-1 10-2zM517 346c4-5 9-4 11 0-4-1-8-1-11 0zM517 346c0-4 3-7 6-7-2 2-4 5-6 7z" fill="#2f8f4c"/>
+    <path d="M470 388l3-7 3 7M540 384l3-8 4 8M530 392l3-6 3 6" stroke="#ff7a6a" stroke-width="3"/>
+    <path d="M44 400c8-14 26-30 36-52 8-6 24-6 32 0 12 22 28 38 40 52-24 16-84 18-108 0z" fill="#4a3338"/><path d="M80 348c8-6 24-6 32 0 12 22 28 38 40 52-10 7-26 11-44 12-6-20-20-40-28-64z" fill="#37262b"/>
+    <path d="M80 348c8-6 24-6 32 0-4 8-28 8-32 0z" fill="#ff8a34"/><path d="M96 353c-4 12 6 16 2 26s4 14 0 24M106 351c2 10 10 14 12 26" stroke="#ff5a1c" stroke-width="4"/><path d="M96 353c-4 12 6 16 2 26" stroke="#ffd25c" stroke-width="1.600"/>
+    <path d="M90 340c-10-8-2-18 8-16 2-10 18-12 22-3 10-2 14 9 5 13-8 4-14 1-18 5-5 4-12 4-17 1z" fill="#8d7a80"/><path d="M62 410c14-8 52-8 68 0 8 7-14 14-34 14s-42-7-34-14z" fill="#22454c"/><path d="M80 411h22M92 417h24" stroke="#ff9a4c" stroke-width="2"/>
+    <g class="boat"><path d="M572 170h34l-7 11h-20z" fill="#a8743c"/><path d="M588 142v26" stroke="#e8e2d0" stroke-width="2.500"/><path d="M591 144c12 6 16 14 16 22h-16zM585 148c-8 5-11 11-11 18h11z" fill="#f3f0e6"/></g>
     <g transform="translate(596 2)"><circle r="21" stroke="#3f8ba3" stroke-width="2"/><path d="M0-15L5.500 0 0 15-5.500 0z" fill="#f2f7f5"/><path d="M0-15L5.500 0h-11z" fill="#d5402c"/></g>
   </svg>`;
-  const strength = hard => (hard <= 0 ? '약함' : hard < .04 ? '보통' : hard < .08 ? '조금 셈' : '아주 셈');
+  const strength = hard => (hard <= 0 ? '약함' : hard < .04 ? '보통' : hard < .08 ? '조금 셈' : hard < .13 ? '아주 셈' : '제일 셈');
   let mapPick = '';
 
   function mapPage(data) {
@@ -106,7 +113,8 @@
   const WHEN = { night: '밤', day: '낮', dawn: '새벽', dusk: '해 질 녘' };
   const SKY = { rain: '비 올 때', clear: '맑을 때', cloudy: '흐릴 때', fog: '안개 낄 때' };
   const habits = (k, p) => [k.when && WHEN[k.when], k.weather && (p.snow && k.weather === 'rain' ? '눈 올 때' : SKY[k.weather]), k.far && '멀리 던지기', k.lv && `Lv.${k.lv}부터`].filter(Boolean);
-  let dexPlace = 'all', dexPick = '';
+  let dexPlace = 'all', dexPick = '', dexMut = '';
+  const drops = ids => (ids && ids.length ? with_(el('span', 'drops'), ...ids.map(id => { const d = el('i'); d.style.background = DATA.mutOf(id).color; return d; })) : null);
 
   function dexPage({ save }) {
     const total = DATA.all.length, have = DATA.all.filter(k => save.dex[k.name]).length;
@@ -119,10 +127,10 @@
       dexPlace === 'all' && mark(heading(p.name, `${DATA.fish[p.id].filter(k => save.dex[k.name]).length}/${DATA.fish[p.id].length}`), { key: 'h' + p.id }),
       with_(mark(el('div', 'grid'), { key: 'g' + p.id }), ...DATA.fish[p.id].map(k => {
         const got = save.dex[k.name], tier = DATA.rarity[k.rarity];
-        const c = button('', () => { dexPick = dexPick === k.name && narrow() ? '' : k.name; redraw(); }, ['fish', !got && 'unknown', (narrow() ? k.name === dexPick : k === pick) && 'selected'].filter(Boolean).join(' '));
+        const c = button('', () => { dexMut = ''; dexPick = dexPick === k.name && narrow() ? '' : k.name; redraw(); }, ['fish', !got && 'unknown', (narrow() ? k.name === dexPick : k === pick) && 'selected'].filter(Boolean).join(' '));
         mark(c, { key: 'fish' + k.name });
         c.style.setProperty('--tier', tier.color);
-        return with_(c, fishArt(k, { dark: !got, shiny: got && got.shiny }), got && got.shiny && icon('star'), el('strong', '', got ? k.name : '???'),
+        return with_(c, fishArt(k, { dark: !got, shiny: got && got.shiny }), got && got.shiny && icon('star'), got && drops(got.muts), el('strong', '', got ? k.name : '???'),
           el('i', '', tier.name), el('small', '', got ? `${got.count}마리, 최대 ${got.maxCm}cm` : habits(k, p).join(', ') || '아직 못 잡음'));
       }))
     ]).filter(Boolean));
@@ -134,7 +142,7 @@
 
   function dexDetail(k, save) {
     const p = DATA.places.find(x => DATA.fish[x.id].includes(k)), got = save.dex[k.name], tier = DATA.rarity[k.rarity], style = DATA.styles[k.style];
-    const box = with_(el('aside', dexPick ? 'dex-detail picked' : 'dex-detail'), fishArt(k, { dark: !got, shiny: got && got.shiny, w: 520, h: 230 }));
+    const box = with_(el('aside', dexPick ? 'dex-detail picked' : 'dex-detail'), fishArt(k, { dark: !got, shiny: got && got.shiny && !dexMut, mut: got && got.muts && got.muts.includes(dexMut) ? dexMut : '', w: 520, h: 230 }));
     box.style.setProperty('--tier', tier.color);
     const row = (a, b) => with_(el('div'), el('dt', '', a), el('dd', '', b));
     box.append(with_(el('div', 'detail-text'), with_(el('p', 'rarity'), el('b', '', tier.name), el('span', '', p.name)), el('h4', '', got ? k.name : '아직 못 잡은 물고기')));
@@ -146,10 +154,21 @@
     }
     const when = habits(k, p);
     box.append(with_(el('dl'), row('나오는 때', when.length ? when.join(', ') : '언제나'), got && row('잡은 수', `${got.count}마리`), got && style && row(style.name, style.tip), got && got.shiny && row('반짝이', '낚은 적 있음')));
+    // 낚아 본 돌연변이는 눌러서 다시 볼 수 있다
+    if (got) box.append(with_(el('div', 'mutants'), el('p', '', '돌연변이'), with_(el('div'), ...DATA.muts.map(m => {
+      const has = (got.muts || []).includes(m.id), b = mark(button('', () => { dexMut = dexMut === m.id ? '' : m.id; dexPick = k.name; redraw(); }, dexMut === m.id && has ? 'on' : ''), { mutant: m.id });
+      b.disabled = !has;
+      b.title = has ? `${m.name}, 값 ×${m.mult}` : '아직 못 낚음';
+      b.style.setProperty('--drop', m.color);
+      return with_(b, el('i'), el('span', '', has ? m.name : '?'));
+    }))));
     return box;
   }
 
   // ---- 살림망 ----
+  const BAGSORT = [['new', '최근'], ['price', '값'], ['size', '크기']];
+  let bagSort = 'new';
+
   function bagPage({ save, market, aim, onSell, onLock, onOpen, inField, onResume, touch, lesson }) {
     const free = save.bag.filter(b => !b.lock), sum = free.reduce((n, b) => n + Progress.price(b, market), 0), sale = market && placeOf(market.place), full = save.bag.length >= Progress.BAG_MAX - 4;
     if (!save.bag.length) {
@@ -162,21 +181,24 @@
       with_(el('div'), with_(el('p', 'bag-count'), el('b', '', String(save.bag.length)), ` / ${Progress.BAG_MAX}마리`), bar(save.bag.length / Progress.BAG_MAX, full ? 'full' : '')),
       lesson ? el('p', 'sale', '노란 단추를 누르면 코인이 들어와') : sale && with_(el('p', 'sale'), icon('market'), `오늘은 ${sale.name} 고기가 +${Math.round((market.rate - 1) * 100)}%`), aimAt(all, aim === 'sell:all'));
     // 네 자리부터는 '팔기' 를 빼야 값이 단추에 다 들어간다
-    const slots = save.bag.slice().reverse().map(b => {
+    const order = { price: (a, b) => Progress.price(b, market) - Progress.price(a, market), size: (a, b) => b.cm - a.cm }[bagSort], pile = save.bag.slice().reverse();
+    if (order) pile.sort(order);
+    const slots = pile.map(b => {
       const tier = DATA.rarity[b.rarity], up = market && market.place === b.place, big = b.grade >= 3, price = Progress.price(b, market);
-      const s = mark(el('div', ['slot', b.lock && 'locked', b.shiny && 'shiny'].filter(Boolean).join(' ')), { key: 'bag' + b.u });
-      s.style.setProperty('--tier', tier.color);
+      const s = mark(el('div', ['slot', b.lock && 'locked', b.shiny && 'shiny', b.mut && 'mutant', b.mut].filter(Boolean).join(' ')), { key: 'bag' + b.u }), mut = DATA.mutOf(b.mut), trait = DATA.traitOf(b.trait);
+      s.style.setProperty('--tier', mut ? mut.color : tier.color);
       const keep = mark(button('', () => onLock(b.u), 'round'), { lock: b.u });
       keep.append(icon(b.lock ? 'lock' : 'unlock'));
       keep.setAttribute('aria-label', b.lock ? '잠금 풀기' : '잠그기');
       keep.title = b.lock ? '잠금 풀기' : '모두 팔기에서 빼기';
-      return with_(s, fishArt(Progress.kindOf(b.name), { shiny: b.shiny }), with_(el('p'), el('strong', '', b.name), el('span', big ? 'grade big' : 'grade', DATA.grades[b.grade].name)),
-        el('small', '', `${b.shiny ? '반짝이 ' : ''}${tier.name}, ${b.cm}cm`),
+      return with_(s, fishArt(Progress.kindOf(b.name), { shiny: b.shiny, mut: b.mut }), with_(el('p'), el('strong', '', b.name), el('span', big ? 'grade big' : 'grade', DATA.grades[b.grade].name)),
+        el('small', '', `${b.shiny ? '반짝이 ' : ''}${mut ? mut.name + ' ' : ''}${tier.name}, ${b.cm}cm${trait ? ', ' + trait.name : ''}`),
         with_(el('div', 'slot-act'), keep, mark(with_(button('', () => onSell(b.u), up ? 'up' : ''), el('i', 'coin'), el('b', '', won(price)), price < 1000 && el('span', '', '팔기')), { sell: b.u })));
     });
     // 빈 자리도 보여 준다. 얼마나 더 넣을 수 있는지 한눈에
     const room = narrow() ? [] : Array.from({ length: Math.max(0, Progress.BAG_MAX - save.bag.length) }, () => el('div', 'slot none'));
-    return [head, with_(el('div', 'slots'), ...slots, ...room), el('p', 'tip', '자물쇠를 누른 물고기는 모두 팔기에서 빠져.')];
+    const sorts = save.bag.length > 1 && !lesson && with_(el('div', 'bag-sort'), el('span', '', '차례'), seg(BAGSORT, bagSort, v => { bagSort = v; redraw(); }, v => ({ sort: v })));
+    return [head, sorts, with_(el('div', 'slots'), ...slots, ...room), el('p', 'tip', '자물쇠를 누른 물고기는 모두 팔기에서 빠져.')];
   }
 
   // ---- 내 모습 ----
@@ -214,7 +236,7 @@
 
     const kind = gearKind, used = itemOf(kind, save.use[kind]), bench = with_(mark(el('section', 'bench'), { key: 'bench' + kind }));
     if (STATS[kind]) {
-      const g = now[kind], cost = Progress.upgradeCost(kind, g.id, g.plus), next = cost === null ? null : Progress.stats(kind, g.id, g.plus + 1), lack = free || cost === null ? 0 : cost - save.coins;
+      const g = now[kind], cost = Progress.upgradeCost(kind, g.id, g.plus), next = cost === null ? null : Progress.stats(kind, g.id, g.plus + 1), lack = free || cost === null ? 0 : Num.lack(save.coins, cost);
       const go = mark(button('', () => onUpgrade(kind, g.id), 'buy big' + (lack > 0 ? ' poor' : '')), { upgrade: kind });
       if (cost === null) { go.disabled = true; go.append(el('span', '', '끝까지 강화했어')); }
       else go.append(icon('up'), el('span', '', `+${g.plus + 1} 로 강화`), coin(cost));
@@ -269,7 +291,7 @@
   }
 
   function good(kind, x, { save, onBuy, admin, free, aim }, wideCard) {
-    const level = admin ? Infinity : Progress.level(save.xp).level, own = save.own[kind].includes(x.id), used = save.use[kind] === x.id, locked = !own && level < (x.lv || 1), lack = own || locked || free ? 0 : Math.max(0, x.price - save.coins);
+    const level = admin ? Infinity : Progress.level(save.xp).level, own = save.own[kind].includes(x.id), used = save.use[kind] === x.id, locked = !own && level < (x.lv || 1), lack = own || locked || free ? 0 : Num.lack(save.coins, x.price);
     const b = mark(button('', () => onBuy(kind, x.id), used ? 'on' : own ? '' : locked ? 'lock' : lack ? 'buy poor' : 'buy'), { item: `${kind}:${x.id}` });
     if (used) { b.disabled = true; b.append(icon('check'), el('span', '', '쓰는 중')); }
     else if (own) b.append(el('span', '', '바꾸기'));
@@ -278,7 +300,7 @@
     const body = with_(el('div', 'good-text'), wideCard && el('small', 'kind', KINDS[kind]), el('strong', '', x.name), x.desc && el('small', '', x.desc), ...(STATS[kind] ? compare(kind, x, save, admin) : []));
     const traits = kind === 'bait' ? baitTraits(x) : gifts(x);
     if (traits.length) body.append(with_(el('p', 'traits'), ...traits.map(t => el('span', '', t))));
-    const foot = wideCard ? with_(el('div', 'good-foot'), lack ? with_(el('p', 'saving'), bar(save.coins / x.price), el('small', '', `${won(lack)} 코인 더 모으면 살 수 있어`)) : null, b) : b;
+    const foot = wideCard ? with_(el('div', 'good-foot'), lack ? with_(el('p', 'saving'), bar(Number(save.coins) / x.price), el('small', '', `${won(lack)} 코인 더 모으면 살 수 있어`)) : null, b) : b;
     const card = with_(mark(el('div', ['good', wideCard && 'wide', used && 'used', locked && 'locked'].filter(Boolean).join(' ')), { key: `${kind}:${x.id}` }), art(FishArt.item(kind, x)), body, foot);
     if (kind === 'hat') { card.onpointerenter = () => tryOn(x.id); card.onclick = () => tryOn(x.id); }
     return aimAt(card, aim === `${kind}:${x.id}`);
@@ -338,6 +360,7 @@
   }
 
   // ---- 랭킹 ----
+  const lvOf = p => (p.level === '∞' ? '∞' : Num.short(p.level));
   function rankPage({ save, contest, board, best: top, surprise, inField, people, onBlock, admin, onAdmin, onInvite, canShare }) {
     const list = (entries, none) => (entries.length
       ? with_(el('ol'), ...entries.map(e => with_(el('li', e.mine ? 'mine' : ''), el('span', '', e.nick), el('small', '', e.fish), el('b', '', `${e.cm}cm`))))
@@ -354,12 +377,12 @@
         with_(el('div'), heading('이번 대회 순위'), list(board, contest.active ? '아직 아무도 못 잡았어. 지금 잡으면 1등이야.' : '대회가 열리면 여기에 순위가 나와.')),
         with_(el('div'), heading('이 낚시터 최대어'), list(top, inField ? '아직 기록이 없어. 첫 기록을 세워 봐.' : '낚시터에 들어가면 볼 수 있어.'))),
       inField && heading('같이 낚시하는 사람', `${people.length}명`),
-      inField && (people.length ? with_(el('div', 'folk'), ...people.map(p => with_(mark(el('div'), { key: 'folk' + p.id }), el('i', '', `Lv.${p.level}`), el('span', '', p.nick), mark(button('차단', () => onBlock(p.id, p.nick)), { block: p.id }),
+      inField && (people.length ? with_(el('div', 'folk'), ...people.map(p => with_(mark(el('div'), { key: 'folk' + p.id }), el('i', '', `Lv.${lvOf(p)}`), el('span', '', p.nick), mark(button('차단', () => onBlock(p.id, p.nick)), { block: p.id }),
         ...(admin ? [button(p.muted ? '말 풀기' : '말 막기', () => onAdmin(p.muted ? 'unmute' : 'mute', p.id)), button('내보내기', () => onAdmin('kick', p.id))] : []))))
         : lead('지금은 혼자야. 친구를 불러서 같이 낚시해 봐.')),
       inField && with_(el('p', 'invite'), mark(button(canShare ? '친구 부르기' : '초대 주소 복사', onInvite), { invite: '1' })),
       heading('내 기록'),
-      with_(el('dl', 'mine-stats'), stat('낚은 물고기', `${won(s.total)}마리`), stat('월척 이상', `${won(s.big || 0)}마리`), stat('반짝이', `${won(s.shiny || 0)}마리`), stat('완벽한 챔질', `${won(s.perfect)}번`),
+      with_(el('dl', 'mine-stats'), stat('낚은 물고기', `${won(s.total)}마리`), stat('월척 이상', `${won(s.big || 0)}마리`), stat('반짝이', `${won(s.shiny || 0)}마리`), stat('돌연변이', `${won(s.mutant || 0)}마리`), stat('완벽한 챔질', `${won(s.perfect)}번`),
         stat('버틴 점프', `${won(s.dodge || 0)}번`), stat('판 물고기', `${won(s.sold || 0)}마리`), stat('번 코인', won(s.earned)), stat('대회 우승', `${won(s.wins)}번`))
     ];
   }
@@ -392,6 +415,7 @@
       if (!value) return;
       live.sent = !key; // 받아들여져서 다시 그려지면 비우고, 틀렸으면 글이 남는다
       act(value, live);
+      if (live.isConnected && live.value.trim() === value && document.activeElement === live) live.select(); // 틀렸으면 그대로 다시 치면 된다
     };
     form.append(input, ...acts.map(([name, act]) => button(name, () => run(act))));
     form.onsubmit = e => { e.preventDefault(); run(acts[0][1]); };
@@ -426,6 +450,7 @@
         data.inField && mark(button('처음 화면으로', data.onHome, 'big'), { pause: 'home' })),
       with_(el('div', 'setups'),
         group('화면',
+          choice('화면 색', 'theme', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']]),
           choice('그래픽', 'quality', [['auto', '자동'], ['best', '최고'], ['high', '높음'], ['low', '낮음']]),
           data.canScale && choice('글자 크기', 'scale', [[.88, '작게'], [1, '보통'], [1.14, '크게']]),
           slider('시점 감도', 'sens', .4, 2.2, .1, n => `×${n.toFixed(1)}`),
@@ -457,8 +482,8 @@
 
   // ---- 관리자 ----
   // 다시 그려도 고르던 것과 쓰던 글이 남게 여기 둔다
-  const draft = { voice: '', rod: 'galaxy', fish: '', place: 'sea', luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, m: 10, minutes: 10, notice: '', gift: '10000' };
-  const PRESETS = [['행운 데이', { luck: 5 }], ['코인 데이', { coin: 3 }], ['경험치 데이', { xp: 3 }], ['입질 데이', { bite: 3 }], ['대물 데이', { big: 5 }], ['반짝이 데이', { shiny: 10 }], ['전부 다', { luck: 5, coin: 3, xp: 3, bite: 3, big: 3, shiny: 3 }], ['최대로', { luck: 100, coin: 10, xp: 10, bite: 10, big: 10, shiny: 10 }]];
+  const draft = { voice: '', rod: 'galaxy', fish: '', place: 'sea', luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1, m: 10, minutes: 10, notice: '', gift: '10000' };
+  const PRESETS = [['행운 데이', { luck: 5 }], ['코인 데이', { coin: 3 }], ['경험치 데이', { xp: 3 }], ['입질 데이', { bite: 3 }], ['대물 데이', { big: 5 }], ['반짝이 데이', { shiny: 10 }], ['돌연변이 데이', { mutant: 10 }], ['전부 다', { luck: 5, coin: 3, xp: 3, bite: 3, big: 3, shiny: 3, mutant: 3 }], ['최대로', { luck: 100, coin: 10, xp: 10, bite: 10, big: 10, shiny: 10, mutant: 10 }]];
 
   const SIZES = [[.4, '꼬마'], [1, '보통'], [2.5, '거인'], [6, '초대형']];
 
@@ -475,9 +500,9 @@
     const setSky = part => { Object.assign(now, part); data.onSky({ weather: now.weather, time: now.time }); }; // 잇달아 눌러도 앞에 고른 것이 남는다
     const chips = (...kids) => with_(el('div', 'chips'), ...kids);
     const amount = () => {
-      const n = Number(draft.gift.replace(/[,\s]/g, ''));
-      if (Number.isInteger(n) && n >= 1 && n <= Boost.COIN_MAX) return { coin: n };
-      toast('선물할 코인을 숫자로 넣어 줘', 'bad');
+      const n = Num.read(draft.gift);
+      if (n && n !== Infinity) return { coin: Num.pack('', n) };
+      toast(`선물할 코인을 숫자로 넣어 줘 (${Num.DIGITS}자리까지)`, 'bad');
       return null;
     };
     const gift = (to, what) => { if (what) data.onGift(to, what); };
@@ -494,6 +519,7 @@
         toggle('물 위 걷기', 'water', god.water, () => data.onGod('water', !god.water)),
         toggle('늘 괴물 크기로 낚기', 'giant', god.giant, () => data.onGod('giant', !god.giant)),
         toggle('늘 반짝이로 낚기', 'always-shiny', god.shiny, () => data.onGod('shiny', !god.shiny)),
+        line('늘 돌연변이로 낚기', choose('godMut', [['', '끄기'], ...DATA.muts.map(m => [m.id, `${m.name} (값 ×${m.mult})`])], god.mut || '', v => data.onGod('mut', v))),
         toggle('던지면 바로 입질', 'instant', god.instant, () => data.onGod('instant', !god.instant)),
         line('내 몸 크기 (남에게도 보여)', pick(SIZES, god.size, n => data.onGod('size', n), 'size')),
         line('순간이동', chips(...DATA.places.map(p => act(p.name, 'go:' + p.id, () => data.onGo(p.id))))),
@@ -517,9 +543,10 @@
         line('입질 속도', pick(times([1, 2, 3, 5, 10]), draft.bite, n => set('bite', n), 'bite')),
         line('큰 물고기', pick(times([1, 2, 3, 5, 10]), draft.big, n => set('big', n), 'big')),
         line('반짝이', pick(times([1, 2, 5, 10, 60]), draft.shiny, n => set('shiny', n), 'shiny')),
+        line('돌연변이', pick(times([1, 2, 5, 10, 50]), draft.mutant, n => set('mutant', n), 'mutant')),
         line('시간', pick([[5, '5분'], [10, '10분'], [30, '30분'], [60, '1시간'], [1440, '하루']], draft.m, n => set('m', n), 'm')),
         with_(el('div', 'setting acts'),
-          act('이벤트 시작', 'event', () => (Boost.label(draft) ? data.onEvent({ luck: draft.luck, coin: draft.coin, xp: draft.xp, bite: draft.bite, big: draft.big, shiny: draft.shiny, m: draft.m }) : toast('배수를 하나는 골라 줘')), 'buy'),
+          act('이벤트 시작', 'event', () => (Boost.label(draft) ? data.onEvent({ luck: draft.luck, coin: draft.coin, xp: draft.xp, bite: draft.bite, big: draft.big, shiny: draft.shiny, mutant: draft.mutant, m: draft.m }) : toast('배수를 하나는 골라 줘')), 'buy'),
           running && act('이벤트 끄기', 'event-stop', () => data.onEvent(null)))),
       heading('날씨, 대회', '모든 낚시터'),
       rows(
@@ -539,7 +566,7 @@
         line('물게 해 줄 물고기 (10분)', with_(el('div', 'code'), choose('giftFish', allFish('고르기'), draft.fish, v => { draft.fish = v; }), act('모두에게', 'fish-all', () => (draft.fish ? gift('', { fish: draft.fish, m: 10 }) : toast('물고기를 먼저 골라 줘'))))),
         line('모두의 몸 크기 (10분)', chips(...SIZES.map(([n, name]) => act(name, 'size-all:' + n, () => data.onSize('', n))))),
         line('말 막기, 내보내기 시간', pick(minutes, draft.minutes, n => set('minutes', n), 'minutes'))),
-      with_(el('div', 'crowd'), ...(crowd.length ? crowd.map(p => mark(with_(el('div', 'person'), el('strong', '', p.nick), el('small', '', `Lv.${p.level}`), with_(el('div', 'chips'),
+      with_(el('div', 'crowd'), ...(crowd.length ? crowd.map(p => mark(with_(el('div', 'person'), el('strong', '', p.nick), el('small', '', `Lv.${lvOf(p)}`), with_(el('div', 'chips'),
         act('코인 주기', 'coin-gift', () => gift(p.id, amount())), act('행운 ×5', 'luck-gift', () => gift(p.id, lucky)),
         act('낚싯대 주기', 'rod-gift', () => gift(p.id, { rod: draft.rod })), act('레벨 +10', 'up-gift', () => gift(p.id, { up: 10 })),
         act('여기로 소환', 'summon', () => data.onSummon(p.id)), act('저 사람에게 가기', 'visit', () => data.onVisit(p.id)), act('10초 얼리기', 'freeze', () => data.onFreeze(p.id)),
@@ -552,8 +579,9 @@
         toggle('자동 낚시', 'robot', data.robot, () => data.onRobot()),
         line('낚을 물고기 고르기', choose('wantFish', allFish('아무거나'), data.want, v => data.onWant(v))),
         line('내 행운', pick(times([1, 2, 5, 10, 50, 100]), data.myLuck, n => data.onMyLuck(n), 'my-luck')),
-        line('내 코인 정하기', entry('coinLine', `지금 ${data.free ? '무한' : won(save.coins)} ("무한" 가능)`, [['적용', data.onCoins]])),
-        line('내 레벨 정하기', entry('levelLine', `지금 ${god.endless ? '무한' : won(Progress.level(save.xp).level)} ("무한" 가능)`, [['적용', data.onLevel]])),
+        line('내 코인 정하기', entry('coinLine', `지금 ${data.free ? '무한' : Num.short(save.coins)}`, [['적용', data.onCoins]])),
+        line('내 레벨 정하기', entry('levelLine', `지금 ${god.endless ? '무한' : Num.short(Progress.level(save.xp).exact)}`, [['적용', data.onLevel]])),
+        lead(`숫자를 쓰면 딱 그만큼 들어가 (${Num.DIGITS}자리까지). 끝없이 쓰려면 숫자 대신 "무한"이라고 써.`),
         with_(el('div', 'setting acts'), act('채팅 지우기', 'clear', () => data.onAdmin('clear')), act('관리자 끄기', 'drop', () => data.onDrop())))
     ];
   }
@@ -574,9 +602,39 @@
     shelfNext = '';
   }
 
+  // 고른 색인 자리로 종이가 미끄러진다
+  function ink(still) {
+    const on = $('tabs').querySelector('.selected'), i = $('tabInk');
+    if (!on) return;
+    i.classList.toggle('still', !!still);
+    i.style.cssText = `width:${on.offsetWidth}px;height:${on.offsetHeight}px;transform:translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+  }
+  root.addEventListener('resize', () => openTab && ink(true));
+
+  // 판 물고기는 칸에서 튀어 올라 위의 코인으로 빨려 든다
+  function flyOff(body, kids) {
+    const keep = new Set(kids.flatMap(k => Array.from(k.querySelectorAll ? k.querySelectorAll('.slot') : []).map(s => s.dataset.key))), view = body.getBoundingClientRect(), to = $('panelCoins').getBoundingClientRect();
+    const gone = Array.from(body.querySelectorAll('.slot[data-key]')).filter(s => !keep.has(s.dataset.key)).map(s => s.querySelector('canvas')).filter(Boolean);
+    let n = 0;
+    for (const c of gone) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < view.top || r.top > view.bottom || n >= 16) continue;
+      const f = document.createElement('canvas');
+      f.width = c.width; f.height = c.height; f.className = 'flyer';
+      f.getContext('2d').drawImage(c, 0, 0);
+      f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+      document.body.append(f);
+      const x = to.left + to.width / 2 - r.left - r.width / 2, y = to.top + to.height / 2 - r.top - r.height / 2;
+      const a = f.animate([{ transform: 'none' }, { transform: `translate(${x * .12}px,${y * .1 - 26}px) rotate(-8deg) scale(.9)`, offset: .3 }, { transform: `translate(${x}px,${y}px) rotate(18deg) scale(.08)`, opacity: .5 }], { duration: 430, delay: n++ * 24, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'backwards' });
+      a.onfinish = a.oncancel = () => f.remove();
+    }
+    if (n) setTimeout(() => Dom.bump($('panelCoins'), 1.22), 400 + n * 24);
+  }
+
   function open(tab, data) {
+    const order = Array.from($('tabs').querySelectorAll('button')).map(b => b.dataset.tab), way = Math.sign(order.indexOf(tab) - order.indexOf(openTab)) || 1;
     const same = openTab === tab, fresh = !openTab, body = $('panelBody'), held = body.contains(document.activeElement);
-    if (fresh) { dexPlace = 'all'; dexPick = ''; clearTimeout(closing); $('panel').classList.remove('closing'); }
+    if (fresh) { dexPlace = 'all'; dexPick = dexMut = ''; clearTimeout(closing); $('panel').classList.remove('closing'); }
     if (!same) { tryHat = ''; focusOn(tab, data); }
     openTab = tab;
     given = data;
@@ -589,14 +647,16 @@
       b.classList.toggle('want', !!want);
       if (on && !same) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
+    ink(fresh);
     text('panelTitle', TITLES[tab]);
     const kids = PAGES[tab](data).filter(Boolean);
+    if (same && tab === 'bag') flyOff(body, kids);
     if (same) patch(body, kids);
     else {
       body.dataset.tab = tab;
       body.replaceChildren(...kids);
       body.scrollTop = 0;
-      if (!fresh) move(body, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 200);
+      if (!fresh) move(body, [{ opacity: 0, transform: `translateX(${way * 30}px)` }, { opacity: 1, transform: 'none' }], 240);
       const aim = body.querySelector('.aim');
       if (aim) aim.scrollIntoView({ block: 'nearest' });
     }

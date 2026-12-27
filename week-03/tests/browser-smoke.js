@@ -138,7 +138,7 @@ const BY_KEY = "on => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 
 const BY_TOUCH = "on => document.getElementById('btnFish').dispatchEvent(new PointerEvent(on ? 'pointerdown' : 'pointerup', { pointerId: 9, pointerType: 'touch', bubbles: true }))";
 const has = (seen, ...phases) => phases.every(p => seen.includes(p));
 
-const PLACES = 5;
+const PLACES = 7;
 let base;
 async function enter(p, nick, room, more = '') {
   await p.send('Page.navigate', { url: base + '?room=' + room + '&hour=10&weather=clear' + more });
@@ -492,7 +492,7 @@ async function fish() {
   // ---- 다른 낚시터 ----
   await a.ev("__game.state().save.xp = 1e6; Pages.tab() || document.querySelector('#hudButtons [data-open=gear]').click(); document.querySelector('[data-upgrade=rod]').click()");
   await a.key('Escape');
-  for (const id of ['river', 'reservoir', 'sea', 'glacier']) {
+  for (const id of ['river', 'reservoir', 'sea', 'glacier', 'reef', 'volcano']) {
     await a.ev(`__game.go('${id}')`);
     check('이동: ' + id, await a.until(`document.getElementById('hudPlace').textContent === DATA.places.find(p => p.id === '${id}').name`, 8000));
     await sleep(1300);

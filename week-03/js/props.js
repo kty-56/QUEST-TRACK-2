@@ -226,7 +226,7 @@
     const pos = [], col = [], nor = [], uvs = [], c = new THREE.Color();
     for (const q of quads) {
       c.set(q.color);
-      const u0 = q.u ? .5 + q.u[0] * .5 : 0, u1 = q.u ? .5 + q.u[1] * .5 : .5, uv = [[u0, 1], [u1, 1], [u1, 0], [u0, 0]];
+      const u0 = q.u ? .5 + q.u[0] * .5 : 0, u1 = q.u ? .5 + q.u[1] * .5 : .5, [v0, v1] = q.v || [1, 0], uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
       for (const k of [0, 1, 2, 0, 2, 3]) {
         pos.push(...q.at[k]); uvs.push(...uv[k]); nor.push(...q.n);
         const l = q.light[k], w = q.white ? q.white[k] : 0;
@@ -295,6 +295,40 @@
     const top = 4.12;
     for (const s of [0, PI / 2]) quads.push({ at: [[Math.cos(s) * -.17, top - .62, Math.sin(s) * -.17], [Math.cos(s) * .17, top - .62, Math.sin(s) * .17], [Math.cos(s) * .17, top + .12, Math.sin(s) * .17], [Math.cos(s) * -.17, top + .12, Math.sin(s) * -.17]], u: [.2, .8], light: [1, 1, 1.25, 1.25], color: c, n: [0, 1, 0], white: snow && [.5, .5, .8, .8] });
     return { core: shade(merge(parts), .5, 4.3, .8, 1.2), leaves: cards(quads) };
+  };
+  // 야자수: 마디진 줄기가 +x 로 휘고, 꼭대기에서 긴 잎이 사방으로 처진다
+  const FRONDS = seed => {
+    const rand = dice(seed), list = [];
+    for (let i = 0; i < 15; i++) {
+      const low = i % 3 === 0, a = i * 2.39996 + rand() * .4, L = 1.75 + rand() * .4, up = low ? .15 + rand() * .2 : .75 + rand() * .55, drop = low ? 1.45 : 1.5 + rand() * .4;
+      list.push({ dx: Math.cos(a), dz: Math.sin(a), wide: .5 + rand() * .1, tone: rand(), at: t => [.45 + Math.cos(a) * L * t * (1 - .16 * t), 3.58 + up * t - drop * t * t, Math.sin(a) * L * t * (1 - .16 * t)] });
+    }
+    return list;
+  };
+  const palmStem = () => {
+    const at = t => [-.5 + .95 * t * t, 3.6 * t - .1, 0], list = [];
+    for (let i = 0; i < 9; i++) list.push(limb(at(i / 9), at((i + 1) / 9), .125 - i * .0075, .142 - i * .0075, i % 2 ? '#a08a6c' : '#8f7a5e', 8)[0]);
+    for (const [x, y, z] of [[.33, 3.42, .1], [.5, 3.38, -.13], [.56, 3.42, .1]]) list.push(part(ball(.095, 8, 6), '#6b4a2c', x, y, z));
+    return list;
+  };
+  const palmLeaf = (a, b, seed) => {
+    const quads = [];
+    for (const f of FRONDS(seed)) for (let j = 0; j < 4; j++) for (const s of [-1, 1]) {
+      const p = f.at(j / 4), q = f.at((j + 1) / 4), side = o => [o[0] - f.dz * s * f.wide, o[1] - f.wide * .42, o[2] + f.dx * s * f.wide], l = .74 + j * .15 + f.tone * .16;
+      quads.push({ at: [p, side(p), side(q), q], u: s < 0 ? [.5, 0] : [.5, 1], v: [1 - j / 4, .75 - j / 4], light: [l * .8, l * .72, l * .86, l], color: f.tone < .5 ? a : b, n: new THREE.Vector3(f.dx * .45 - f.dz * s * .3, .85, f.dz * .45 + f.dx * s * .3).normalize().toArray() });
+    }
+    return { core: shade(merge(palmStem()), 0, 3.6, .7, 1.1), leaves: cards(quads) };
+  };
+  const palmTree = (a, b, seed) => {
+    const pos = [], col = [], c = new THREE.Color();
+    for (const f of FRONDS(seed)) for (let j = 0; j < 4; j++) for (const s of [-1, 1]) {
+      const w = [.35, 1, .95, .6, .04], p = f.at(j / 4), q = f.at((j + 1) / 4), side = (o, k) => [o[0] - f.dz * s * f.wide * .62 * w[k], o[1] - f.wide * .3 * w[k], o[2] + f.dx * s * f.wide * .62 * w[k]], at = [p, side(p, j), side(q, j + 1), q];
+      c.set(f.tone < .5 ? a : b).multiplyScalar((s < 0 ? .84 : 1) * (.8 + j * .1));
+      for (const k of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) { pos.push(...at[k]); col.push(c.r, c.g, c.b); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return shade(merge([...palmStem(), { geo, color: null, m: new THREE.Matrix4() }]), 0, 3.6, .72, 1.1);
   };
   const bush = (a, b) => shade(merge([
     part(clump(.55, 1), a, 0, .34), part(clump(.42, 2), b, .45, .24, .1, .3, .8), part(clump(.38, 3), b, -.42, .2, -.1, 1, .2), part(clump(.3, 4), a, .1, .22, .42)
@@ -596,7 +630,7 @@
     const tex = texture(512, 96, g => {
       g.textBaseline = 'middle';
       g.font = `600 34px ${FONT}`;
-      const lv = `Lv.${level}`, lw = g.measureText(lv).width;
+      const lv = `Lv.${level === '∞' ? level : Num.short(level)}`, lw = g.measureText(lv).width;
       g.font = `700 42px ${FONT}`;
       const nw = g.measureText(nick).width, w = Math.min(500, lw + nw + 66), x = 256 - w / 2;
       pill(g, x, 12, w, 70, 35, 'rgba(9,27,34,.74)');
@@ -777,11 +811,12 @@
     const band = hsl.s < .13 || (hsl.s < .2 && hsl.l > .4) ? new THREE.Color('#e2685f') : fin.clone().multiplyScalar(1.1);
     const u = {
       uBack: { value: back }, uBelly: { value: new THREE.Color(art.belly) }, uFin: { value: fin }, uBand: { value: band },
-      uMark: { value: Math.max(0, MARKS.indexOf(art.mark)) }, uShiny: { value: shiny ? 1 : 0 }, uTime: wind,
+      uMark: { value: Math.max(0, MARKS.indexOf(art.mark)) }, uShiny: { value: art.mut === 'rainbow' ? 2 : shiny ? 1 : 0 }, uRed: { value: art.mut === 'albino' ? 1 : 0 }, uGlow: { value: new THREE.Color(art.glow || '#000000') }, uTime: wind,
       uSwim: { value: 1 }, uPhase: { value: 0 }, uBend: { value: 0 }, uWave: { value: FISH[shape].wave || 5.5 },
       uRim: { value: new THREE.Color(0, 0, 0) }, uOneSide: { value: shape === 'flat' ? 1 : 0 }, uSlick: { value: /long|catfish|ribbon|sturgeon/.test(shape) ? 1 : { sword: .85, tuna: .55 }[shape] || 0 }
     };
     const m = new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, shininess: 46, specular: 0x5c666c });
+    if (art.mut === 'ghost' || art.mut === 'crystal') Object.assign(m, { transparent: true, opacity: art.mut === 'ghost' ? .62 : .86 });
     m.extensions = { derivatives: true };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
@@ -794,7 +829,7 @@
         transformed.z += sin(ph) * amp - uBend * back * back * 0.45;
         if (skin.x == 1.0) transformed.z += sin(uPhase * 0.7 + position.x * 20.0) * skin.z * 0.008 * (1.0 + uSwim);
         vSkin = skin; vObj = position;`);
-      s.fragmentShader = `uniform vec3 uBack, uBelly, uFin, uBand, uRim; uniform float uMark, uShiny, uTime, uOneSide, uSlick; varying vec3 vSkin, vObj;
+      s.fragmentShader = `uniform vec3 uBack, uBelly, uFin, uBand, uRim, uGlow; uniform float uMark, uShiny, uRed, uTime, uOneSide, uSlick; varying vec3 vSkin, vObj;
         float fHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -803,7 +838,7 @@
         vec3 c; float v = vSkin.z, t = vSkin.y; vec2 at = vObj.xy;
         if (vSkin.x > 2.5) { c = mix(uBack * 0.8, vec3(0.86, 0.87, 0.8), v); }
         else if (vSkin.x > 1.5) {
-          c = mix(vec3(0.05), vec3(0.86, 0.7, 0.3), smoothstep(0.2, 0.42, t)); c = mix(c, vec3(0.015), smoothstep(0.74, 0.8, t)); gleam = 2.6;
+          c = mix(vec3(0.05), uRed > 0.5 ? vec3(0.9, 0.12, 0.1) : vec3(0.86, 0.7, 0.3), smoothstep(0.2, 0.42, t)); c = mix(c, vec3(0.015), smoothstep(0.74, 0.8, t)); gleam = 2.6;
         } else if (vSkin.x > 0.5) {
           float ray = smoothstep(0.15, 0.7, abs(sin(t * 46.0)));
           c = mix(uFin * 0.62, uFin * 1.12 + 0.04, ray) * (0.78 + 0.4 * v);
@@ -839,10 +874,10 @@
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0, 0.0)).xyz * 0.8);')
           .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6);
-          totalEmissiveRadiance += uRim * rim;
+          totalEmissiveRadiance += uRim * rim + uGlow * (.35 + rim * 1.8 + .25 * sin(uTime * 2.2 + vObj.x * 7.0));
           if (uShiny > 0.5) {
             // 진줏빛 금색: 보는 각도에 따라 은은하게만 물든다
-            vec3 hue = mix(vec3(1.0, 0.8, 0.42), 0.62 + 0.38 * cos(6.2832 * (vObj.x * 0.9 + normal.y * 0.7 + rim * 0.5 + uTime * 0.08 + vec3(0.0, 0.33, 0.67))), 0.34);
+            vec3 hue = mix(vec3(1.0, 0.8, 0.42), 0.62 + 0.38 * cos(6.2832 * (vObj.x * 0.9 + normal.y * 0.7 + rim * 0.5 + uTime * 0.08 + vec3(0.0, 0.33, 0.67))), uShiny > 1.5 ? 1.0 : 0.34);
             vec2 tc = fract(vObj.xy * 46.0) - 0.5; float tw = smoothstep(0.5, 0.0, length(tc)) * pow(fHash(floor(vObj.xy * 46.0)), 18.0) * pow(0.5 + 0.5 * sin(uTime * 5.0 + fHash(floor(vObj.xy * 46.0) + 3.0) * 40.0), 6.0);
             float lum = dot(diffuseColor.rgb, vec3(0.35, 0.5, 0.15));
             diffuseColor.rgb = mix(diffuseColor.rgb, hue * (0.35 + lum * 0.95), 0.66);
@@ -855,6 +890,7 @@
   // 연어는 도감 그림에서 참치 틀을 쓰지만, 입체로 보면 송어 몸이라야 연어로 보인다
   let salmon = null;
   function isSalmon(art) {
+    art = art.base || art;
     salmon = salmon || new Set(Object.values(DATA.fish).flat().filter(k => k.name.endsWith('연어')).map(k => k.art.back + k.art.belly));
     return art.shape === 'tuna' && salmon.has(art.back + art.belly);
   }
@@ -956,7 +992,7 @@
   }
 
   // 떼에서 튀어 오르는 잔고기
-  const minnow = () => merge([part(ball(.5, 10, 8), '#dfe9ec', 0, 0, 0, 0, 0, 0, 1, .32, .17), part(ball(.42, 8, 6), '#5f7f8c', 0, .06, 0, 0, 0, 0, 1, .26, .15), part(cone(.17, .3, 4), '#8fa9b2', -.56, 0, 0, 0, 0, -PI / 2, 1, 1, .2)], true);
+  const minnow = (belly = '#dfe9ec', back = '#5f7f8c', tail = '#8fa9b2') => merge([part(ball(.5, 10, 8), belly, 0, 0, 0, 0, 0, 0, 1, .32, .17), part(ball(.42, 8, 6), back, 0, .06, 0, 0, 0, 0, 1, .26, .15), part(cone(.17, .3, 4), tail, -.56, 0, 0, 0, 0, -PI / 2, 1, 1, .2)], true);
 
   // 여기로 오라는 표시: 땅에 퍼지는 고리와 그 위로 솟는 옅은 빛기둥
   function beacon(color) {
@@ -1494,7 +1530,7 @@
 
   root.Props = {
     part, merge, lit, solid, sway, wind, scatter, forest, box, cyl, cone, ico, ball,
-    clump, shade, dice, foliage, pine, broad, birch, bush, leafy, pineLeaf, broadLeaf, birchLeaf, bushLeaf, rock, stem, flower,
+    clump, shade, dice, foliage, pine, broad, birch, bush, leafy, pineLeaf, broadLeaf, birchLeaf, bushLeaf, palmLeaf, palmTree, rock, stem, flower,
     dock, rowboat, cabin, lighthouse, sailboat, bridge, dam, bench, campfire, lantern,
     avatar, PEER_ROD, texture, shared, sprite, tag, bubble, emoji, fish3d, junk3d, fishShadow, shoal, minnow, beacon,
     ROD, rodPoint, rig, palm, limb, cord, grains, drift, flock, birdShape, butterflyShape, duck, heron, seal, snowman, floe, berg, dispose

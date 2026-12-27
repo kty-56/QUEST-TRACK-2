@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
+  const Num = typeof module !== 'undefined' ? require('./num.js') : root.Num;
   const KEY = 'week03.save';
   const SHOP = { rod: 'rods', reel: 'reels', bait: 'baits', hat: 'hats', float: 'floats' };
   // 예전에는 릴이 낚싯대에 붙어 있었다. 가진 낚싯대만큼 릴도 챙겨 줘야 감는 속도가 줄지 않는다
@@ -15,17 +16,19 @@
     own: { rod: ['bamboo'], reel: ['basic'], bait: ['worm'], hat: ['none'], float: ['red'] },
     use: { rod: 'bamboo', reel: 'basic', bait: 'worm', hat: 'none', float: 'red' },
     plus: {}, bag: [], lastU: 0, quests: [], lastQuest: '', ach: [],
-    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0, quests: 0 }, daily: '',
+    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0, mutant: 0, quests: 0 }, daily: '',
     guide: { learned: false, goal: '' } // 첫 낚시 안내를 마쳤는지, 지금 할 일이 무엇인지 (guide.js)
   });
   const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
   const count = x => (Number.isFinite(x) && x >= 0 ? x : 0);
+  const money = x => { const n = Num.tally(typeof x === 'number' ? Math.floor(count(x)) : x); return n === null ? 0 : n; }; // 아주 큰 수는 글자로 담겨 있다
+  const known = (list, id) => (list.some(x => x.id === id) ? id : '');
   const within = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
 
   function bagItem(b) {
     const kind = isObj(b) && DATA.kindOf(b.name);
     if (!kind || !within(b.u, 1, Infinity) || !Number.isFinite(b.cm) || !within(b.grade, 0, 4) || !DATA.places.some(p => p.id === b.place)) return null;
-    return { u: b.u, name: b.name, cm: b.cm, rarity: kind.rarity, grade: b.grade, shiny: !!b.shiny, perfect: !!b.perfect, place: b.place, worth: count(b.worth), lock: !!b.lock };
+    return { u: b.u, name: b.name, cm: b.cm, rarity: kind.rarity, grade: b.grade, shiny: !!b.shiny, mut: known(DATA.muts, b.mut), trait: known(DATA.traits, b.trait), perfect: !!b.perfect, place: b.place, worth: count(b.worth), lock: !!b.lock };
   }
 
   function questOk(q) {
@@ -44,11 +47,13 @@
         if (name === '__proto__' || !isObj(d) || !Number.isFinite(d.count) || !Number.isFinite(d.maxCm)) continue;
         s.dex[name] = { count: d.count, maxCm: d.maxCm };
         if (d.shiny) s.dex[name].shiny = true;
+        const muts = Array.isArray(d.muts) ? [...new Set(d.muts)].filter(id => DATA.mutOf(id)) : [];
+        if (muts.length) s.dex[name].muts = muts;
       }
     }
     if (raw.v !== 2 && raw.v !== 3) return s;
-    s.coins = count(raw.coins);
-    s.xp = count(raw.xp);
+    s.coins = money(raw.coins);
+    s.xp = money(raw.xp);
     for (const kind of Object.keys(SHOP)) {
       const known = id => DATA[SHOP[kind]].some(x => x.id === id);
       if (isObj(raw.own) && Array.isArray(raw.own[kind]))
@@ -79,7 +84,7 @@
   }
 
   function write(storage, state) {
-    try { storage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 저장이 막힌 브라우저: 이번 판만 유지 */ }
+    try { storage.setItem(KEY, JSON.stringify(state, Num.pack)); } catch (e) { /* 저장이 막힌 브라우저: 이번 판만 유지 */ }
   }
 
   const Save = { KEY, blank, load, write };

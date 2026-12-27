@@ -164,7 +164,8 @@ function life(seed, hours) {
     const now = start + time * 1000, lv = Progress.level(save.xp).level, market = Env.market(now);
     if (stay <= 0) {
       const open = DATA.places.filter(p => p.lv <= lv).map(p => p.id);
-      place = open.includes('glacier') && rand() < .5 ? 'glacier' : open.includes(market.place) && rand() < .4 ? market.place : open[Math.floor(rand() * open.length)];
+      const far = DATA.places.filter(p => p.lv > 1 && p.lv <= lv).map(p => p.id);
+      place = far.length && rand() < .5 ? far[far.length - 1 - Math.floor(rand() * Math.min(2, far.length))] : open.includes(market.place) && rand() < .4 ? market.place : open[Math.floor(rand() * open.length)];
       stay = 500 + rand() * 500;
       time += 12;
     }

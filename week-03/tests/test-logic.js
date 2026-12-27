@@ -16,24 +16,25 @@ const Guide = require('../js/guide.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const PLACES = ['lake', 'river', 'reservoir', 'sea', 'glacier'];
+const PLACES = ['lake', 'river', 'reservoir', 'sea', 'glacier', 'reef', 'volcano'];
+const Num = require('../js/num.js');
 const rod = (id, plus) => Progress.stats('rod', id, plus);
 const reel = (id, plus) => Progress.stats('reel', id, plus);
 const bait = id => DATA.baits.find(b => b.id === id);
 const ctx = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', level: 1, rod: rod('bamboo'), reel: reel('basic'), bait: bait('worm') }, extra);
 
 // ---- 자료 ----
-test('다섯 곳에 123종, 장소마다 다섯 등급이 모두 있다', () => {
+test('일곱 곳에 185종, 장소마다 다섯 등급이 모두 있다', () => {
   assert.deepStrictEqual(DATA.places.map(p => p.id), PLACES);
-  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 8]);
-  assert.strictEqual(DATA.all.length, 123);
-  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 123, '이름이 겹친다');
+  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 8, 12, 18]);
+  assert.strictEqual(DATA.all.length, 185);
+  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 185, '이름이 겹친다');
   const shapes = ['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon'];
   const marks = ['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'];
   for (const id of PLACES) {
     const always = DATA.fish[id].filter(f => !f.lv);
     assert.deepStrictEqual([...new Set(always.map(f => f.rarity))].sort(), [1, 2, 3, 4, 5], id);
-    if (id !== 'glacier') {
+    if (DATA.places.find(p => p.id === id).lv === 1) {
       const later = DATA.fish[id].filter(f => f.lv);
       assert.strictEqual(later.length, 2, id);
       assert.ok(later.some(f => f.rarity === 5) && later.every(f => f.lv >= 5 && f.lv <= 12), id);
@@ -94,14 +95,14 @@ test('대회는 10분마다 3분 동안', () => {
   assert.deepStrictEqual(Env.contest(ten * 5 + 180000), { id: 5, active: false, left: 420 });
 });
 
-test('시세: 8분마다 한 곳, 40분이면 다섯 곳을 다 돌고 연달아 같은 곳이 없다', () => {
+test('시세: 8분마다 한 곳, 56분이면 일곱 곳을 다 돌고 연달아 같은 곳이 없다', () => {
   const slot = 8 * 60 * 1000;
   const at = i => Env.market(i * slot);
   assert.deepStrictEqual(Env.market(slot * 3 + 1000), { place: at(3).place, rate: 1.5, left: 479 });
   assert.strictEqual(Env.market(slot * 4 - 1).place, at(3).place);
   for (let n = 0; n < 400; n++) {
-    assert.strictEqual(new Set([0, 1, 2, 3, 4].map(k => at(n * 5 + k).place)).size, 5);
-    if (n) assert.notStrictEqual(at(n * 5).place, at(n * 5 - 1).place);
+    assert.strictEqual(new Set(PLACES.map((_, k) => at(n * 7 + k).place)).size, 7);
+    if (n) assert.notStrictEqual(at(n * 7).place, at(n * 7 - 1).place);
   }
 });
 
@@ -492,8 +493,8 @@ const info = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clea
 const crucian = (cm, extra) => Object.assign(Fishing.make(DATA.kindOf('붕어'), cm, 'lake'), extra);
 
 test('레벨은 경험치가 쌓일수록 천천히 오른다', () => {
-  assert.deepStrictEqual(Progress.level(0), { level: 1, have: 0, need: 60 });
-  assert.deepStrictEqual(Progress.level(60), { level: 2, have: 0, need: 105 });
+  assert.deepStrictEqual(Progress.level(0), { level: 1, exact: 1, have: 0, need: 60 });
+  assert.deepStrictEqual(Progress.level(60), { level: 2, exact: 2, have: 0, need: 105 });
   assert.ok(Progress.level(5000).level > 10);
 });
 
@@ -502,7 +503,7 @@ test('잡으면 살림망·경험치·도감이 쌓이고, 처음 잡은 종과 
   const a = Progress.record(s, crucian(30), info());
   assert.ok(a.first && a.worth > 0 && a.xp > 0 && a.coins === 0);
   assert.deepStrictEqual(s.dex['붕어'], { count: 1, maxCm: 30 });
-  assert.deepStrictEqual(s.bag, [{ u: 1, name: '붕어', cm: 30, rarity: 1, grade: 2, shiny: false, perfect: false, place: 'lake', worth: a.worth, lock: false }]);
+  assert.deepStrictEqual(s.bag, [{ u: 1, name: '붕어', cm: 30, rarity: 1, grade: 2, shiny: false, mut: '', trait: '', perfect: false, place: 'lake', worth: a.worth, lock: false }]);
   assert.ok(a.achievements.some(x => x.id === 'first'), '첫 물고기 업적');
   const b = Progress.record(s, crucian(35, { shiny: true }), info({ perfect: true }));
   assert.ok(!b.first && b.best && b.shiny && b.grade === 3 && b.worth > a.worth * 4 && b.achievements.every(x => x.id !== 'first'));
@@ -939,14 +940,14 @@ test('보내는 길이 먹통이던 동안 한 말은 새로 연결한 뒤에 �
 });
 
 test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이거나 버린다', () => {
-  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":101,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1 });
+  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":101,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1 });
   for (const bad of ['', 'x', 'null', '[]', '{}', '{"m":0}', '{"m":9999,"luck":5}']) assert.strictEqual(Boost.parse('event', bad), null, bad);
   assert.deepStrictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"night"}'), { m: 60, weather: 'fog', time: 'night' });
   assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"태풍","time":"night"}'), null);
   assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"toString"}'), null);
   assert.deepStrictEqual(Boost.parse('gift', '{"coin":5000}'), { coin: 5000 });
   assert.deepStrictEqual(Boost.parse('gift', '{"luck":5,"m":10}'), { luck: 5, m: 10 });
-  for (const bad of ['{"coin":-5}', '{"coin":1e16}', '{"coin":"9"}', '{"luck":5}', '{"luck":1000,"m":5}']) assert.strictEqual(Boost.parse('gift', bad), null, bad);
+  for (const bad of ['{"coin":-5}', '{"coin":1e16}', '{"coin":"9a"}', '{"coin":"무한"}', '{"luck":5}', '{"luck":1000,"m":5}']) assert.strictEqual(Boost.parse('gift', bad), null, bad);
   assert.strictEqual(Boost.parse('kick', '{"m":5}'), null);
 });
 
@@ -980,7 +981,7 @@ test('켜 둔 이벤트는 정한 시간만 살아 있고, 남은 시간을 알�
 });
 
 test('배수는 곱해지고 100 을 안 넘고, 이름표로 읽힌다', () => {
-  assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1, shiny: 1 });
+  assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1 });
   assert.strictEqual(Boost.combine({ luck: 10 }, { luck: 50 }).luck, 100);
   assert.strictEqual(Boost.label(Boost.combine({ luck: 5 }, { coin: 2 })), '행운 ×5, 코인 ×2');
   assert.strictEqual(Boost.label(Boost.none()), '');
@@ -1030,15 +1031,56 @@ test('레벨과 코인에 끝이 없다: 하나씩 센 것과 같고, 아주 커
   for (let xp = 0; xp < 60000; xp += 7) {
     let lv = 1, need = 60, left = xp;
     while (left >= need) { left -= need; lv++; need = 60 + (lv - 1) * 45; }
-    assert.deepStrictEqual(Progress.level(xp), { level: lv, have: left, need });
+    assert.deepStrictEqual(Progress.level(xp), { level: lv, exact: lv, have: left, need });
   }
-  for (const lv of [201, 99999, Progress.LEVELS]) assert.strictEqual(Progress.level(Progress.xpFor(lv)).level, lv);
-  assert.ok(Progress.xpFor(Progress.LEVELS) <= Number.MAX_SAFE_INTEGER);
+  for (const lv of [201, 99999, 20000001, 12345678901234567890n, 10n ** 30n, 10n ** 33n + 12345n, BigInt('9'.repeat(68))]) {
+    assert.strictEqual(Progress.level(Progress.xpFor(lv)).exact, lv);
+    assert.strictEqual(BigInt(Progress.level(Num.minus(Progress.xpFor(lv), 1)).exact), BigInt(lv) - 1n);
+  }
   const s = Save.blank();
   s.coins = Number.MAX_SAFE_INTEGER;
   Progress.earn(s, 500);
-  assert.strictEqual(s.coins, Number.MAX_SAFE_INTEGER);
+  assert.strictEqual(s.coins, BigInt(Number.MAX_SAFE_INTEGER) + 500n, '끝을 넘어도 그대로 쌓인다');
   assert.strictEqual(Net.decode(JSON.stringify({ ...JSON.parse(pose(A)), l: 123456 })).level, 123456);
+});
+
+test('큰 수: 넣은 수 그대로이고, 무한이라고 써야만 무한이다', () => {
+  assert.strictEqual(Num.read('99,999,999,999,999,999,999'), 99999999999999999999n);
+  assert.strictEqual(Num.read('9'.repeat(68)), BigInt('9'.repeat(68)));
+  assert.strictEqual(Num.read('123'), 123);
+  for (const t of ['무한', '무한대', ' ∞ ']) assert.strictEqual(Num.read(t), Infinity);
+  for (const t of ['9'.repeat(69), '1e9', '-5', '3.5', 'Infinity', '만원', '']) assert.strictEqual(Num.read(t), null, t);
+  const store = mem(), s = Save.load(store);
+  s.coins = 99999999999999999999n;
+  s.xp = Progress.xpFor(10n ** 30n);
+  Save.write(store, s);
+  const back = Save.load(store);
+  assert.deepStrictEqual([back.coins, Progress.level(back.xp).exact], [99999999999999999999n, 10n ** 30n]);
+  assert.strictEqual(Progress.buy(back, 'bait', DATA.baits.find(b => b.price > 0).id), 'bought');
+  assert.strictEqual(back.coins, 99999999999999999999n - BigInt(DATA.baits.find(b => b.price > 0).price));
+  assert.deepStrictEqual([Num.short(99999999), Num.short(150000000), Num.short(10n ** 68n)], ['99,999,999', '1.5억', '1무량대수']);
+  assert.strictEqual(Net.decode(JSON.stringify({ ...JSON.parse(pose(A)), l: '99999999999999999999' })).level, 99999999999999999999n);
+});
+
+test('돌연변이와 특성: 드물게 나오고, 값에 곱해지고, 도감과 살림망에 남는다', () => {
+  const rand = seeded(11), n = 60000, seen = {}, traits = {};
+  for (let i = 0; i < n; i++) { const f = Fishing.pick(ctx({ place: PLACES[i % 7], level: 20 }), rand(), false, rand); if (f.junk) continue; if (f.mut) seen[f.mut] = (seen[f.mut] || 0) + 1; if (f.trait) traits[f.trait] = 1; }
+  assert.deepStrictEqual(Object.keys(seen).sort(), DATA.muts.map(m => m.id).sort());
+  assert.strictEqual(Object.keys(traits).length, DATA.traits.length);
+  const all = Object.values(seen).reduce((a, b) => a + b);
+  assert.ok(all / n > .002 && all / n < .04, `돌연변이 ${(all / n * 100).toFixed(2)}%`);
+  for (const m of DATA.muts) {
+    const k = Progress.value(crucian(30, { mut: m.id })).worth / Progress.value(crucian(30)).worth;
+    assert.ok(Math.abs(k / m.mult - 1) < .05, m.id);
+  }
+  const store = mem(), s = Save.load(store), r = Progress.record(s, crucian(30, { mut: 'gold', trait: 'plump' }), info());
+  assert.ok(r.fresh && r.achievements.some(a => a.id === 'mutant'));
+  assert.ok(!Progress.record(s, crucian(31, { mut: 'gold' }), info()).fresh);
+  Save.write(store, s);
+  const back = Save.load(store);
+  assert.deepStrictEqual([back.dex['붕어'].muts, back.stats.mutant, back.bag[0].mut, back.bag[0].trait], [['gold'], 2, 'gold', 'plump']);
+  const always = Fishing.pick(ctx({ fate: { mut: 'neon' } }), .5, true, rand);
+  assert.strictEqual(always.mut, 'neon');
 });
 
 test('관리자 낚싯대는 관리자만, 무한 코인이면 돈이 안 든다', () => {
@@ -1151,7 +1193,7 @@ test('할 일: 전부터 하던 사람은 이미 한 것을 보상 없이 건너
   for (const k of DATA.all) rich.dex[k.name] = { count: 1, maxCm: k.maxCm };
   for (const kind of ['rod', 'reel', 'bait']) rich.own[kind] = DATA[kind + 's'].map(x => x.id);
   Object.assign(rich, { xp: 1e6, plus: { 'rod:bamboo': 10 } });
-  Object.assign(rich.stats, { total: 999, perfect: 99, quests: 9, big: 9, shiny: 9 });
+  Object.assign(rich.stats, { total: 999, perfect: 99, quests: 9, big: 9, shiny: 9, mutant: 9 });
   Guide.begin(rich);
   assert.deepStrictEqual([rich.guide.goal, Guide.goal(rich), Guide.settle(rich)], ['end', null, []]);
 });

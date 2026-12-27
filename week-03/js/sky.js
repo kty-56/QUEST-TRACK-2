@@ -281,8 +281,10 @@
     return c.multiplyScalar(1 - amount).add(new THREE.Color(l * .97, l, l * 1.04).multiplyScalar(amount));
   };
   const WHITE = new THREE.Color('#ffffff');
+  // 장소마다 다른 공기: 밝기는 그대로 두고 빛깔만 그쪽으로 옮긴다
+  const HUE = new THREE.Color(), tinge = (c, [hue, day, dark], night) => c.lerp(HUE.set(hue).multiplyScalar(Math.max(c.r, c.g, c.b) * (night ? 1.15 : 1)), night ? dark : day);
 
-  function create(quality, { snow, aurora } = {}) {
+  function create(quality, { snow, aurora, mood } = {}) {
     const color = () => ({ value: new THREE.Color() });
     const uniforms = {
       zenith: color(), middle: color(), horizon: color(), away: color(), sunColor: color(), sunDir: { value: new THREE.Vector3(0, 1, 0) }, murk: color(),
@@ -310,6 +312,7 @@
       const [cover, thick, mix, sunK, near, far, bright, murk, rain, flakes] = now;
       const [, zenith, middle, horizon, away, sun, sunInt, hemiSky, hemiGround, hemiInt, stars] = at(hour);
       const night = hour >= 20.2 || hour < 5;
+      if (mood) for (const [c, k] of [[zenith, 'zenith'], [middle, 'middle'], [horizon, 'horizon'], [away, 'away'], [hemiSky, 'shade']]) if (mood[k]) tinge(c, mood[k], night);
       // 해는 물 쪽(-z) 하늘을 왼쪽에서 오른쪽으로 지난다. 밤에는 달이 뜬다
       const t = Math.max(0, Math.min(1, (hour - 5.1) / 14.9));
       if (night) state.disc.set(-.4, .31, -.82);

@@ -23,7 +23,8 @@
     uniform sampler2D mirror, grain;
     uniform float useMirror, time, amp, rain, night, busy;
     uniform vec3 deep, shallow, sunColor, wood;
-    uniform float fogNear, fogFar, tall, grey;
+    uniform float fogNear, fogFar, tall, grey, clear, reef, heat;
+    uniform vec2 ember;
     ${Sky.AIR}
     uniform vec2 flow;
     uniform vec4 ripples[${RIPPLES}];
@@ -86,8 +87,14 @@
         float along = atan(R.x, -R.z) * 9.0, top = tall * (0.62 + 0.75 * noise(vec2(along, 3.0)) + 0.22 * noise(vec2(along * 6.0, 9.0)));
         refl = mix(refl, wood, smoothstep(top, top * 0.72, abs(R.y)) * step(0.001, tall) * 0.86 * (1.0 - smoothstep(fogNear, fogFar, dist + 90.0) * 0.9));
       }
-      float depth = smoothstep(-3.4, -11.5, vWorld.z);
-      vec3 body = mix(shallow, deep, depth) * (1.0 - night * 0.55);
+      float depth = smoothstep(-3.4, clear, vWorld.z);
+      vec3 tint = mix(shallow, deep, depth);
+      if (reef > 0.5) { // 산호 덩어리는 짙은 얼룩으로, 모래톱은 환한 옥빛으로 비친다
+        float patches = noise(p * 0.13 + 5.0) * 0.6 + noise(p * 0.37 + 11.0) * 0.4, bar = noise(p * vec2(0.035, 0.06) + 2.0);
+        tint = mix(tint, shallow * 1.06, smoothstep(0.5, 0.74, bar) * depth * 0.75);
+        tint = mix(tint, vec3(0.05, 0.27, 0.33), smoothstep(0.52, 0.66, patches) * 0.6 * smoothstep(-15.0, -24.0, p.y));
+      }
+      vec3 body = tint * (1.0 - night * 0.55);
       body = mix(body, vec3(dot(body, vec3(0.3, 0.55, 0.15))) * vec3(0.82, 0.98, 1.0), grey * 0.6) * (1.0 - grey * 0.18); // 흐린 날의 물은 잿빛이 돈다
       body += shallow * max(0.0, g.x * 0.6 + g.y) * (0.35 + amp) * (1.0 - night * 0.7); // 햇빛이 물결을 비쳐 나온다
       float shine = clamp(fres * 0.88 + 0.16, 0.0, 0.95);
@@ -100,6 +107,10 @@
       float road = max(dot(to, sunAt), 0.0), low = 1.0 - smoothstep(0.3, 0.75, sunDir.y);
       float glitter = smoothstep(0.5, 0.86, noise(p * vec2(1.5, 5.5) + vec2(time * 0.5, -time * 0.8)) * 0.55 + noise(p * vec2(4.0, 13.0) - time * vec2(0.7, 0.4)) * 0.45);
       col += sunColor * (pow(road, 420.0) * (0.1 + glitter * 0.85) + pow(road, 60.0) * glitter * 0.16) * low * smoothstep(3.0, 9.0, dist) * (1.0 - grey) * (1.0 - rain);
+      if (heat > 0.0) { // 용암까지 이어지는 붉은 빛의 길
+        float path = max(dot(to, ember), 0.0);
+        col += vec3(1.0, 0.3, 0.07) * (pow(path, 520.0) * (0.12 + glitter) + pow(path, 70.0) * glitter * 0.22) * heat * smoothstep(3.0, 9.0, dist);
+      }
       // 물가: 밀려왔다 사라지는 흰 줄과 그 뒤에 남는 거품 그물
       float white = 0.0;
       if (vWorld.z > -11.0) {
@@ -120,14 +131,15 @@
       col = mix(col, vec3(0.94, 0.98, 0.98) * (1.0 - night * 0.6), white * 0.85);
       col += light * 0.22 * (1.0 - night * 0.5);
       col = mix(col, haze(vec3(-V.x, 0.0, -V.z)), smoothstep(fogNear, fogFar, dist));
-      gl_FragColor = vec4(col, max(max(mix(0.42, 1.0, smoothstep(0.0, 0.75, depth)), shine), white));
+      gl_FragColor = vec4(col, max(max(mix(0.42 - reef * 0.2, 1.0, smoothstep(0.0, 0.75, depth)), shine), white));
     }`;
 
-  function create({ mirror, deep, shallow, amp, flow, sky, wood, tall }) {
+  function create({ mirror, deep, shallow, amp, flow, sky, wood, tall, clear = -11.5, reef, ember }) { // clear: 여기부터 바닥이 안 비친다. ember: 용암이 있는 쪽(도)
     const uniforms = {
       grain: Sky.grain, mirror: { value: null }, useMirror: { value: mirror ? 1 : 0 }, time: { value: 0 }, amp: { value: amp }, rain: { value: 0 }, night: { value: 0 }, busy: { value: 0 },
       deep: { value: new THREE.Color(deep) }, shallow: { value: new THREE.Color(shallow) }, 
       sunColor: { value: new THREE.Color() }, wood: { value: new THREE.Color() }, tall: { value: tall }, grey: { value: 0 }, seen: { value: new THREE.Matrix4() }, fogNear: { value: 60 }, fogFar: { value: 300 }, flow: { value: new THREE.Vector2(flow[0], flow[1]) },
+      clear: { value: clear }, reef: { value: reef ? 1 : 0 }, heat: { value: 0 }, ember: { value: new THREE.Vector2(Math.sin((ember || 0) * Math.PI / 180), -Math.cos((ember || 0) * Math.PI / 180)) },
       ripples: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -100, 0)) }
     };
     for (const k of ['zenith', 'middle', 'horizon', 'away', 'sunDir', 'murk', 'dim']) uniforms[k] = sky.uniforms[k];
@@ -156,6 +168,7 @@
         uniforms.fogFar.value = sky.fogFar;
         uniforms.rain.value = sky.rain;
         uniforms.night.value = sky.night;
+        if (ember !== undefined) uniforms.heat.value = .16 + sky.night * .84;
       },
       // 수면 아래에서 거꾸로 본 풍경을 먼저 그려 둔다
       reflect(renderer, scene, camera, hide, clip) {

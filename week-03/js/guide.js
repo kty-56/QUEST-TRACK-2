@@ -63,6 +63,10 @@
     { id: 'plus10', text: '장비 하나를 +10 까지 강화', why: '+10 이면 능력이 하나 더 붙어', open: 'gear', at: 'forge:rod', have: Progress.topPlus, need: 10, coin: 2000 },
     buy('rod', 'legend', 2000),
     dex(80, 2500),
+    visit('reef', 2500, 'Lv.12 부터 갈 수 있어. 열대어가 산다'),
+    stat('mutant', 'mutant', 1, '돌연변이 낚기', '색이 통째로 다른 물고기야. 값이 몇 배로 뛰어', 3000),
+    visit('volcano', 4000, 'Lv.18 부터 갈 수 있어. 제일 비싼 고기가 산다'),
+    dex(120, 6000),
     { id: 'myths', text: '전설 물고기 5종 모으기', why: '도감에서 언제 나오는지 볼 수 있어', open: 'dex', have: tier(5), need: 5, coin: 4000 },
     dex(DATA.all.length, 20000)
   ];
@@ -92,7 +96,7 @@
     if (!g.buy) return view;
     const { price, lv = 1 } = g.buy;
     if (Progress.level(save.xp).level < lv) return Object.assign(view, { why: `Lv.${lv}부터 살 수 있어`, have: Progress.level(save.xp).level, need: lv, unit: '레벨', open: '', at: '' });
-    return Object.assign(view, { have: Math.min(price, save.coins), need: price, unit: '코인', ready: save.coins >= price, why: save.coins >= price ? '지금 살 수 있어' : view.why });
+    return Object.assign(view, { have: save.coins >= price ? price : save.coins, need: price, unit: '코인', ready: save.coins >= price, why: save.coins >= price ? '지금 살 수 있어' : view.why });
   }
 
   // ---- 단추에 찍는 점: 지금 눌러 볼 만한 것이 있을 때만 ----
@@ -101,7 +105,7 @@
     return {
       bag: save.bag.length >= Progress.BAG_MAX - 4,
       shop: Progress.advise(save).filter(a => !a.locked && !a.lack).map(a => a.item.id).join(),
-      gear: ['rod', 'reel'].filter(kind => cost(kind) !== null && cost(kind) <= save.coins * .5).map(kind => kind + g[kind].plus).join()
+      gear: ['rod', 'reel'].filter(kind => cost(kind) !== null && cost(kind) <= Number(save.coins) * .5).map(kind => kind + g[kind].plus).join()
     };
   }
 

@@ -52,14 +52,14 @@
   function wallet(save, now = power) {
     power = now;
     const l = Progress.level(save.xp), from = coins, to = now.free ? Infinity : save.coins;
-    for (const id of ['level', 'menuLevel', 'panelLevel']) text(id, `Lv.${now.endless ? '∞' : short(l.level)}`);
+    for (const id of ['level', 'menuLevel', 'panelLevel']) text(id, `Lv.${now.endless ? '∞' : short(l.exact)}`);
     $('xpFill').style.transform = `scaleX(${now.endless ? 1 : l.have / l.need})`;
     text('bagCount', `${save.bag.length}/${Progress.BAG_MAX}`);
     $('bagBox').classList.toggle('full', save.bag.length >= Progress.BAG_MAX - 4);
     if (from === to) return;
     coins = to;
     cancelAnimationFrame(coinRoll);
-    if (from === null || to === Infinity || from === Infinity || document.hidden) return putCoins(to);
+    if (from === null || to === Infinity || from === Infinity || typeof to === 'bigint' || typeof rolled === 'bigint' || document.hidden) return putCoins(to);
     if (to > from) for (const id of ['wallet', 'panelCoins']) bump($(id));
     const start = performance.now(), seen = rolled;
     (function roll(now) {
@@ -215,7 +215,7 @@
   function levelUp(level, unlocks = []) {
     const news = unlocks.slice(0, 4), more = unlocks.length - news.length;
     $('levelUp').replaceChildren(
-      with_(el('p', 'level-no'), el('small', '', '레벨'), el('b', '', String(level))),
+      with_(el('p', 'level-no'), el('small', '', '레벨'), el('b', '', short(level))),
       with_(el('div'), el('strong', '', '레벨 업!'), with_(el('ul'), ...news.map(n => el('li', '', n)), more > 0 && el('li', '', `외 ${more}개`))));
     show('levelUp', false);
     void $('levelUp').offsetWidth;
@@ -305,19 +305,19 @@
 
   // sell = { price, run }: 카드에서 바로 팔기. 없으면 단추를 숨긴다
   function card(fish, r, perfect, news = [], sell = null) {
-    const box = $('catch'), tier = DATA.rarity[fish.rarity], size = DATA.grades[r.grade || 0], grand = !fish.junk && (fish.shiny || r.grade >= 4 || fish.rarity >= 5);
-    box.style.setProperty('--tier', tier.color);
-    box.className = ['hidden', fish.junk ? 'junk' : `tier${fish.rarity}`, grand && 'grand', fish.shiny && 'shiny'].filter(Boolean).join(' ');
+    const box = $('catch'), tier = DATA.rarity[fish.rarity], size = DATA.grades[r.grade || 0], grand = !fish.junk && (fish.shiny || fish.mut || r.grade >= 4 || fish.rarity >= 5), mut = DATA.mutOf(fish.mut), trait = DATA.traitOf(fish.trait);
+    box.style.setProperty('--tier', mut ? mut.color : tier.color);
+    box.className = ['hidden', fish.junk ? 'junk' : `tier${fish.rarity}`, grand && 'grand', fish.shiny && 'shiny', mut && 'mutant', mut && mut.id === 'rainbow' && 'rainbow'].filter(Boolean).join(' ');
     text('catchRarity', fish.junk ? '건져 올렸다' : tier.name);
-    text('catchName', fish.junk ? fish.name : `${fish.shiny ? '반짝이 ' : ''}${fish.name}`);
+    text('catchName', fish.junk ? fish.name : DATA.title({ ...fish, trait: '' }));
     const thing = fish.junk ? DATA.junk.find(j => j.name === fish.name) : Progress.kindOf(fish.name);
-    const span = FishArt.draw($('catchFish'), thing, false, { shiny: fish.shiny, fill: .88 });
+    const span = FishArt.draw($('catchFish'), thing, false, { shiny: fish.shiny, mut: fish.mut, fill: .88 });
     $('catchRuler').innerHTML = fish.junk ? '' : ruler(span, fish.cm);
     const seal = !fish.junk && r.grade >= 3; // 월척부터 낙관을 찍는다
     show('catchSeal', seal);
     if (seal) text('catchSeal', size.name);
-    const tags = [r.first && '처음 잡은 종', r.best && '최고 기록', perfect && !fish.junk && '완벽한 챔질', !fish.junk && !seal && `크기 ${size.name}`].filter(Boolean);
-    $('catchTags').replaceChildren(...tags.map(t => el('span', t.startsWith('크기') ? 'plain' : '', t)));
+    const tags = [mut && `값 ×${mut.mult}`, r.first && '처음 잡은 종', r.best && '최고 기록', perfect && !fish.junk && '완벽한 챔질', trait && `${trait.name} 녀석`, !fish.junk && !seal && `크기 ${size.name}`].filter(Boolean);
+    $('catchTags').replaceChildren(...tags.map(t => el('span', t.startsWith('크기') || t.endsWith('녀석') ? 'plain' : '', t)));
     $('catchReward').replaceChildren(...(fish.junk || !r.worth ? [el('i', 'coin'), el('b', '', `+${won(r.coins)} 코인`)] : [...(sell ? [] : [el('i', 'coin'), el('b', '', won(r.worth))]), el('span', '', '살림망에 넣음')]), r.xp ? el('span', 'xp-gain', `+${r.xp} XP`) : '');
     $('catchNews').replaceChildren(...news.map(n => el('li', '', n)));
     const go = $('catchSell');
