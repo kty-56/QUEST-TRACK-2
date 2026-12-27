@@ -28,7 +28,7 @@
     },
     reservoir: {
       water: { deep: '#2e4a37', shallow: '#73905f', amp: .012, flow: [0, 0] },
-      grass: ['#ab9a4e', '#948a40', '#c1aa5b'], sand: '#b59f74', bed: '#44492f',
+      grass: ['#9d9558', '#85864a', '#b0a266'], sand: '#b59f74', bed: '#44492f',
       pines: [['#4c6238', '#5a7141', '#69804b']], pineShare: .15,
       leaves: [['#e2a1b6', '#f0bccb'], ['#7c9a47', '#93ae55'], ['#8f9e48', '#a8b458']],
       far: {
@@ -172,14 +172,15 @@
       floaters.push({ o: s, y: 0, roll: .06, k: .8, drift: 1 });
     }
     if (cfg.stones) {
-      const stones = [], foam = new THREE.MeshBasicMaterial({ color: 0xf0f8f6, transparent: true, opacity: .45, depthWrite: false });
+      const stones = [], foam = new THREE.MeshLambertMaterial({ map: ART.foam(), transparent: true, opacity: .55, depthWrite: false });
       for (let i = 0; i < cfg.stones; i++) {
         const x = (rnd() < .5 ? -1 : 1) * (9 + rnd() * 30), z = -9 - rnd() * 24, s = .35 + rnd() * .9;
         stones.push({ x, y: 0, z, s, ry: rnd() * 7 });
-        const ring = new THREE.Mesh(new THREE.RingGeometry(s * .75, s * 1.25, 20), foam);
+        const ring = new THREE.Mesh(new THREE.PlaneGeometry(s * 3, s * 3), foam);
         ring.rotation.x = -PI / 2;
-        ring.position.set(x + s * .25, .06, z);
-        ring.scale.x = 1.35;
+        ring.position.set(x + s * .2, .05, z);
+        ring.scale.x = 1.25;
+        ring.renderOrder = 1;
         scene.add(ring);
       }
       scene.add(P.scatter(P.rock(), P.lit(), stones));
@@ -208,7 +209,7 @@
     }
     if (cfg.heron) {
       const h = P.heron();
-      h.position.set(-9.6, height(-9.6, -4.6) + .02, -4.6);
+      h.position.set(-14.5, height(-14.5, -4.4) + .02, -4.4);
       h.scale.setScalar(1.05);
       scene.add(h);
       crewAt = { o: h, yaw: 1.3 };
@@ -247,7 +248,7 @@
     scene.add(raft);
     floaters.push({ o: raft, y: .03, roll: .02, k: .9, at: 2 });
     const man = P.snowman();
-    man.position.set(-9.6, height(-9.6, -.4) - .06, -.4);
+    man.position.set(-15.5, height(-15.5, -.6) - .06, -.6);
     man.rotation.y = .75;
     scene.add(man);
   }
@@ -1124,7 +1125,7 @@
     o.held = true;
 
     // 손에 들 만한 크기면 아래에서 받쳐 든다
-    const lift = o.big || o.out ? 0 : ease(clamp((o.t - rise * .7) / .3, 0, 1));
+    const lift = o.big || o.out ? 0 : ease(clamp((o.t - rise * .85) / .3, 0, 1));
     cradle.visible = lift > .02;
     if (cradle.visible) {
       A.copy(p); A.y -= o.len * small * (o.g.userData.tall * .46) + .012; camera.worldToLocal(A);
@@ -1181,7 +1182,8 @@
         const body = Props.avatar({ seed: parseInt(p.id.slice(-4), 36) || 1, hat: p.hat, level: grown });
         body.group.position.set(p.x, groundY(p.x, p.z), p.z);
         scene.add(body.group);
-        o = Object.assign(body, { scene, hat: p.hat, rank, label: '', tag: null, bubble: null, until: 0, emote: null, emoteUntil: 0, stride: 0, line: null, float: null, cast: 9, reel: 0, show: 0, prize: null, arm: -.7, pole: .45, off: -.15, tip: new THREE.Vector3(), at: new THREE.Vector3(), goal: new THREE.Vector3() });
+        const skins = o => { const list = []; o.traverse(m => { if (m.isMesh) list.push(m); }); return list; }, pole = skins(body.rod);
+        o = Object.assign(body, { skin: skins(body.group).filter(m => !pole.includes(m)), pole_: pole, seen: 1, poleSeen: 1, scene, hat: p.hat, rank, label: '', tag: null, bubble: null, until: 0, emote: null, emoteUntil: 0, stride: 0, line: null, float: null, cast: 9, reel: 0, show: 0, prize: null, arm: -.7, pole: .45, off: -.15, tip: new THREE.Vector3(), at: new THREE.Vector3(), goal: new THREE.Vector3() });
         peers.set(p.id, o);
       }
       if (p.bob && !o.bob) { o.cast = 0; o.goal.set(p.bob[0], 0, p.bob[1]); }
@@ -1267,6 +1269,21 @@
     o.torso.rotation.x = toward(o.torso.rotation.x, lean, 9, dt);
   }
 
+  // 바로 옆 사람의 몸과 낚싯대는 비쳐 보이게. 이름표와 말풍선은 그대로 둔다
+  function clearView(o, dt) {
+    const c = camera.position, p = o.group.position, away = Math.hypot(p.x - c.x, p.z - c.z), show = (list, k) => { for (const m of list) { m.visible = k > .04; m.material.transparent = k < .99; m.material.opacity = k; } };
+    let body = 1, rod = 1;
+    if (away < 6) {
+      body = .05 + .95 * ease(clamp((away - 1) / 1.3, 0, 1));
+      o.group.updateMatrixWorld();
+      o.rod.localToWorld(A.set(0, 0, 0)); o.rod.localToWorld(B.set(0, Props.PEER_ROD, 0)).sub(A);
+      const t = clamp(C.copy(c).sub(A).dot(B) / B.lengthSq(), 0, 1); // 낚싯대에서 내 눈에 가장 가까운 곳
+      rod = Math.min(body, .05 + .95 * ease(clamp((A.addScaledVector(B, t).distanceTo(c) - .7) / 1.3, 0, 1)));
+    }
+    o.seen = toward(o.seen, body, 8, dt); o.poleSeen = toward(o.poleSeen, rod, 8, dt);
+    show(o.skin, o.seen); show(o.pole_, o.poleSeen);
+  }
+
   function movePeers(dt) {
     const k = Math.min(1, dt * 9);
     for (const o of peers.values()) {
@@ -1283,6 +1300,7 @@
       p.y = groundY(p.x, p.z) + o.high + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012);
       o.group.rotation.y = o.yaw + PI;
       posePeer(o, dt, walking);
+      clearView(o, dt);
       if (o.bubble && clock > o.until) { Props.dispose(o.bubble); o.bubble = null; }
       if (o.emote) {
         const left = o.emoteUntil - clock;
@@ -1351,7 +1369,7 @@
     renderer.clippingPlanes = [clip]; // 늘 한 장을 켜 둬야 재질을 다시 만들지 않는다
     camera = new THREE.PerspectiveCamera(70, 1, .08, 900);
     camera.rotation.order = 'YXZ';
-    still = { get matches() { return document.documentElement.classList.contains('calm'); } }; // 화면 흔들림을 끈 사람
+    still = { get matches() { return document.documentElement.classList.contains('calm'); } }; // 설정의 '화면 흔들림'
     window.addEventListener('resize', resize);
     Sky.bake(renderer);
   }
@@ -1406,7 +1424,7 @@
     aura = new THREE.PointLight(0xffffff, 0, 5, 1.6);
     scene.add(hemi, sunLight, sunLight.target, aura);
 
-    water = Water.create(Object.assign({ mirror: quality === 'low' ? 0 : quality === 'best' ? .85 : .44 }, cfg.water));
+    water = Water.create(Object.assign({ sky, wood: cfg.far.shore && !cfg.dam ? cfg.pines[0][0] : cfg.dam ? '#8a8272' : null, tall: cfg.far.shore ? .06 + cfg.far.hills[1] / cfg.far.shore : 0, mirror: quality === 'low' ? 0 : quality === 'best' ? .85 : .44 }, cfg.water));
     scene.add(water.mesh);
     const rnd = seeded(id.length * 7919 + id.charCodeAt(0) * 131);
     smokeAt = [];
@@ -1420,7 +1438,7 @@
     burst.renderOrder = 3;
     scene.add(burst);
 
-    camera.position.set(Math.random() * 3 - 1.5, LAND + EYE, .8);
+    camera.position.set(Math.random() * 14 - 11, LAND + EYE, Math.random() * 1.4); // 물가를 따라 넓게 흩어져야 옆 사람 낚싯대가 눈앞을 안 가린다
     yaw = 0;
     pitch = -.09;
     phase = 'idle';
@@ -1581,10 +1599,11 @@
 
     let walking = false;
     if (s.showcase) {
-      // 첫 화면: 천천히 둘러본다
-      camera.position.set(Math.sin(clock * .045) * 5, 2.9, 3.5);
-      yaw = Math.sin(clock * .06) * .34;
-      pitch = -.12;
+      // 첫 화면: 왼쪽은 메뉴가 덮으니 부두와 산이 오른쪽에 오게 서서, 숨 쉬듯 아주 천천히 움직인다
+      const tall_ = camera.aspect < 1, k = clock * .045;
+      camera.position.set((tall_ ? 1.4 : -2.4) + Math.sin(k) * .9, 2.05 + Math.sin(k * .7 + 1) * .22, 1.1 + Math.cos(k * .8) * .5);
+      yaw = (tall_ ? -.2 : -.36) + Math.sin(k * .6 + .5) * .05;
+      pitch = -.035 + Math.sin(k * .5) * .012;
       gear.group.visible = false;
     } else {
       gear.group.visible = true;
@@ -1606,7 +1625,7 @@
     shake = calm ? 0 : Math.max(0, shake - dt * 1.8);
     lean = toward(lean, calm || !fighting ? 0 : (f.dir || 0) * .018 * (.4 + f.tension), 4, dt);
     camera.rotation.set(pitch + (Math.random() - .5) * shake * .035, yaw + (Math.random() - .5) * shake * .035, lean);
-    const fov = baseFov - (fighting ? 11 : f && (f.phase === 'bite' || f.phase === 'waiting') ? 6 : 0);
+    const fov = baseFov - (s.showcase ? 14 : fighting ? 11 : f && (f.phase === 'bite' || f.phase === 'waiting') ? 6 : 0);
     if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 2.6); camera.updateProjectionMatrix(); }
     pointScale = renderer.domElement.height / 2 / Math.tan(camera.fov * PI / 360);
     camera.updateMatrixWorld(); // screen() 이 이번 장면의 자리로 답하게
@@ -1643,7 +1662,9 @@
 
   function render() {
     if (!scene) return;
-    renderer.shadowMap.needsUpdate = frames++ % 2 === 0 || quality === 'best';
+    // 그림자와 물에 비친 풍경을 번갈아 새로 그린다
+    const turn = frames++ % 2 === 0, all = quality === 'best' || frames < 3;
+    renderer.shadowMap.needsUpdate = turn || all;
     hidden.length = 0;
     hidden.push(gear.group, cradle, line, alarm, marker, flies, burst, sparks.mesh, trail.mesh, lurker.mesh, swarm.group, guide.group, ...land.hide);
     for (const d of drifts) hidden.push(d.mesh);
@@ -1653,9 +1674,11 @@
     for (const m of mist) hidden.push(m);
     if (trophy && trophy.held) hidden.push(trophy.g);
     // 비친 풍경은 흐려서 구름과 땅의 잔결을 덜 그려도 티가 안 난다
-    plain.value = 1;
-    water.reflect(renderer, scene, camera, hidden, clip);
-    plain.value = 0;
+    if (!turn || all) {
+      plain.value = 1;
+      water.reflect(renderer, scene, camera, hidden, clip);
+      plain.value = 0;
+    }
     if (post) post.render(scene, camera, skyState, clock);
     else renderer.render(scene, camera);
   }

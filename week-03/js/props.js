@@ -17,10 +17,11 @@
       const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
       g.applyMatrix4(p.m);
       const a = g.attributes.position.array, n = g.attributes.normal && g.attributes.normal.array, flip = p.m.determinant() < 0;
-      c.set(p.color);
+      const own = p.color ? null : g.attributes.color.array; // 색을 안 주면 모양이 가진 색을 쓴다
+      if (!own) c.set(p.color);
       for (let i = 0; i < a.length; i += 9) for (const k of flip ? [0, 6, 3] : [0, 3, 6]) {
         pos.push(a[i + k], a[i + k + 1], a[i + k + 2]);
-        col.push(c.r, c.g, c.b);
+        if (own) col.push(own[i + k], own[i + k + 1], own[i + k + 2]); else col.push(c.r, c.g, c.b);
         if (smooth) nor.push(n[i + k], n[i + k + 1], n[i + k + 2]);
       }
       g.dispose();
@@ -387,17 +388,14 @@
     room.position.y = 10.8;
     const beam = new THREE.Group();
     beam.position.y = 10.8;
-    // 끝으로 갈수록 흐려져야 빛처럼 보인다
-    const fade = texture(4, 64, (g, w, h) => {
-      const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#fff');
-      grad.addColorStop(.75, '#000');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, w, h);
+    // 끝과 옆으로 갈수록 흐려져야 빛처럼 보인다
+    const light = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vUv; varying vec3 vN, vTo; void main() { vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vTo = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'varying vec2 vUv; varying vec3 vN, vTo; void main() { float k = pow(max(dot(normalize(vN), normalize(vTo)), 0.0), 2.2) * vUv.y * vUv.y; gl_FragColor = vec4(vec3(1.0, 0.93, 0.72) * k * 0.55, 1.0); }'
     });
-    const light = new THREE.MeshBasicMaterial({ color: 0xfff2c0, alphaMap: fade, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
     for (const s of [-1, 1]) {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 34, 16, 1, true), light);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 34, 28, 1, true), light);
       c.rotation.z = s * PI / 2;
       c.position.x = s * 17;
       beam.add(c);
@@ -995,25 +993,154 @@
     return [{ geo: new THREE.CylinderGeometry(r1, r0, len, n, 1, true), color, m }, part(ball(r0, n, 7), color, ...a), part(ball(r1, n, 7), color, ...b)];
   }
 
-  // y 축을 감아쥔 오른손
-  function fist(skin, dark) {
-    const list = [part(ball(1, 14, 10), skin, .031, -.018, .004, 0, 0, .12, .026, .056, .037), part(ball(1, 12, 8), skin, .042, .002, .017, 0, 0, .1, .017, .046, .024)];
-    for (let i = 0; i < 4; i++) {
-      const y = .037 - i * .027, r = [.0142, .0148, .0142, .0125][i], reach = [0, .004, .002, -.005][i];
-      list.push(...limb([.046, y, .014], [.037, y - .002, -.03 - reach], r, r * .98, skin), ...limb([.037, y - .002, -.03 - reach], [-.007, y - .004, -.039 - reach], r * .97, r * .9, skin), ...limb([-.007, y - .004, -.039 - reach], [-.033, y - .005, -.013], r * .9, r * .76, skin));
-      if (dark) list.push(part(ball(1, 8, 6), dark, .05, y, .018, 0, 0, 0, .009, .0105, .009));
+  // 뼈대에 살을 붙여 이음매 없는 손을 빚는다. fingers = [[마디 자리...], 굵기들], palm = [[from, to, r0, r1]...]
+  // 거리를 재는 식 하나로 살을 만들고, 그 겉면을 칸마다 점 하나로 이어 붙인다
+  function sculpt({ fingers, palm, cover, tones, rod }) {
+    const V = (a, b, k) => a + (b - a) * k, soft = (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k, 0, 1); return V(b, a, h) - k * h * (1 - h); };
+    const bone = (x, y, z, a, b, r0, r1) => {
+      const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+      bone.t = t;
+      const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t;
+      return Math.sqrt(dx * dx + dy * dy + dz * dz) - V(r0, r1, t); // hypot 은 몇 배 느리다
+    };
+    const hit = { d: 0, finger: -1, along: 0 };
+    const field = (x, y, z) => {
+      let base = 9;
+      for (const [a, b, r0, r1] of palm) base = soft(base, bone(x, y, z, a, b, r0, r1), .014);
+      let all = base, near = base;
+      hit.finger = -1; hit.along = 0;
+      for (let f = 0; f < fingers.length; f++) {
+        const [pts, rs] = fingers[f];
+        let d = 9, best = 9, along = 0;
+        for (let i = 0; i < pts.length - 1; i++) { const q = bone(x, y, z, pts[i], pts[i + 1], rs[i], rs[i + 1]); if (q < best) { best = q; along = i + bone.t; } d = soft(d, q, .004); }
+        d -= .0014 * clamp((cover[f] - along) * 14, 0, 1); // 장갑이 덮은 만큼 도톰하다
+        if (d < near) { near = d; hit.finger = f; hit.along = along; }
+        all = soft(all, soft(base, d, .012), .0016);
+      }
+      return hit.d = all;
+    };
+    const lo = [9, 9, 9], hi = [-9, -9, -9], grow = (q, r) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q[i] - r); hi[i] = Math.max(hi[i], q[i] + r); } };
+    for (const [pts, rs] of fingers) pts.forEach((q, i) => grow(q, rs[i] + .006));
+    for (const [a, b, r0, r1] of palm) { grow(a, r0 + .006); grow(b, r1 + .006); }
+    const S = .0036, B = 4, [nx, ny, nz] = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / S) + 1), at = (i, j, k) => i + nx * (j + ny * k), val = new Float32Array(nx * ny * nz).fill(1), id = new Int32Array(nx * ny * nz).fill(-1);
+    // 겉면에서 먼 덩어리는 통째로 건너뛴다
+    for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
+      const mid = field(lo[0] + (i + 1.5) * S, lo[1] + (j + 1.5) * S, lo[2] + (k + 1.5) * S), far = Math.abs(mid) > S * 5;
+      for (let c = k; c < Math.min(nz, k + B); c++) for (let b = j; b < Math.min(ny, j + B); b++) for (let a = i; a < Math.min(nx, i + B); a++) val[at(a, b, c)] = far ? mid : field(lo[0] + a * S, lo[1] + b * S, lo[2] + c * S);
     }
-    return list.concat(limb([.036, -.052, .024], [.026, -.004, .041], .019, .0165, skin), limb([.026, -.004, .041], [.006, .043, .033], .0162, .0128, skin));
+    const pos = [], nor = [], col = [], index = [], EDGES = [];
+    for (let c = 0; c < 8; c++) for (const b of [1, 2, 4]) if (!(c & b)) EDGES.push([c, c | b]);
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      let under = 0;
+      for (let c = 0; c < 8; c++) if (val[at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2 & 1))] < 0) under++;
+      if (!under || under === 8) continue; // 겉면이 지나지 않는 칸
+      const v = c => val[at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2 & 1))];
+      let n = 0, x = 0, y = 0, z = 0;
+      for (const [a, b] of EDGES) {
+        const p = v(a), q = v(b);
+        if (p < 0 === q < 0) continue;
+        const t = p / (p - q); n++;
+        x += V(a & 1, b & 1, t); y += V(a >> 1 & 1, b >> 1 & 1, t); z += V(a >> 2 & 1, b >> 2 & 1, t);
+      }
+      id[at(i, j, k)] = pos.length / 3;
+      const px = lo[0] + (i + x / n) * S, py = lo[1] + (j + y / n) * S, pz = lo[2] + (k + z / n) * S, e = .0012;
+      const o = field(px, py, pz);
+      let gx = field(px + e, py, pz) - o, gy = field(px, py + e, pz) - o, gz = field(px, py, pz + e) - o;
+      const l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+      gx /= l; gy /= l; gz /= l;
+      // 살이 맞닿은 틈은 어둡다
+      const open = clamp(field(px + gx * .009, py + gy * .009, pz + gz * .009) / .009, 0, 1), touch = rod ? clamp((Math.hypot(px, pz) - .022) / .016, 0, 1) : 1;
+      field(px, py, pz);
+      pos.push(px, py, pz); nor.push(gx, gy, gz);
+      col.push(...tones(hit.finger, hit.along, px, py, pz).map(c => c * (.52 + .48 * open) * (.62 + .38 * touch)));
+    }
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const a = val[at(i, j, k)] < 0;
+      if (a === val[at(i + 1, j, k)] < 0 && a === val[at(i, j + 1, k)] < 0 && a === val[at(i, j, k + 1)] < 0) continue;
+      for (const [b, p, q, r] of [[at(i + 1, j, k), [0, -1, -1], [0, 0, -1], [0, -1, 0]], [at(i, j + 1, k), [-1, 0, -1], [-1, 0, 0], [0, 0, -1]], [at(i, j, k + 1), [-1, -1, 0], [0, -1, 0], [-1, 0, 0]]]) {
+        if (a === val[b] < 0) continue;
+        const [w, x, y, z] = [p, q, [0, 0, 0], r].map(o => id[at(i + o[0], j + o[1], k + o[2])]);
+        index.push(...(a ? [w, x, y, w, y, z] : [w, y, x, w, z, y]));
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    for (const [name, list] of [['position', pos], ['normal', nor], ['color', col]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
+    geo.setIndex(index);
+    return geo;
   }
 
-  // 소매. snow 면 털 달린 두꺼운 겨울옷
-  function sleeve(a, b, snow) {
-    const at = k => a.map((v, i) => v + (b[i] - v) * k), cloth = snow ? '#a8483a' : '#35606b', trim = snow ? '#f3efe6' : '#274a54', fat = snow ? 1.22 : 1;
-    const list = [...limb(at(0), at(1), .046 * fat, .074 * fat, cloth, 16), ...limb(at(-.02), at(.07), (snow ? .058 : .05) * fat, (snow ? .06 : .051) * fat, trim, 16)];
-    if (snow) for (let i = 0; i < 12; i++) { const c = i / 12 * PI * 2, p = at(.03 + (i % 2) * .05); list.push(part(ball(.021, 7, 5), trim, p[0] + Math.cos(c) * .06, p[1] + Math.sin(c * 2) * .012, p[2] + Math.sin(c) * .06)); }
-    else for (const k of [.17, .3, .46]) list.push(limb(at(k), at(k + .03), .0475 + k * .03, .0482 + k * .03, '#2c525d', 18)[0]);
+  // 손가락이 드러나는 낚시 장갑. 눈밭에서는 손끝까지 덮는다
+  const inkOf = c => new THREE.Color(c).toArray();
+  function gloved(snow, short) {
+    const skin = inkOf('#e0a67c'), pink = inkOf('#d98a6c'), cloth = inkOf(snow ? '#2f4159' : '#333b42'), worn = inkOf(snow ? '#40577a' : '#4a545c');
+    const mixTo = (a, b, k) => a.map((v, i) => v + (b[i] - v) * clamp(k, 0, 1));
+    return (finger, along, x, y, z) => {
+      const grain = .95 + .05 * Math.sin(x * 900) * Math.sin(y * 870) * Math.sin(z * 910), end = finger < 0 ? 9 : short[finger];
+      if (snow || along < end) return mixTo(cloth, worn, .5 + .5 * Math.sin(x * 120 + y * 90)).map(v => v * grain);
+      const fold = Math.exp(-Math.pow((along - Math.round(along)) / .07, 2)); // 마디의 주름
+      return mixTo(skin, pink, fold * .45 + clamp((along - 2.2) * .7, 0, .5)).map(v => v * (1 - fold * .1));
+    };
+  }
+  const NAIL = '#eebfa3';
+  // 손가락마다 장갑이 끝나는 자리의 도톰한 단
+  const hems = (fingers, short) => fingers.map(([pts, rs], f) => {
+    const i = Math.floor(short[f]), k = short[f] - i, a = new THREE.Vector3(...pts[i]), b = new THREE.Vector3(...pts[i + 1]), r = rs[i] + (rs[i + 1] - rs[i]) * k;
+    return { geo: new THREE.TorusGeometry(r + .0004, .0021, 6, 22), color: '#c9712d', m: new THREE.Matrix4().compose(a.clone().lerp(b, k), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.sub(a).normalize()), new THREE.Vector3(1, 1, 1)) };
+  });
+
+  // y 축을 감아쥔 오른손과 팔
+  function fist(snow) {
+    const short = [.86, .9, .88, .84, 1.2], fingers = [0, 1, 2, 3].map(i => {
+      const y = .04 - i * .0262, r = [.0128, .0135, .0129, .0113][i] * (snow ? 1.14 : 1), far = [0, .004, .002, -.004][i];
+      return [[[.047, y, .012], [.0385, y - .001, -.027 - far], [-.004, y - .003, -.0385 - far], [-.0315, y - .004, -.0145]], [r * 1.1, r, r * .94, r * .82]];
+    });
+    fingers.push([[[.04, -.052, .02], [.031, -.012, .04], [.018, .022, .0385], [.004, .048, .0325]], [.0185, .0162, .0142, .0118].map(r => r * (snow ? 1.1 : 1))]);
+    const palm = [0, 1, 2, 3].map(i => [[.044, -.064, .003], [.0455, .037 - i * .0262, .011], .019, .0145]).concat([[[.034, -.056, .014], [.032, .012, .008], .018, .014], [[.044, -.062, .003], [.078, -.112, .004], .0225, .025]]);
+    const name = 'fist' + !!snow; // 왼손은 오른손을 뒤집은 것이라 한 번만 빚는다
+    if (!kept.has(name)) kept.set(name, sculpt({ fingers, palm, cover: snow ? [9, 9, 9, 9, 9] : short, tones: gloved(snow, short), rod: true }));
+    const list = [{ geo: kept.get(name), color: null, m: new THREE.Matrix4() }];
+    if (!snow) {
+      list.push(...hems(fingers, short));
+      for (let f = 0; f < 4; f++) { const [a, b] = fingers[f][0].slice(2), r = fingers[f][1][3] * .93; list.push(part(ball(1, 12, 8), NAIL, a[0] + (b[0] - a[0]) * .86 - r * .66, b[1], a[2] + (b[2] - a[2]) * .86 - r * .75, 0, .72, 0, .0075, .006, .0022)); }
+      list.push(part(ball(1, 12, 8), NAIL, .0055, .0485, .0435, -.3, .15, .28, .0072, .0098, .0026));
+      // 손등의 덧댄 가죽
+      for (let i = 0; i < 4; i++) list.push(part(ball(1, 12, 8), '#262c31', .0575, .0385 - i * .0262, .013, 0, 0, 0, .0062, .0098, .0125));
+    }
     return list;
   }
+
+  // 소매: 천이 접힌 주름과 도톰한 단. snow 면 털을 두른 두꺼운 겨울옷
+  function sleeve(a, b, snow, more = 1) { // more: 같은 쪽으로 더 길게. 팔 끝이 화면 안에서 끊겨 보이지 않게
+    const from = new THREE.Vector3(...a), dir = new THREE.Vector3(...b).sub(from), len = dir.length(), fat = snow ? 1.24 : 1, cloth = inkOf(snow ? '#a5452f' : '#46605a'), R = 30, N = Math.round(34 * more);
+    const turn = new THREE.Matrix4().compose(from, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()), new THREE.Vector3(1, 1, 1));
+    const pos = [], col = [], index = [];
+    for (let i = -1; i <= N; i++) for (let j = 0; j <= R; j++) { // 맨 앞 한 줄은 손목 쪽으로 말려 들어가 속이 비어 보이지 않게
+      const t = Math.max(0, i) / 34, c = j / R * PI * 2, y = i < 0 ? .014 : t * len, cuff = t < .085 ? 1 : 0;
+      const wave = Math.sin(y * 62 + Math.sin(c * 2 + 1) * 1.7 + Math.sin(c + y * 9) * 1.2), deep = (.35 + .65 * Math.pow(.5 + .5 * Math.sin(c + 2.3), 1.4)) * Math.exp(-t * 1.4), fold = cuff ? .3 * Math.sin(c * 15) * .25 : wave * deep;
+      const puff = snow && !cuff ? Math.sqrt(Math.abs(Math.sin((t - .085) * 13))) : 0; // 누빈 겨울옷의 볼록한 칸
+      const r = (.0415 + t * .034 + (cuff ? .0045 : 0) + (snow ? puff * .006 : fold * .0042)) * fat;
+      const w = i < 0 ? .015 : i ? r : r * .95;
+      pos.push(Math.cos(c) * w, y, Math.sin(c) * w);
+      const k = (cuff ? .72 : snow ? .7 + puff * .3 : .95 + fold * .24) * (i < 0 ? .25 : 1);
+      col.push(cloth[0] * k, cloth[1] * k, cloth[2] * k);
+      if (i < N && j < R) { const p = (i + 1) * (R + 1) + j; index.push(p, p + R + 1, p + 1, p + 1, p + R + 1, p + R + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    const n = geo.attributes.normal;
+    for (let i = 0; i <= N + 1; i++) { const p = i * (R + 1), q = p + R, v = [0, 1, 2].map(k => (n.array[p * 3 + k] + n.array[q * 3 + k]) / 2); n.setXYZ(p, ...v); n.setXYZ(q, ...v); } // 이어 붙인 줄이 안 보이게
+    const list = [{ geo, color: null, m: turn }], put = q => { q.m.premultiply(turn); list.push(q); };
+    if (snow) { const rand = dice(17); for (let i = 0; i < 44; i++) { const c = i / 22 * PI * 2 + (i > 21 ? .14 : 0), r = .0135 + rand() * .0035, w = i > 21 ? .055 : .051; put(part(ball(r, 9, 7), rand() < .5 ? '#f1ece2' : '#e2dacd', Math.cos(c) * w, (i > 21 ? .021 : .003) + rand() * .004, Math.sin(c) * w)); } } // 뭉실한 양털 단
+    else { put(part(new THREE.TorusGeometry(.0465, .0021, 5, 30), '#c9712d', 0, len * .088, 0, PI / 2)); put(part(cyl(.0062, .0062, .004, 12), '#d9c9a4', 0, len * .045, .0475, PI / 2)); }
+    return list;
+  }
+  // 손목을 조이는 띠
+  const strap = (a, b, snow) => (snow ? [] : [Object.assign(limb(a, b, 0, 0, '#c9712d', 3)[0], { geo: new THREE.CylinderGeometry(.027, .0265, .0135, 22) })]);
+  const flesh = () => new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 14, specular: 0x1c1814 });
+  // 손은 빚는 데 품이 들어서 한 번 만든 모양을 두고 쓴다
+  function moulded(name, make) { if (!kept.has(name)) kept.set(name, merge(make(), true)); return kept.get(name); }
 
   const ROD = { y0: .1, len: 1.92 };
   // 휘어짐: 끝으로 갈수록 크게. 화면(셰이더)과 계산(낚싯줄이 나오는 끝)이 같은 식을 쓴다
@@ -1072,11 +1199,10 @@
   // 손·팔·낚싯대·릴 한 벌. spool 과 crank 는 돌고, left 는 손잡이를 따라간다
   function rig({ rod, reel, snow }) {
     const g = new THREE.Group(), flex = { value: new THREE.Vector2() }, glow = { value: new THREE.Color(0, 0, 0) };
-    const skin = snow ? '#39495c' : '#e8b48a', nail = snow ? null : '#f0c39e';
-    const armM = lit(), metalM = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x9aa4aa });
+    const armM = flesh(), metalM = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x9aa4aa });
     if (rod.plus >= 10 || rod.glow) glow.value.set(rod.color).lerp(new THREE.Color('#ffd98a'), .5);
     const pole = rodMesh(rod, flex, glow);
-    const arm = new THREE.Mesh(merge([...fist(skin, nail), ...limb([.04, -.05, .004], [.088, -.128, .004], .031, .03, skin, 12), ...sleeve([.086, -.125, .004], [.3, -.62, -.03], snow)], true), armM);
+    const arm = new THREE.Mesh(moulded('arm' + !!snow, () => [...fist(snow), ...strap([.062, -.09, .0035], [.07, -.101, .0035], snow), ...sleeve([.078, -.114, .004], [.3, -.62, -.03], snow)]), armM);
     arm.position.set(0, -.105, 0);
     const c = new THREE.Color((reel && reel.color) || '#8a9399'), deep = '#' + c.clone().multiplyScalar(.55).getHexString(), plate = '#' + c.getHexString(), trim = reel && reel.plus >= 5 ? '#f0c04c' : '#d5dadd';
     const [, ry, rz] = ROD.reel, seat = new THREE.Group();
@@ -1094,8 +1220,7 @@
     const left = new THREE.Group();
     // 손등이 보이게 위에서 감아쥔다 (오른손을 뒤집어 왼손으로)
     const flip = new THREE.Matrix4().makeRotationX(.35).multiply(new THREE.Matrix4().set(0, .84, 0, 0, -.9, 0, 0, 0, 0, 0, -.74, 0, 0, 0, 0, 1));
-    left.add(new THREE.Mesh(merge([...fist(skin, nail).map(p => ({ geo: p.geo, color: p.color, m: flip.clone().multiply(p.m) })),
-      ...limb([-.022, -.05, -.008], [-.082, -.128, -.004], .031, .03, skin, 12), ...sleeve([-.08, -.125, -.004], [-.36, -.56, .0], snow)], true), armM));
+    left.add(new THREE.Mesh(moulded('left' + !!snow, () => [...fist(snow).map(p => ({ geo: p.geo, color: p.color, m: flip.clone().multiply(p.m) })), ...sleeve([-.09, -.066, -.026], [-.36, -.55, -.01], snow)]), armM));
     g.add(pole, arm, seat, left);
     g.traverse(o => { o.frustumCulled = false; });
     return { group: g, flex: flex.value, glow: glow.value, spool, crank, seat, left, arm };
@@ -1103,15 +1228,13 @@
 
   // 잡은 물고기를 받쳐 드는 왼손 (손바닥이 +y)
   function palm(snow) {
-    const skin = snow ? '#39495c' : '#e8b48a', list = [part(ball(1, 16, 10), skin, 0, -.012, 0, 0, 0, 0, .056, .02, .046)];
-    for (let i = 0; i < 4; i++) {
-      const z = -.036 + i * .024, L = [.058, .07, .066, .05][i];
-      list.push(...limb([.04, -.008, z], [.04 + L * .62, .0, z * 1.12], .0142, .0132, skin), ...limb([.04 + L * .62, .0, z * 1.12], [.04 + L * 1.02, .026, z * 1.14], .013, .0105, skin));
-    }
-    list.push(...limb([-.012, -.008, .036], [.02, .0, .076], .0175, .0148, skin), ...limb([.02, .0, .076], [.046, .022, .088], .0145, .0115, skin),
-      ...limb([-.036, -.014, .002], [-.105, -.052, .03], .031, .03, skin, 12), ...sleeve([-.1, -.05, .028], [-.36, -.4, .4], snow),
-      ...limb([-.34, -.373, .371], [-.72, -.885, .915], snow ? .089 : .073, snow ? .112 : .092, snow ? '#a8483a' : '#35606b', 16)); // 물고기를 높이 들어도 팔 끝이 안 보이게
-    const m = new THREE.Mesh(merge(list, true), lit());
+    const short = [.62, .62, .62, .62, 1.2], fingers = [0, 1, 2, 3].map(i => {
+      const z = -.034 + i * .0225, L = [.056, .07, .066, .05][i], r = [.0112, .0128, .0132, .0124][i] * (snow ? 1.14 : 1);
+      return [[[.036, -.01, z], [.038 + L * .45, -.009, z * 1.12], [.038 + L * .82, .004, z * 1.16], [.038 + L * 1.05, .024, z * 1.17]], [r * 1.08, r, r * .94, r * .8]];
+    });
+    fingers.push([[[-.022, -.012, .03], [.004, -.006, .06], [.03, .006, .079], [.05, .024, .086]], [.0185, .0165, .0142, .0118].map(r => r * (snow ? 1.1 : 1))]);
+    const base = [0, 1, 2, 3].map(i => [[-.04, -.016, 0], [.034, -.011, -.034 + i * .0225], .019, .0142]).concat([[[-.034, -.016, .01], [-.09, -.042, .022], .0225, .025]]);
+    const m = new THREE.Mesh(moulded('palm' + !!snow, () => [{ geo: sculpt({ fingers, palm: base, cover: snow ? [9, 9, 9, 9, 9] : short, tones: gloved(snow, short) }), color: null, m: new THREE.Matrix4() }, ...(snow ? [] : hems(fingers, short)), ...strap([-.066, -.031, .017], [-.078, -.0365, .0195], snow), ...sleeve([-.086, -.041, .021], [-.33, -.49, .33], snow, 2)]), flesh());
     m.frustumCulled = false;
     m.visible = false;
     return m;
@@ -1332,16 +1455,16 @@
   // 물에 뜬 얼음산: 깎인 면이 닳은 봉우리 몇 개. 누운 면에는 눈이 쌓이고 물가는 푸르다
   function berg(seed) {
     const rand = dice(Math.round(seed * 97) + 5), pos = [], nor = [], col = [], u = new THREE.Vector3(), v = new THREE.Vector3(), d = new THREE.Vector3();
-    for (const [size, tall, ox, oz] of [[1, 1.25, 0, 0], [.72, .8, .75, .15], [.6, .62, -.72, -.1], [.42, 1.05, .28, -.35]]) {
-      const cuts = Array.from({ length: 17 }, (_, i) => { const y = 1 - 1.5 * (i + .5) / 17, k = Math.sqrt(1 - y * y), t = i * 2.4 + rand() * .9; return [Math.cos(t) * k, y, Math.sin(t) * k, .7 + rand() * .34]; });
+    for (const [size, tall, ox, oz] of [[1, 1.2, 0, 0], [.7, .75, .8, .15], [.55, .55, -.8, -.1]]) {
+      const cuts = Array.from({ length: 12 }, (_, i) => { const y = .95 - 1.25 * (i + .5) / 12, k = Math.sqrt(1 - y * y), t = i * 2.4 + rand() * 1.1; return [Math.cos(t) * k, y, Math.sin(t) * k, .62 + rand() * .42]; });
       const at = (x, y, z) => {
         const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
-        let sum = .002;
-        for (const [p, q, r, e] of cuts) { const c = (x * p + y * q + z * r) / e; if (c > 0) sum += Math.pow(c, 26); }
-        const r = Math.pow(sum, -1 / 26) * (1 + .012 * Math.sin(y * 34 + x * 9) + .012 * Math.sin(x * 21 + z * 17)) * size;
+        let sum = 1e-9;
+        for (const [p, q, r, e] of cuts) { const c = (x * p + y * q + z * r) / e; if (c > 0) sum += Math.pow(c, 60); }
+        const r = Math.min(1.5, Math.pow(sum, -1 / 60)) * size;
         return new THREE.Vector3(x * r + ox, y * r * tall, z * r + oz);
       };
-      const g = new THREE.IcosahedronGeometry(1, 9), a = g.attributes.position.array;
+      const g = new THREE.IcosahedronGeometry(1, 13), a = g.attributes.position.array;
       for (let i = 0; i < a.length; i += 3) {
         d.set(a[i], a[i + 1], a[i + 2]);
         (Math.abs(d.y) > .8 ? u.set(1, 0, 0) : u.set(0, 1, 0)).cross(d).normalize().multiplyScalar(.03);

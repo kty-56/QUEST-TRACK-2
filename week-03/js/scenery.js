@@ -27,7 +27,7 @@
   // 멀수록 그 방향의 하늘빛에 잠긴다
   const VERT = `
     ${Sky.AIR} ${LIGHT}
-    uniform float fogNear, fogFar;
+    uniform vec3 gloom; uniform float fogNear, fogFar, grey;
     varying vec3 vCol, vAir; varying float vMelt;
     #ifdef CARD
       varying vec2 vUv; varying vec3 vSide;
@@ -47,7 +47,7 @@
       vec4 w = modelMatrix * p;
       vec3 d = w.xyz - cameraPosition;
       float far = length(d);
-      vAir = haze(d / far);
+      vAir = mix(haze(d / far), gloom, grey * smoothstep(0.0, 0.2, d.y / far)); // 흐린 날에는 파란 하늘이 아니라 그 앞의 구름빛
       vMelt = 1.0 - exp(-pow(far / 560.0, 1.3)) * (1.0 - 0.96 * smoothstep(fogNear, fogFar * 1.45, far));
       vCol = c;
       #ifdef CARD // 판은 늘 물가 쪽을 본다. normal.x 는 좌우를 뒤집었는지
@@ -97,7 +97,7 @@
 
   const color = v => ({ value: new THREE.Color(v || 0) });
   function lamps(sky) {
-    const u = { sunLight: color(), skyLight: color(), groundLight: color(), side: { value: new THREE.Vector3(0, 1, 0) }, fogNear: { value: 80 }, fogFar: { value: 420 } };
+    const u = { sunLight: color(), skyLight: color(), groundLight: color(), side: { value: new THREE.Vector3(0, 1, 0) }, fogNear: { value: 80 }, fogFar: { value: 420 }, gloom: color(), grey: { value: 0 } };
     for (const k of ['zenith', 'middle', 'horizon', 'away', 'sunDir', 'murk', 'dim']) u[k] = sky.uniforms[k];
     return u;
   }
@@ -502,7 +502,7 @@
     // 색의 결은 화면 점마다: 풀잎, 모래와 자갈, 젖은 모래에 비친 하늘, 물속 빛무늬
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, lamp, {
-        uTime: Props.wind, uEye: eye, uSand: color(cfg.sand), uBed: color(cfg.bed), uStone: color(cfg.stone || '#8f8a80'), uSnow: { value: cfg.snow ? 1 : 0 }, uPlain: plain, uWet: wet, uSwash: { value: .012 + cfg.water.amp * .2 },
+        uTime: Props.wind, uEye: eye, uSand: color(cfg.sand), uBed: color(cfg.bed), uStone: color('#8f8a80'), uSnow: { value: cfg.snow ? 1 : 0 }, uPlain: plain, uWet: wet, uSwash: { value: .012 + cfg.water.amp * .2 },
         uGrain: Sky.grain, uTurf: turf, uBeach: beach
       });
       s.vertexShader = 'attribute float sandy; varying float vSandy; varying vec3 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSandy = sandy; vAt = position;');
@@ -798,7 +798,7 @@
     // 들꽃: 같은 꽃끼리 모여 핀다
     const flowers = [];
     if (!cfg.snow) for (let i = 0; i < (low ? 16 : 34); i++) {
-      const cx = i < 7 ? span(-12, 4) : span(-24, 24), cz = i < 7 ? span(-1.3, 2.6) : span(-1, 24), c = pick(cfg.flowers || ['#fbf6e8', '#f3d04e', '#ee8fb0', '#a993e0', '#fbf6e8']);
+      const cx = i < 7 ? span(-12, 4) : span(-24, 24), cz = i < 7 ? span(-1.3, 2.6) : span(-1, 24), c = pick(['#fbf6e8', '#f3d04e', '#ee8fb0', '#a993e0', '#fbf6e8']);
       for (let k = 0, n = 5 + rnd() * 9; k < n; k++) { const a = rnd() * 7, r = Math.sqrt(rnd()) * 1.2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = height(x, z); if (y > .2 && sand(x, z, y) < .42 && !(cfg.beach && z < 14)) flowers.push({ x, y, z, s: span(.55, .95), ry: rnd() * 7, c }); }
     }
     if (flowers.length) for (const m of [put(P.flower(), P.sway(.3, 0), flowers), put(P.stem(), P.sway(.3, 0), flowers.map(f => Object.assign({}, f, { c: null })))]) hide.push(m);
@@ -812,7 +812,7 @@
       put(twig(), P.lit(), bits, false);
     }
     if (cfg.litter) {
-      for (let i = 0; i < (low ? 220 : 760); i++) { const x = span(-20, 20), z = span(-2.7, 18), y = height(x, z); if (y > .12 && noise(x * .5, z * .5 + 60) > .4) leaves.push({ x, y: y + .012, z, s: span(.05, .1) * (cfg.petals ? .55 : 1), ry: rnd() * 7, rx: span(-.3, .3), rz: span(-.3, .3), c: pick(cfg.litter) }); }
+      for (let i = 0; i < (low ? 220 : 760); i++) { const x = span(-20, 20), z = span(-2.7, 18), y = height(x, z); if (y > .12 && noise(x * .5, z * .5 + 60) > .4) leaves.push({ x, y: y + .012, z, s: span(.05, .1), ry: rnd() * 7, rx: span(-.3, .3), rz: span(-.3, .3), c: pick(cfg.litter) }); }
       put(fallen(), P.lit({ side: THREE.DoubleSide }), leaves, false);
     }
     if (cfg.beach) {
@@ -862,6 +862,8 @@
         lamp.groundLight.value.copy(env.hemiGround).multiplyScalar(env.hemiInt);
         const x = env.disc.x;
         lamp.side.value.set(x / (Math.abs(x) + .2) * 1.05, .62, .5).normalize();
+        lamp.gloom.value.copy(env.shade).multiplyScalar(1.15);
+        lamp.grey.value = Math.min(1, env.grey * 1.6) * (1 - Math.min(1, env.murk) * .5);
         lamp.fogNear.value = env.fogNear;
         lamp.fogFar.value = env.fogFar;
         wet.value = env.rain;

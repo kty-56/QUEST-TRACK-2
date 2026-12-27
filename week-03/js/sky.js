@@ -22,7 +22,7 @@
     clear: [.46, 1, 0, 1, 80, 420, 1, 0, 0, 0],
     cloudy: [.72, 1.1, .36, .66, 64, 340, .97, .12, 0, 0],
     rain: [.84, 1.5, .62, .36, 26, 200, .82, .4, 1, 0],
-    fog: [.5, .7, .5, .5, 8, 96, 1, 1, 0, 0],
+    fog: [.5, .7, .5, .5, 8, 125, 1, 1, 0, 0],
     snow: [.86, 1.2, .42, .52, 16, 160, .98, .6, 0, 1]
   };
 
@@ -312,7 +312,7 @@
       const night = hour >= 20.2 || hour < 5;
       // 해는 물 쪽(-z) 하늘을 왼쪽에서 오른쪽으로 지난다. 밤에는 달이 뜬다
       const t = Math.max(0, Math.min(1, (hour - 5.1) / 14.9));
-      if (night) state.disc.set(-.4, .4, -.82);
+      if (night) state.disc.set(-.4, .31, -.82);
       else state.disc.set(.75 - 1.5 * t, Math.max(.015, Math.sin(t * Math.PI) * .72), -.68);
       state.disc.normalize();
       // 그림자가 너무 길어지지 않게 빛은 조금 높게
@@ -342,7 +342,7 @@
       state.sunInt = sunInt * sunK;
       state.hemiSky.copy(grey(hemiSky, mix * .7, 1));
       state.hemiGround.copy(hemiGround);
-      state.hemiInt = hemiInt * (1 - rain * .08);
+      state.hemiInt = hemiInt * (night ? 1 + mix * .75 : 1 - rain * .08); // 비 오는 밤에도 발밑은 보이게
       state.fogNear = near;
       state.fogFar = far;
       state.night = night || stars > .5 ? 1 : hour > 18.6 || hour < 6 ? .6 : 0;
@@ -355,7 +355,7 @@
       state.glow.copy(sun).lerp(WHITE, night ? 0 : .15).multiplyScalar(lum * (.35 + .65 * sunK));
       grey(state.shade.copy(u.away.value).lerp(u.middle.value, .3), .3, 1).multiplyScalar((night ? .62 : .66) * (1 - rain * .2));
       grey(state.top.copy(u.away.value).lerp(u.middle.value, .2), .3, 1).lerp(WHITE, night ? .06 : .2).multiplyScalar(night ? .8 : .76);
-      state.cover = cover; state.thick = thick;
+      state.cover = cover; state.thick = thick; state.grey = mix;
       if (first || Math.abs(hour - hourWas) > .5) painter.whole(quality === 'low', state, time);
       else painter.some(state, time);
       was = time; hourWas = hour;

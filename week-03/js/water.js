@@ -9,20 +9,22 @@
   }
   const VERT = `
     uniform float time, amp;
+    uniform mat4 seen;
     varying vec3 vWorld; varying vec4 vClip;
     void main() {
       vec4 w = modelMatrix * vec4(position, 1.0);
       float k = clamp((-4.0 - w.z) / 7.0, 0.0, 1.0), swell = sin(w.x * 0.31 + time * 1.1) * 0.5 + sin(w.z * 0.47 + time * 1.5) * 0.35 + sin((w.x + w.z) * 0.19 + time * 0.8) * 0.4;
       w.y += swell * amp * k * k * (3.0 - 2.0 * k); // 위의 wave() 와 같은 식
       vWorld = w.xyz;
-      vClip = projectionMatrix * viewMatrix * w;
-      gl_Position = vClip;
+      vClip = seen * w; // 비친 풍경을 그릴 때의 눈으로 본 자리. 한 장면 묵은 그림도 어긋나지 않는다
+      gl_Position = projectionMatrix * viewMatrix * w;
     }`;
   const FRAG = `
     uniform sampler2D mirror, grain;
     uniform float useMirror, time, amp, rain, night, busy;
-    uniform vec3 deep, shallow, sunDir, sunColor, zenith, horizon, fogColor;
-    uniform float fogNear, fogFar;
+    uniform vec3 deep, shallow, sunColor, wood;
+    uniform float fogNear, fogFar, tall, grey;
+    ${Sky.AIR}
     uniform vec2 flow;
     uniform vec4 ripples[${RIPPLES}];
     varying vec3 vWorld; varying vec4 vClip;
@@ -74,22 +76,30 @@
       vec3 V = normalize(cameraPosition - vWorld);
       float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
       vec3 R = reflect(-V, N);
-      vec3 sky = mix(horizon, zenith, pow(max(R.y, 0.0), 0.55));
-      vec3 refl = sky;
+      vec3 refl;
       if (useMirror > 0.5) {
         vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5;
-        uv.y = 1.0 - uv.y;
-        uv += vec2(N.x, N.z) * 0.09;
+        uv += vec2(N.x, -N.z) * 0.09;
         refl = texture2D(mirror, clamp(uv, 0.002, 0.998)).rgb;
+      } else { // 휴대폰: 하늘빛에 건너편 숲의 어두운 띠만 얹는다
+        refl = haze(normalize(vec3(R.x, abs(R.y) + 0.01, R.z)));
+        float along = atan(R.x, -R.z) * 9.0, top = tall * (0.62 + 0.75 * noise(vec2(along, 3.0)) + 0.22 * noise(vec2(along * 6.0, 9.0)));
+        refl = mix(refl, wood, smoothstep(top, top * 0.72, abs(R.y)) * step(0.001, tall) * 0.86 * (1.0 - smoothstep(fogNear, fogFar, dist + 90.0) * 0.9));
       }
       float depth = smoothstep(-3.4, -11.5, vWorld.z);
       vec3 body = mix(shallow, deep, depth) * (1.0 - night * 0.55);
+      body = mix(body, vec3(dot(body, vec3(0.3, 0.55, 0.15))) * vec3(0.82, 0.98, 1.0), grey * 0.6) * (1.0 - grey * 0.18); // 흐린 날의 물은 잿빛이 돈다
       body += shallow * max(0.0, g.x * 0.6 + g.y) * (0.35 + amp) * (1.0 - night * 0.7); // 햇빛이 물결을 비쳐 나온다
       float shine = clamp(fres * 0.88 + 0.16, 0.0, 0.95);
       vec3 col = mix(body, refl, shine);
       float s = max(dot(R, sunDir), 0.0);
       float glint = smoothstep(0.45, 0.95, noise(p * vec2(7.0, 11.0) + time * vec2(0.9, -1.1)));
       col += sunColor * (pow(s, 380.0) * 2.4 + pow(s, 70.0) * glint * 0.75 + pow(s, 22.0) * 0.07) * (1.0 - rain * 0.8);
+      // 해·달까지 이어지는 빛의 길
+      vec2 to = normalize(vWorld.xz - cameraPosition.xz), sunAt = normalize(sunDir.xz);
+      float road = max(dot(to, sunAt), 0.0), low = 1.0 - smoothstep(0.3, 0.75, sunDir.y);
+      float glitter = smoothstep(0.5, 0.86, noise(p * vec2(1.5, 5.5) + vec2(time * 0.5, -time * 0.8)) * 0.55 + noise(p * vec2(4.0, 13.0) - time * vec2(0.7, 0.4)) * 0.45);
+      col += sunColor * (pow(road, 420.0) * (0.1 + glitter * 0.85) + pow(road, 60.0) * glitter * 0.16) * low * smoothstep(3.0, 9.0, dist) * (1.0 - grey) * (1.0 - rain);
       // 물가: 밀려왔다 사라지는 흰 줄과 그 뒤에 남는 거품 그물
       float white = 0.0;
       if (vWorld.z > -11.0) {
@@ -109,18 +119,19 @@
       white = clamp(white, 0.0, 1.0);
       col = mix(col, vec3(0.94, 0.98, 0.98) * (1.0 - night * 0.6), white * 0.85);
       col += light * 0.22 * (1.0 - night * 0.5);
-      col = mix(col, fogColor, smoothstep(fogNear, fogFar, dist));
+      col = mix(col, haze(vec3(-V.x, 0.0, -V.z)), smoothstep(fogNear, fogFar, dist));
       gl_FragColor = vec4(col, max(max(mix(0.42, 1.0, smoothstep(0.0, 0.75, depth)), shine), white));
     }`;
 
-  function create({ mirror, deep, shallow, amp, flow }) {
+  function create({ mirror, deep, shallow, amp, flow, sky, wood, tall }) {
     const uniforms = {
       grain: Sky.grain, mirror: { value: null }, useMirror: { value: mirror ? 1 : 0 }, time: { value: 0 }, amp: { value: amp }, rain: { value: 0 }, night: { value: 0 }, busy: { value: 0 },
-      deep: { value: new THREE.Color(deep) }, shallow: { value: new THREE.Color(shallow) }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
-      sunColor: { value: new THREE.Color() }, zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
-      fogColor: { value: new THREE.Color() }, fogNear: { value: 60 }, fogFar: { value: 300 }, flow: { value: new THREE.Vector2(flow[0], flow[1]) },
+      deep: { value: new THREE.Color(deep) }, shallow: { value: new THREE.Color(shallow) }, 
+      sunColor: { value: new THREE.Color() }, wood: { value: new THREE.Color() }, tall: { value: tall }, grey: { value: 0 }, seen: { value: new THREE.Matrix4() }, fogNear: { value: 60 }, fogFar: { value: 300 }, flow: { value: new THREE.Vector2(flow[0], flow[1]) },
       ripples: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -100, 0)) }
     };
+    for (const k of ['zenith', 'middle', 'horizon', 'away', 'sunDir', 'murk', 'dim']) uniforms[k] = sky.uniforms[k];
+    const shade = new THREE.Color(wood || '#000000');
     const geo = new THREE.PlaneGeometry(440, 280, 176, 140);
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true }));
@@ -138,11 +149,9 @@
       update(time, sky) {
         uniforms.time.value = time;
         uniforms.busy.value = time - last < 2.4 ? 1 : 0;
-        uniforms.sunDir.value.copy(sky.disc);
         uniforms.sunColor.value.copy(sky.sunColor).multiplyScalar(Math.min(1, sky.sunInt * 1.5));
-        uniforms.zenith.value.copy(sky.zenith);
-        uniforms.horizon.value.copy(sky.horizon);
-        uniforms.fogColor.value.copy(sky.fog);
+        uniforms.wood.value.copy(shade).multiplyScalar(.12 + sky.hemiInt * .42 * (sky.hemiSky.r + sky.hemiSky.g) / 2 + sky.sunInt * .35);
+        uniforms.grey.value = sky.grey;
         uniforms.fogNear.value = sky.fogNear;
         uniforms.fogFar.value = sky.fogFar;
         uniforms.rain.value = sky.rain;
@@ -158,6 +167,8 @@
         eye.updateProjectionMatrix();
         eye.position.set(camera.position.x, -camera.position.y, camera.position.z);
         eye.rotation.set(-camera.rotation.x, camera.rotation.y, 0, 'YXZ');
+        eye.updateMatrixWorld();
+        uniforms.seen.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
         const seen = hide.map(o => o.visible);
         hide.forEach(o => { o.visible = false; });
         mesh.visible = false;
