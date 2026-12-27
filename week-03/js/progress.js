@@ -40,8 +40,8 @@
     const kind = kindOf(fish.name), r = DATA.rarity[fish.rarity], ratio = (fish.cm - kind.minCm) / (kind.maxCm - kind.minCm);
     const mut = DATA.mutOf(fish.mut), trait = DATA.traitOf(fish.trait);
     const pay = info.place ? placeOf(info.place).pay : 1;
-    const worth = .9 * r.price * pay * (kind.lv ? 1.25 : 1) * (.85 + .3 * ratio) * DATA.grades[fish.grade].mult * (info.perfect ? 1.15 : 1) * (fish.shiny ? 4 : 1) * (mut ? mut.mult : 1) * (trait ? trait.mult : 1) * coin;
-    return { worth: Math.round(worth), xp: Math.round(r.xp * (pay > 1.2 ? 1.25 : 1) * (fish.grade >= 3 ? 1.5 : 1) * (fish.shiny ? 2 : 1) * (mut ? 2 : 1) * (trait ? trait.xp : 1) * xp) };
+    const worth = .76 * r.price * pay * (kind.lv ? 1.25 : 1) * (.85 + .3 * ratio) * DATA.grades[fish.grade].mult * (info.perfect ? 1.15 : 1) * (fish.shiny ? 4 : 1) * (mut ? mut.mult : 1) * (trait ? trait.mult : 1) * coin;
+    return { worth: Math.round(worth), xp: Math.round(.93 * r.xp * (pay > 1.2 ? 1.25 : 1) * (fish.grade >= 3 ? 1.5 : 1) * (fish.shiny ? 2 : 1) * (mut ? 2 : 1) * (trait ? trait.xp : 1)) * xp };
   }
 
   // ---- 장비 ----
@@ -249,10 +249,16 @@
     perfects: [count('perfect'), 300],
     dodge: [count('dodge'), 30],
     dodges: [count('dodge'), 300],
+    sailor: [count('boat'), 30],
     owl: [count('night'), 10],
     glacier: [s => found(s, 'glacier'), 1],
     reef: [s => found(s, 'reef'), 1],
     volcano: [s => found(s, 'volcano'), 1],
+    blossom: [s => found(s, 'blossom'), 1],
+    swamp: [s => found(s, 'swamp'), 1],
+    cave: [s => found(s, 'cave'), 1],
+    traits: [count('trait'), 50],
+    twohundredkinds: [species, 200],
     market: [count('sold'), 100],
     markets: [count('sold'), 1500],
     forge: [topPlus, 5],
@@ -329,9 +335,11 @@
     if (fish.shiny || (old && old.shiny)) save.dex[fish.name].shiny = true;
     if (seen.length) save.dex[fish.name].muts = seen;
     if (fish.mut) stats.mutant++;
+    if (fish.trait) stats.trait++;
     stats.total++;
     if (info.perfect) stats.perfect++;
     if (info.band === 'night') stats.night++;
+    if (info.boat) stats.boat++;
     if (fish.grade >= 3) stats.big++;
     if (fish.shiny) stats.shiny++;
     stats.dodge += fish.dodged || 0;

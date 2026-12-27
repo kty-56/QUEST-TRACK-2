@@ -16,7 +16,7 @@ const Guide = require('../js/guide.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const PLACES = ['lake', 'river', 'reservoir', 'sea', 'glacier', 'reef', 'volcano'];
+const PLACES = ['lake', 'river', 'reservoir', 'sea', 'blossom', 'glacier', 'reef', 'volcano', 'swamp', 'cave'];
 const Num = require('../js/num.js');
 const rod = (id, plus) => Progress.stats('rod', id, plus);
 const reel = (id, plus) => Progress.stats('reel', id, plus);
@@ -24,11 +24,11 @@ const bait = id => DATA.baits.find(b => b.id === id);
 const ctx = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', level: 1, rod: rod('bamboo'), reel: reel('basic'), bait: bait('worm') }, extra);
 
 // ---- 자료 ----
-test('일곱 곳에 185종, 장소마다 다섯 등급이 모두 있다', () => {
+test('열 곳에 275종, 장소마다 다섯 등급이 모두 있다', () => {
   assert.deepStrictEqual(DATA.places.map(p => p.id), PLACES);
-  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 8, 12, 18]);
-  assert.strictEqual(DATA.all.length, 185);
-  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 185, '이름이 겹친다');
+  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 5, 8, 12, 18, 24, 30]);
+  assert.strictEqual(DATA.all.length, 275);
+  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 275, '이름이 겹친다');
   const shapes = ['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon'];
   const marks = ['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'];
   for (const id of PLACES) {
@@ -95,14 +95,14 @@ test('대회는 10분마다 3분 동안', () => {
   assert.deepStrictEqual(Env.contest(ten * 5 + 180000), { id: 5, active: false, left: 420 });
 });
 
-test('시세: 8분마다 한 곳, 56분이면 일곱 곳을 다 돌고 연달아 같은 곳이 없다', () => {
+test('시세: 8분마다 한 곳, 80분이면 열 곳을 다 돌고 연달아 같은 곳이 없다', () => {
   const slot = 8 * 60 * 1000;
   const at = i => Env.market(i * slot);
   assert.deepStrictEqual(Env.market(slot * 3 + 1000), { place: at(3).place, rate: 1.5, left: 479 });
   assert.strictEqual(Env.market(slot * 4 - 1).place, at(3).place);
   for (let n = 0; n < 400; n++) {
-    assert.strictEqual(new Set(PLACES.map((_, k) => at(n * 7 + k).place)).size, 7);
-    if (n) assert.notStrictEqual(at(n * 7).place, at(n * 7 - 1).place);
+    assert.strictEqual(new Set(PLACES.map((_, k) => at(n * 10 + k).place)).size, 10);
+    if (n) assert.notStrictEqual(at(n * 10).place, at(n * 10 - 1).place);
   }
 });
 
@@ -395,7 +395,7 @@ test('물고기는 조건(시간·날씨·거리·레벨)을 따르고 크기와
       met.add(got.name);
       assert.ok(Number.isInteger(got.cm) && got.cm >= kind.minCm && got.cm <= kind.maxCm);
       assert.strictEqual(got.grade, DATA.gradeOf(got.name, got.cm));
-      assert.deepStrictEqual([got.style, got.rarity], [kind.style, kind.rarity]);
+      assert.deepStrictEqual([got.style, got.rarity], [(got.trait && DATA.traitOf(got.trait).style) || kind.style, kind.rarity]);
       if (kind.when) assert.strictEqual(kind.when, band, got.name);
       if (kind.weather) assert.strictEqual(kind.weather, 'clear', got.name);
       if (kind.far) assert.ok(power >= kind.far, got.name);
@@ -470,6 +470,15 @@ test('v2 저장은 하나도 안 잃고 옮기고, 낚싯대에 붙어 있던 �
   Save.write(box, s);
   assert.deepStrictEqual(Save.load(box), s, '한 번 옮긴 뒤에도 그대로');
   assert.strictEqual(Progress.gear(s).rod.id, 'pro');
+});
+
+test('이름을 바꾼 물고기도 도감·살림망·과제가 이어진다', () => {
+  const [was, now] = Object.entries(DATA.renamed)[0], rarity = DATA.kindOf(now).rarity, box = memory();
+  for (const [a, b] of Object.entries(DATA.renamed)) assert.ok(DATA.kindOf(a) === DATA.kindOf(b) && DATA.kindOf(b).name === b);
+  box.setItem(Save.KEY, JSON.stringify({ v: 3, dex: { [was]: { count: 4, maxCm: 70, shiny: true } }, bag: [{ u: 3, name: was, cm: 60, grade: 1, place: 'lake', worth: 90 }], quests: [{ type: 'fish', place: 'lake', name: was, need: 3, have: 1, reward: 10 }] }));
+  const s = Save.load(box);
+  assert.deepStrictEqual(s.dex, { [now]: { count: 4, maxCm: 70, shiny: true } });
+  assert.deepStrictEqual([s.bag[0].name, s.bag[0].rarity, s.quests[0].name], [now, rarity, now]);
 });
 
 test('저장하고 다시 읽으면 같고, 저장이 막혀도 죽지 않는다', () => {
@@ -954,6 +963,11 @@ test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이
 test('신 명령: 정한 모양만 받는다', () => {
   assert.deepStrictEqual(Boost.parse('gift', '{"up":10}'), { up: 10 });
   assert.deepStrictEqual(Boost.parse('gift', '{"rod":"galaxy"}'), { rod: 'galaxy' });
+  assert.deepStrictEqual(Boost.parse('gift', '{"item":"hat:crown"}'), { item: 'hat:crown' });
+  assert.deepStrictEqual(Boost.parse('gift', '{"charm":"luck","m":30}'), { charm: 'luck', m: 30 });
+  assert.deepStrictEqual(Boost.parse('gift', '{"make":"붕어","mut":"gold","trait":"<b>","shiny":1}'), { make: '붕어', mut: 'gold', trait: '', shiny: 1, giant: 0 });
+  assert.deepStrictEqual(Boost.parse('school', '{"x":3,"z":-12,"m":5}'), { x: 3, z: -12, m: 5 });
+  for (const [act, bad] of [['gift', '{"item":"rod:admin"}'], ['gift', '{"item":"hat:<b>"}'], ['gift', '{"charm":"luck"}'], ['gift', '{"make":""}'], ['school', '{"x":300,"z":-12,"m":5}'], ['school', '{"x":3,"z":-12}']]) assert.strictEqual(Boost.parse(act, bad), null, bad);
   assert.deepStrictEqual(Boost.parse('warp', '{"x":1.5,"z":-3,"place":"sea"}'), { x: 1.5, z: -3, place: 'sea' });
   assert.deepStrictEqual(Boost.parse('freeze', '{"s":10}'), { s: 10 });
   assert.deepStrictEqual(Boost.parse('show', '{"kind":"quake"}'), { kind: 'quake' });
@@ -1064,7 +1078,7 @@ test('큰 수: 넣은 수 그대로이고, 무한이라고 써야만 무한이�
 
 test('돌연변이와 특성: 드물게 나오고, 값에 곱해지고, 도감과 살림망에 남는다', () => {
   const rand = seeded(11), n = 60000, seen = {}, traits = {};
-  for (let i = 0; i < n; i++) { const f = Fishing.pick(ctx({ place: PLACES[i % 7], level: 20 }), rand(), false, rand); if (f.junk) continue; if (f.mut) seen[f.mut] = (seen[f.mut] || 0) + 1; if (f.trait) traits[f.trait] = 1; }
+  for (let i = 0; i < n; i++) { const f = Fishing.pick(ctx({ place: PLACES[i % 10], level: 40 }), rand(), false, rand); if (f.junk) continue; if (f.mut) seen[f.mut] = (seen[f.mut] || 0) + 1; if (f.trait) traits[f.trait] = 1; }
   assert.deepStrictEqual(Object.keys(seen).sort(), DATA.muts.map(m => m.id).sort());
   assert.strictEqual(Object.keys(traits).length, DATA.traits.length);
   const all = Object.values(seen).reduce((a, b) => a + b);
@@ -1081,6 +1095,8 @@ test('돌연변이와 특성: 드물게 나오고, 값에 곱해지고, 도감�
   assert.deepStrictEqual([back.dex['붕어'].muts, back.stats.mutant, back.bag[0].mut, back.bag[0].trait], [['gold'], 2, 'gold', 'plump']);
   const always = Fishing.pick(ctx({ fate: { mut: 'neon' } }), .5, true, rand);
   assert.strictEqual(always.mut, 'neon');
+  const lively = Fishing.make(DATA.kindOf('붕어'), 30, 'lake', false, '', 'lively');
+  assert.deepStrictEqual([DATA.kindOf('붕어').style, lively.style], ['steady', 'jump'], '팔팔한 고기는 뛰어오른다');
 });
 
 test('관리자 낚싯대는 관리자만, 무한 코인이면 돈이 안 든다', () => {
@@ -1193,7 +1209,7 @@ test('할 일: 전부터 하던 사람은 이미 한 것을 보상 없이 건너
   for (const k of DATA.all) rich.dex[k.name] = { count: 1, maxCm: k.maxCm };
   for (const kind of ['rod', 'reel', 'bait']) rich.own[kind] = DATA[kind + 's'].map(x => x.id);
   Object.assign(rich, { xp: 1e6, plus: { 'rod:bamboo': 10 } });
-  Object.assign(rich.stats, { total: 999, perfect: 99, quests: 9, big: 9, shiny: 9, mutant: 9 });
+  Object.assign(rich.stats, { total: 999, perfect: 99, quests: 9, big: 9, shiny: 9, mutant: 9, trait: 99, boat: 9 });
   Guide.begin(rich);
   assert.deepStrictEqual([rich.guide.goal, Guide.goal(rich), Guide.settle(rich)], ['end', null, []]);
 });
@@ -1385,7 +1401,7 @@ function desks(...down) {
     }
   };
 }
-const quick = { urls: ['a', 'b'], base: 'names', listen: 15, settle: 30, patience: 200, extra: 30 };
+const quick = { urls: ['a', 'b'], base: 'names', listen: 80, settle: 160, patience: 900, extra: 160 };
 const accounts = (storage, mqtt = desks()) => Account.open(storage, { clean: Net.cleanNick, rounds: 1000, ask: (nick, own) => Account.claim({ ...quick, mqtt, nick, own }), drop: (nick, pub) => Account.release({ ...quick, mqtt, nick, pub }) });
 
 test('계정: 가입하고, 로그아웃하고, 맞는 비밀번호로만 다시 들어온다', async () => {
@@ -1444,7 +1460,7 @@ test('닉네임 변경: 저장이 따라오고, 비밀번호는 그대로고, �
   assert.strictEqual(a.me, '새이름');
   assert.strictEqual(a.storage.getItem('week03.save'), '{"coins":777}');
   a.storage.setItem('week03.save', '{"coins":800}');
-  await new Promise(r => setTimeout(r, 80));
+  await new Promise(r => setTimeout(r, 400));
   assert.strictEqual((await accounts(memory(), mqtt).signup('병식이', 'pass2', 'pass2')).ok, true, '비워 준 이름');
   assert.strictEqual((await accounts(memory(), mqtt).signup('새이름', 'pass2', 'pass2')).taken, true);
   a.logout();
@@ -1481,7 +1497,7 @@ test('닉네임: 동시에 만들면 먼저인 쪽 하나만 되고, 명부에�
   const mqtt = desks(), at = Date.now(), one = await Account.newKey(at - 5), two = await Account.newKey(at);
   const said = await Promise.all([one, two].map(own => Account.claim({ ...quick, mqtt, nick: '동시', own })));
   assert.deepStrictEqual(said, ['ok', 'taken']);
-  await new Promise(r => setTimeout(r, 20));
+  await new Promise(r => setTimeout(r, 120));
   for (const raw of Object.values(mqtt.kept)) assert.strictEqual(JSON.parse(raw).k, one.pub);
 });
 
@@ -1493,4 +1509,49 @@ test('닉네임: 서버에 못 물어보면 가입을 미루고, 가짜 표시�
   mqtt.kept['a' + spot] = JSON.stringify({ k: 'AAAA', at: Date.now(), s: 'AAAA' });
   mqtt.kept['b' + spot] = 'x';
   assert.strictEqual((await accounts(s, mqtt).signup('갑', 'pass1', 'pass1')).ok, true);
+});
+
+test('배: 미는 쪽으로 가고, 부두·뭍·바위에 막히고, 가까이 대야 내린다', () => {
+  const { BOAT, sail, afloat, landing, DOCK } = Controls, at = (x, z) => ({ x, z, yaw: 0, vx: 0, vz: 0 }), run = (b, px, pz, time, solid) => { let hit = 0; for (let t = 0; t < time; t += 1 / 60) hit = Math.max(hit, sail(b, px, pz, 1 / 60, solid)); return hit; };
+  const b = at(BOAT.x, BOAT.z);
+  assert.ok(afloat(b), '매어 둔 자리는 물 위');
+  run(b, 0, -1, 3);
+  assert.ok(b.z < -15 && Math.abs(b.x - BOAT.x) < .01 && Math.abs(b.yaw) < .01, '앞으로');
+  const far = b.z;
+  run(b, 0, 0, 5);
+  assert.ok(b.z < far - 1 && Math.hypot(b.vx, b.vz) < .2, '놓으면 미끄러지다 선다');
+  run(b, 1, 0, 2);
+  assert.ok(b.yaw < -1.2, '가는 쪽으로 뱃머리를 돌린다');
+  assert.strictEqual(landing(b), null, '먼 물에서는 못 내린다');
+  run(b, 1, 0, 30); run(b, 0, -1, 30);
+  assert.ok(b.x <= 26 && b.z >= -29);
+  const c = at(BOAT.x, BOAT.z);
+  assert.ok(run(c, -1, 0, 4) > 0 && c.x > DOCK.x + DOCK.half, '부두에 부딪힌다');
+  assert.ok(landing(c) && Controls.onDock(landing(c)), '부두로 내린다');
+  const d = at(-8, -8);
+  run(d, 0, 1, 5);
+  assert.ok(d.z <= -5 && landing(d).z > -3.4, '물가로 내린다');
+  const e = at(0, -20);
+  assert.ok(run(e, 0, -1, 6, (x, z) => Math.hypot(x, z + 26) < 3) > 0 && e.z > -23.1, '바위에 막힌다');
+  const f = at(0, -26);
+  run(f, 0, 1, 3, (x, z) => Math.hypot(x, z + 26) < 3);
+  assert.ok(f.z > -20, '갇혀도 빠져나온다');
+});
+
+test('배에서 낚은 것을 세고, 위치에 배가 실려 남에게도 보인다', () => {
+  const s = Save.blank(), fish = Fishing.craft({ name: '붕어' }, Math.random);
+  Progress.record(s, fish, { place: 'lake', band: 'day', weather: 'clear', boat: true });
+  Progress.record(s, fish, { place: 'lake', band: 'day', weather: 'clear' });
+  assert.strictEqual(s.stats.boat, 1);
+  const seen = extra => Net.decode(JSON.stringify({ id: 'abcdefgh1234', n: '뱃사공', x: 1, z: -12, y: 0, ...extra }));
+  assert.strictEqual(seen({ o: 1.2 }).boat, 1.2);
+  assert.ok(!('boat' in seen({})) && !('boat' in seen({ o: 'x' })));
+});
+
+test('관리자가 고른 그대로 물고기를 만든다', () => {
+  const f = Fishing.craft({ name: '청새치', mut: 'gold', trait: 'twin', shiny: true, giant: true }, Math.random);
+  assert.deepStrictEqual([f.name, f.mut, f.trait, f.shiny, f.grade], ['청새치', 'gold', 'twin', true, 4]);
+  assert.strictEqual(Fishing.craft({ name: '없는고기' }, Math.random), null);
+  const g = Fishing.craft({ name: '붕어', mut: 'x', trait: 'y' }, Math.random);
+  assert.deepStrictEqual([g.mut, g.trait, g.shiny], ['', '', false]);
 });

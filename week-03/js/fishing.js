@@ -48,7 +48,7 @@
   function make(kind, cm, place, shiny, mut = '', trait = '') {
     const ratio = (cm - kind.minCm) / (kind.maxCm - kind.minCm);
     return {
-      name: kind.name, rarity: kind.rarity, cm, style: kind.style, shiny: !!shiny, mut, trait, grade: DATA.gradeOf(kind.name, cm),
+      name: kind.name, rarity: kind.rarity, cm, style: (trait && DATA.traitOf(trait).style) || kind.style, shiny: !!shiny, mut, trait, grade: DATA.gradeOf(kind.name, cm),
       str: DATA.rarity[kind.rarity].str * (1 + .22 * ratio) * (trait ? DATA.traitOf(trait).str : 1) + DATA.places.find(p => p.id === place).hard
     };
   }
@@ -72,7 +72,15 @@
     // 크기 등급마다 센티미터 칸을 나눠 그 안에서 고른다. 작은 물고기도 반올림으로 등급이 바뀌지 않는다
     const at = g => Math.ceil(kind.minCm + (kind.maxCm - kind.minCm) * DATA.grades[g].min);
     const lo = at(grade), hi = grade === 4 ? kind.maxCm : Math.max(lo, at(grade + 1) - 1);
-    return make(kind, lo + Math.floor(rand() * (hi - lo + 1)), ctx.place, fate.shiny || rand() < (shiny || 1) * (ctx.bait.shiny || 1) / 60, fate.mut || one(DATA.muts, mutant || 1, rand), one(DATA.traits, 1, rand));
+    return make(kind, lo + Math.floor(rand() * (hi - lo + 1)), ctx.place, fate.shiny || rand() < (shiny || 1) * (ctx.bait.shiny || 1) / 60, fate.mut || one(DATA.muts, mutant || 1, rand), fate.trait || one(DATA.traits, 1, rand));
+  }
+
+  // 관리자가 고른 그대로 한 마리. like = { name, mut, trait, shiny, giant }
+  function craft(like, rand) {
+    const kind = DATA.kindOf(like.name);
+    if (!kind) return null;
+    const { minCm, maxCm } = kind, from = like.giant ? Math.ceil(minCm + (maxCm - minCm) * DATA.grades[4].min) : minCm;
+    return make(kind, from + Math.floor(rand() * (maxCm - from + 1)), Object.keys(DATA.fish).find(id => DATA.fish[id].includes(kind)), !!like.shiny, DATA.mutOf(like.mut) ? like.mut : '', DATA.traitOf(like.trait) ? like.trait : '');
   }
 
   function startWait(f, ctx, rand) {
@@ -287,7 +295,7 @@
     return f.news.shift() || null;
   }
 
-  const Fishing = { create, press, release, step, pick, make, FLIGHT, HOLD, WARN, AIR, SWEET, PERFECT_CAST };
+  const Fishing = { create, press, release, step, pick, craft, make, FLIGHT, HOLD, WARN, AIR, SWEET, PERFECT_CAST };
   if (typeof module !== 'undefined') module.exports = Fishing;
   else root.Fishing = Fishing;
 })(this);

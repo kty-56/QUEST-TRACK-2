@@ -309,10 +309,13 @@
       const want = WEATHER[weather] || WEATHER.clear, first = !now;
       if (first) now = want.slice();
       else { const k = 1 - Math.exp(-Math.max(0, time - was) * .5); for (let i = 0; i < want.length; i++) now[i] += (want[i] - now[i]) * k; }
-      const [cover, thick, mix, sunK, near, far, bright, murk, rain, flakes] = now;
+      let [cover, thick, mix, sunK, near, far, bright, murk, rain, flakes] = now;
+      if (mood && mood.fog) { near = Math.min(near, mood.fog[0]); far = Math.min(far, mood.fog[1]); murk = Math.max(murk, mood.fog[2]); }
       const [, zenith, middle, horizon, away, sun, sunInt, hemiSky, hemiGround, hemiInt, stars] = at(hour);
       const night = hour >= 20.2 || hour < 5;
       if (mood) for (const [c, k] of [[zenith, 'zenith'], [middle, 'middle'], [horizon, 'horizon'], [away, 'away'], [hemiSky, 'shade']]) if (mood[k]) tinge(c, mood[k], night);
+      const shady = mood && mood.dim && !night ? mood.dim : 1; // 낮에도 어둑한 곳
+      if (shady < 1) for (const c of [zenith, middle, horizon, away, hemiSky]) c.multiplyScalar(shady);
       // 해는 물 쪽(-z) 하늘을 왼쪽에서 오른쪽으로 지난다. 밤에는 달이 뜬다
       const t = Math.max(0, Math.min(1, (hour - 5.1) / 14.9));
       if (night) state.disc.set(-.4, .31, -.82);
@@ -342,7 +345,7 @@
       dome.position.copy(camera.position);
 
       state.sunColor.copy(sun);
-      state.sunInt = sunInt * sunK;
+      state.sunInt = sunInt * sunK * shady;
       state.hemiSky.copy(grey(hemiSky, mix * .7, 1));
       state.hemiGround.copy(hemiGround);
       state.hemiInt = hemiInt * (night ? 1 + mix * .75 : 1 - rain * .08); // 비 오는 밤에도 발밑은 보이게

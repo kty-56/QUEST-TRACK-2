@@ -41,7 +41,7 @@
 
   // ---- 지도 ----
   // 산에서 녹은 물이 강을 지나 호수와 저수지로, 바다로 간다. 핀의 자리는 그림의 백분율
-  const SPOTS = { glacier: [19, 28], river: [41.5, 36.8], lake: [36, 64], reservoir: [63, 49.6], sea: [84, 65.6], reef: [77, 85.5], volcano: [15, 74] };
+  const SPOTS = { glacier: [19, 28], river: [41.5, 36.8], lake: [36, 64], reservoir: [63, 49.6], sea: [84, 65.6], reef: [77, 85.5], volcano: [15, 74], blossom: [62.5, 17.5], swamp: [40.5, 85.5], cave: [9.6, 48.5] };
   const pine = (x, y, s = 1) => `<path d="M${x} ${y - 13 * s}l${5.500 * s} ${8 * s}h-${2 * s}l${3.500 * s} ${6 * s}h-${14 * s}l${3.500 * s}-${6 * s}h-${2 * s}z"/>`;
   const LANDMAP = `<svg class="landmap" viewBox="0 -40 640 500" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M0-40h640v500H0z" fill="#0f3f54"/>
@@ -61,8 +61,8 @@
     <g stroke="#c9b574" stroke-width="2"><path d="M366 236v-10M372 238v-13M379 239v-10M424 236v-11M430 234v-12"/></g>
     <path d="M498 296c14-22 66-26 84-4 10 16-14 28-42 28s-50-8-42-24z" fill="#1f6880" stroke="#1f6880" stroke-width="22"/><path d="M498 296c14-22 66-26 84-4 10 16-14 28-42 28s-50-8-42-24z" fill="#5a7a58" stroke="#d8c690" stroke-width="4"/>
     <path d="M545 284l4-46h12l4 46z" fill="#f3f0e6"/><path d="M547.500 262h15l1.200 12h-17.500zM549.400 240h11.200l.8 9h-12.800z" fill="#d9545a"/><path d="M547 230h16v9h-16z" fill="#33434c"/><path d="M549 232h12v5h-12z" fill="#ffe48a"/><path d="M545 230l10-8 10 8z" fill="#d9545a"/>
-    <g fill="#2c4c3e">${[[30, 214], [48, 224], [66, 212], [22, 236], [96, 210], [114, 222], [306, 60], [326, 74], [346, 58], [366, 78], [300, 88], [408, 40], [428, 54], [446, 36], [300, 350], [318, 366], [286, 368], [330, 160], [350, 172], [332, 184], [150, 330], [168, 346],
-      [24, 18], [42, 4], [66, 16], [222, 14], [244, 0], [262, 18], [396, -10], [418, 4], [440, -8], [14, 330], [28, 346], [12, 418], [30, 436], [222, 416], [242, 432], [262, 412], [284, 428], [338, 408], [356, 424]].map(t => pine(...t)).join('')}</g>
+    <g fill="#2c4c3e">${[[14, 238], [116, 222], [306, 60], [326, 74], [300, 88], [330, 352], [348, 364], [330, 160], [350, 172], [332, 184], [150, 330], [168, 346],
+      [24, 18], [42, 4], [66, 16], [222, 14], [244, 0], [262, 18], [396, -10], [418, 4], [440, -8], [14, 330], [28, 346], [12, 418], [30, 436], [338, 408], [356, 424]].map(t => pine(...t)).join('')}</g>
     <g stroke="#3f8ba3" stroke-width="2.500"><path d="M560 60c6-5 12-5 18 0s12 5 18 0M520 130c6-5 12-5 18 0s12 5 18 0M590 210c6-5 12-5 18 0M580 372c6-5 12-5 18 0s12 5 18 0M420 436c6-5 12-5 18 0s12 5 18 0M572 436c6-5 12-5 18 0"/></g>
     <path d="M462 372c4-24 52-34 82-20 26 12 22 40-6 46-34 8-80 2-76-26z" fill="#2fb7b8" stroke="#2fb7b8" stroke-width="24"/><path d="M462 372c4-24 52-34 82-20 26 12 22 40-6 46-34 8-80 2-76-26z" fill="#7fe0d0" stroke="#d6f3e2" stroke-width="2" stroke-dasharray="7 9"/>
     <path d="M478 366c8-15 40-18 52-7 8 9-4 18-24 18s-34-1-28-11z" fill="#f2dfaa"/><path d="M486 364c8-10 28-12 36-4 4 6-6 10-18 10s-22 0-18-6z" fill="#5fa65c"/>
@@ -71,10 +71,14 @@
     <path d="M44 400c8-14 26-30 36-52 8-6 24-6 32 0 12 22 28 38 40 52-24 16-84 18-108 0z" fill="#4a3338"/><path d="M80 348c8-6 24-6 32 0 12 22 28 38 40 52-10 7-26 11-44 12-6-20-20-40-28-64z" fill="#37262b"/>
     <path d="M80 348c8-6 24-6 32 0-4 8-28 8-32 0z" fill="#ff8a34"/><path d="M96 353c-4 12 6 16 2 26s4 14 0 24M106 351c2 10 10 14 12 26" stroke="#ff5a1c" stroke-width="4"/><path d="M96 353c-4 12 6 16 2 26" stroke="#ffd25c" stroke-width="1.600"/>
     <path d="M90 340c-10-8-2-18 8-16 2-10 18-12 22-3 10-2 14 9 5 13-8 4-14 1-18 5-5 4-12 4-17 1z" fill="#8d7a80"/><path d="M62 410c14-8 52-8 68 0 8 7-14 14-34 14s-42-7-34-14z" fill="#22454c"/><path d="M80 411h22M92 417h24" stroke="#ff9a4c" stroke-width="2"/>
+    <path d="M362 50c8-15 58-18 72-3 8 10-8 22-34 23s-46-7-38-20z" fill="#2c7f98"/><path d="M368 50c8-11 48-13 60-2 6 8-8 15-29 16s-38-5-31-14z" fill="#6fbecb"/><path d="M384 54c6-9 22-9 28 0" stroke="#c8382c" stroke-width="3.500"/>
+    <g>${[[356, 40, 11], [372, 28, 12], [396, 24, 11], [420, 27, 12], [440, 40, 11], [444, 58, 9], [352, 58, 9], [366, 72, 8]].map(([x, y, r]) => `<path d="M${x} ${y + r}v7" stroke="#5a3a34" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f29ab8"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .55}" fill="#ffc6d8"/>`).join('')}</g>
+    <path d="M206 392c8-20 86-24 104-6 12 14-10 30-50 31s-60-10-54-25z" fill="#26381f"/><path d="M214 392c8-14 76-17 90-4 8 10-10 21-44 22s-50-8-46-18z" fill="#55682f"/><path d="M236 398h14M262 390h18M256 405h12" stroke="#8fae48" stroke-width="3"/><path d="M222 390v-22M222 390l-7 7M222 390l7 7M292 386v-20M292 386l-6 7M292 386l6 7" stroke="#1a2416" stroke-width="4"/><path d="M209 368c2-12 24-12 27 0-4 5-22 5-27 0zM279 366c2-11 24-11 27 0-4 5-22 5-27 0z" fill="#2f4a2a"/><g fill="#e6ff7a"><circle cx="244" cy="378" r="2"/><circle cx="262" cy="372" r="2"/><circle cx="272" cy="381" r="1.600"/><circle cx="250" cy="366" r="1.600"/></g>
+    <path d="M26 212c0-26 14-42 34-42s36 16 36 42z" fill="#4c626d"/><path d="M38 212c0-18 9-28 22-28s24 10 24 28z" fill="#10142a"/><path d="M44 212l5-15 5 15zM54 212l4-9 4 9z" fill="#8a6cf0"/><path d="M66 212l5-18 6 18z" fill="#5cc8f8"/>
     <g class="boat"><path d="M572 170h34l-7 11h-20z" fill="#a8743c"/><path d="M588 142v26" stroke="#e8e2d0" stroke-width="2.500"/><path d="M591 144c12 6 16 14 16 22h-16zM585 148c-8 5-11 11-11 18h11z" fill="#f3f0e6"/></g>
     <g transform="translate(596 2)"><circle r="21" stroke="#3f8ba3" stroke-width="2"/><path d="M0-15L5.500 0 0 15-5.500 0z" fill="#f2f7f5"/><path d="M0-15L5.500 0h-11z" fill="#d5402c"/></g>
   </svg>`;
-  const strength = hard => (hard <= 0 ? '약함' : hard < .04 ? '보통' : hard < .08 ? '조금 셈' : hard < .13 ? '아주 셈' : '제일 셈');
+  const strength = hard => (hard <= 0 ? '약함' : hard < .04 ? '보통' : hard < .08 ? '조금 셈' : hard < .13 ? '아주 셈' : hard < .18 ? '사나움' : '제일 셈');
   let mapPick = '';
 
   function mapPage(data) {
@@ -274,6 +278,7 @@
     book: '<path d="M10 14c8-4 16-3 22 2v40c-6-5-14-6-22-2z" fill="#7a55b0"/><path d="M54 14c-8-4-16-3-22 2v40c6-5 14-6 22-2z" fill="#5a3d8c"/><path d="M13 13c7-3 14-2 19 2v36c-5-4-12-5-19-2zM51 13c-7-3-14-2-19 2v36c5-4 12-5 19-2z" fill="#f4ead2"/><path d="M17 21c4-1 8 0 11 1M17 28c4-1 8 0 11 1M17 35c4-1 8 0 11 1" stroke="#a08f72" stroke-width="2"/><path d="M36 30c4-7 9-7 12-2-3 5-8 5-12 2zM36 30l-1-3M36 30l-1 3" fill="#5f9fc4" stroke="#38718f" stroke-width="1.6"/>',
     incense: '<path d="M27 17c-5-5 5-7 0-13M37 17c-5-5 5-7 0-13" stroke="#dfe6ea" stroke-opacity=".7" stroke-width="2.6"/><path d="M18 27c2-6 8-9 14-9s12 3 14 9z" fill="#ffe08a"/><path d="M11 30h42c0 12-8 20-21 20S11 42 11 30z" fill="#c98f24"/><path d="M16 32c2 10 8 15 16 16-13 0-20-7-21-18z" fill="#f3c14a"/><path d="M9 29h46" stroke="#8a5c14" stroke-width="5"/><path d="M20 48l-4 10M44 48l4 10M32 50v7" stroke="#8a5c14" stroke-width="4.4"/><circle cx="32" cy="39" r="4.500" fill="#8a5c14"/>',
     stardust: '<path d="M26 6h12v12l9 14c5 10-1 25-15 25S12 42 17 32l9-14z" fill="#cfe0ff" fill-opacity=".25" stroke="#cfdcf6" stroke-width="2.4"/><path d="M25 5h14v7H25z" fill="#a8743c"/><path d="M17 36c8-5 20 4 30-1 3 10-3 21-15 21S13 46 17 36z" fill="#4a62c0"/><path d="M32 38l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#ffe9a0"/><circle cx="23" cy="44" r="1.800" fill="#fff"/><circle cx="42" cy="42" r="1.600" fill="#fff"/><circle cx="33" cy="26" r="1.600" fill="#fff"/>',
+    mutagen: '<path d="M27 6h10v16l13 25c4 8 0 12-7 12H21c-7 0-11-4-7-12l13-25z" fill="#e2d8ff" fill-opacity=".3" stroke="#c8b8f4" stroke-width="2.4"/><path d="M25 4h14v6H25z" fill="#8a5f34"/><path d="M21 35c7-4 15 5 23 0l5 12c3 6 0 9-6 9H21c-6 0-9-3-6-9z" fill="#8a5cf0"/><path d="M21 35c7-4 15 5 23 0l2 5c-8 4-16-4-27 0z" fill="#5cf0c0"/><circle cx="26" cy="48" r="3" fill="#ff8fc8"/><circle cx="37" cy="51" r="2.200" fill="#5cf0c0"/><circle cx="34" cy="27" r="2" fill="#5cf0c0"/><circle cx="30" cy="20" r="1.500" fill="#ff8fc8"/>',
     storm: '<path d="M16 34C6 33 6 20 16 19c1-10 16-13 21-5 9-3 17 4 14 11 6 3 3 9-3 9z" fill="#5f8b9c"/><path d="M16 34C6 33 6 20 16 19c1-6 6-9 12-9-6 3-8 8-8 13-7 0-8 7-4 11z" fill="#a9cbd6"/><path d="M34 30L23 45h8l-4 14 15-19h-8l5-10z" fill="#ffd64a"/><path d="M16 42l-3 7M48 42l-3 7" stroke="#6cc4ea" stroke-width="3"/>',
     dragon: '<path d="M32 6c13 6 20 16 18 30-2 13-10 21-18 22-8-1-16-9-18-22C12 22 19 12 32 6z" fill="#8f1f30"/><path d="M32 6c-9 8-12 18-10 30 1 10 5 17 10 22-8-1-16-9-18-22C12 22 19 12 32 6z" fill="#d8495a"/><path d="M20 28c4-4 8-4 12 0 4-4 8-4 12 0M18 38c5-4 9-4 14 0 5-4 9-4 14 0M22 48c4-3 7-3 10 0 3-3 6-3 10 0M25 19c2-3 5-3 7 0 2-3 5-3 7 0" stroke="#ffb45a" stroke-width="2.4"/>'
   };
@@ -382,7 +387,7 @@
         : lead('지금은 혼자야. 친구를 불러서 같이 낚시해 봐.')),
       inField && with_(el('p', 'invite'), mark(button(canShare ? '친구 부르기' : '초대 주소 복사', onInvite), { invite: '1' })),
       heading('내 기록'),
-      with_(el('dl', 'mine-stats'), stat('낚은 물고기', `${won(s.total)}마리`), stat('월척 이상', `${won(s.big || 0)}마리`), stat('반짝이', `${won(s.shiny || 0)}마리`), stat('돌연변이', `${won(s.mutant || 0)}마리`), stat('완벽한 챔질', `${won(s.perfect)}번`),
+      with_(el('dl', 'mine-stats'), stat('낚은 물고기', `${won(s.total)}마리`), stat('월척 이상', `${won(s.big || 0)}마리`), stat('반짝이', `${won(s.shiny || 0)}마리`), stat('돌연변이', `${won(s.mutant || 0)}마리`), stat('특성 물고기', `${won(s.trait || 0)}마리`), stat('완벽한 챔질', `${won(s.perfect)}번`),
         stat('버틴 점프', `${won(s.dodge || 0)}번`), stat('판 물고기', `${won(s.sold || 0)}마리`), stat('번 코인', won(s.earned)), stat('대회 우승', `${won(s.wins)}번`))
     ];
   }
@@ -425,12 +430,12 @@
   // [누르는 것, 하는 일]
   const KEYGUIDE = [
     ['낚시', [[['mouse:hold'], '꾹 눌렀다 놓으면 던지기'], [['mouse'], '찌가 쑥 들어가면 채기'], [['mouse:hold'], '누르면 감고, 놓으면 풀기'], [['A', 'D'], '달아나는 반대쪽으로 버티기'], [['F'], '잡은 고기 바로 팔기']]],
-    ['움직이기', [[['W', 'A', 'S', 'D'], '걷기'], [['mouse:move'], '둘러보기'], [['Q'], '마우스 풀기, 다시 잡기'], [['Enter'], '채팅'], [['1', '5'], '감정표현 다섯 가지'], [['H'], '글자 없이 풍경만 보기']]],
+    ['움직이기', [[['W', 'A', 'S', 'D'], '걷기'], [['mouse:move'], '둘러보기'], [['Q'], '마우스 풀기, 다시 잡기'], [['E'], '부두 옆에서 배 타기, 내리기'], [['Enter'], '채팅'], [['1', '5'], '감정표현 다섯 가지'], [['H'], '글자 없이 풍경만 보기']]],
     ['창', [[['M'], '지도'], [['V'], '살림망'], [['N'], '상점'], [['G'], '장비'], [['B'], '도감'], [['J'], '과제'], [['L'], '랭킹'], [['Esc'], '설정, 창 닫기']]]
   ];
   const TOUCHGUIDE = [
     ['낚시', [[['pad:던지기'], '꾹 눌렀다 놓으면 던지기'], [['pad:챔질'], '찌가 쑥 들어가면 누르기'], [['pad:감기'], '누르면 감고, 놓으면 풀기'], [['stick'], '달아나는 반대쪽으로 밀어서 버티기']]],
-    ['움직이기', [[['stick'], '걷기'], [['drag'], '화면을 끌어서 둘러보기']]]
+    ['움직이기', [[['stick'], '걷기'], [['drag'], '화면을 끌어서 둘러보기'], [['pad:배 타기'], '부두 옆 배에 다가가면 나와']]]
   ];
 
   function settingsPage(data) {
@@ -447,7 +452,7 @@
     const onOff = [[true, '켜기'], [false, '끄기']], group = (name, ...kids) => with_(el('section', 'settings'), heading(name), ...kids);
     return [
       with_(el('div', 'pause'), data.inField && mark(button('계속하기', data.onResume, 'buy big'), { pause: 'resume' }), mark(button(data.inField ? '낚시 안내 다시 보기' : '낚시 안내 보기', data.onLesson, 'big'), { pause: 'lesson' }),
-        data.inField && mark(button('처음 화면으로', data.onHome, 'big'), { pause: 'home' })),
+        data.inField && mark(button('로비로 가기', data.onHome, 'big'), { pause: 'home' })),
       with_(el('div', 'setups'),
         group('화면',
           choice('화면 색', 'theme', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']]),
@@ -482,7 +487,7 @@
 
   // ---- 관리자 ----
   // 다시 그려도 고르던 것과 쓰던 글이 남게 여기 둔다
-  const draft = { voice: '', rod: 'galaxy', fish: '', place: 'sea', luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1, m: 10, minutes: 10, notice: '', gift: '10000' };
+  const draft = { make: '청새치', makeMut: '', makeTrait: '', makeShiny: false, makeGiant: true, item: 'hat:crown', charm: 'dragon', voice: '', rod: 'galaxy', fish: '', place: 'sea', luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1, m: 10, minutes: 10, notice: '', gift: '10000' };
   const PRESETS = [['행운 데이', { luck: 5 }], ['코인 데이', { coin: 3 }], ['경험치 데이', { xp: 3 }], ['입질 데이', { bite: 3 }], ['대물 데이', { big: 5 }], ['반짝이 데이', { shiny: 10 }], ['돌연변이 데이', { mutant: 10 }], ['전부 다', { luck: 5, coin: 3, xp: 3, bite: 3, big: 3, shiny: 3, mutant: 3 }], ['최대로', { luck: 100, coin: 10, xp: 10, bite: 10, big: 10, shiny: 10, mutant: 10 }]];
 
   const SIZES = [[.4, '꼬마'], [1, '보통'], [2.5, '거인'], [6, '초대형']];
@@ -507,10 +512,13 @@
     };
     const gift = (to, what) => { if (what) data.onGift(to, what); };
     const lucky = { luck: 5, m: 10 };
+    const made = () => ({ name: draft.make, mut: draft.makeMut, trait: draft.makeTrait, shiny: draft.makeShiny, giant: draft.makeGiant });
+    const wrap = () => ({ make: draft.make, mut: draft.makeMut, trait: draft.makeTrait, shiny: draft.makeShiny ? 1 : 0, giant: draft.makeGiant ? 1 : 0 });
+    const things = [['릴', 'reel'], ['미끼', 'bait'], ['모자', 'hat'], ['찌', 'float']].map(([name, kind]) => [name, LISTS[kind].filter(x => x.price).map(x => [`${kind}:${x.id}`, x.name])]);
     return [
       heading('내 능력'),
       chips(act(god.all ? '신 모드 끄기' : '신 모드 한 번에 켜기', 'god', () => data.onGodMode(), god.all ? 'selected' : 'buy'),
-        act('장비 전부 해금', 'unlock', () => data.onUnlock()), act('도감 전부 채우기', 'dex', () => data.onDex()), act('과제 바로 끝내기', 'quests', () => data.onQuests()), act('가진 장비 전부 +10', 'forge', () => data.onForge())),
+        act('장비 전부 해금', 'unlock', () => data.onUnlock()), act('도감 전부 채우기', 'dex', () => data.onDex()), act('과제 바로 끝내기', 'quests', () => data.onQuests()), act('업적 전부 달성', 'awards', () => data.onAwards()), act('부적 전부 켜기 (1시간)', 'charms', () => data.onCharms()), act('살림망 전부 팔기', 'sell-all', () => data.onSell('all')), act('가진 장비 전부 +10', 'forge', () => data.onForge())),
       rows(
         line('바로 낚기', chips(...[1, 10, 100].map(n => act(n + '마리', 'catch:' + n, () => data.onCatch(n))))),
         toggle('무한 레벨', 'endless', god.endless, () => data.onGod('endless', !god.endless)),
@@ -520,14 +528,26 @@
         toggle('늘 괴물 크기로 낚기', 'giant', god.giant, () => data.onGod('giant', !god.giant)),
         toggle('늘 반짝이로 낚기', 'always-shiny', god.shiny, () => data.onGod('shiny', !god.shiny)),
         line('늘 돌연변이로 낚기', choose('godMut', [['', '끄기'], ...DATA.muts.map(m => [m.id, `${m.name} (값 ×${m.mult})`])], god.mut || '', v => data.onGod('mut', v))),
+        line('늘 이 특성으로 낚기', choose('godTrait', [['', '끄기'], ...DATA.traits.map(t => [t.id, `${t.name} (값 ×${t.mult})`])], god.trait || '', v => data.onGod('trait', v))),
+        toggle('줄 절대 안 끊기', 'tough', god.tough, () => data.onGod('tough', !god.tough)),
+        toggle('채면 바로 끌어올리기', 'yank', god.yank, () => data.onGod('yank', !god.yank)),
         toggle('던지면 바로 입질', 'instant', god.instant, () => data.onGod('instant', !god.instant)),
         line('내 몸 크기 (남에게도 보여)', pick(SIZES, god.size, n => data.onGod('size', n), 'size')),
         line('순간이동', chips(...DATA.places.map(p => act(p.name, 'go:' + p.id, () => data.onGo(p.id))))),
         toggle('투명해지기', 'hidden', god.hidden, () => data.onGod('hidden', !god.hidden)),
         toggle('이름 위 왕관', 'crown', data.crown, () => data.onCrown()),
         line('걷는 속도', pick(times([1, 2, 3, 5]), god.speed, n => data.onGod('speed', n), 'speed'))),
+      heading('물고기 만들기', '고른 그대로 살림망에 들어가'),
+      rows(
+        line('어종', choose('makeFish', allFish('고르기').slice(1), draft.make, v => { draft.make = v; })),
+        line('돌연변이', choose('makeMut', [['', '없음'], ...DATA.muts.map(m => [m.id, `${m.name} (값 ×${m.mult})`])], draft.makeMut, v => { draft.makeMut = v; })),
+        line('특성', choose('makeTrait', [['', '없음'], ...DATA.traits.map(t => [t.id, `${t.name} (값 ×${t.mult})`])], draft.makeTrait, v => { draft.makeTrait = v; })),
+        toggle('반짝이', 'make-shiny', draft.makeShiny, () => set('makeShiny', !draft.makeShiny)),
+        toggle('괴물 크기', 'make-giant', draft.makeGiant, () => set('makeGiant', !draft.makeGiant)),
+        with_(el('div', 'setting acts'), act('1마리 넣기', 'make:1', () => data.onMake(made(), 1), 'buy'), act('10마리 넣기', 'make:10', () => data.onMake(made(), 10)),
+          act('이 낚시터 모두에게 선물', 'make-all', () => gift('', wrap())), act('모든 낚시터에 선물', 'make-world', () => data.onGift('', wrap(), true)))),
       heading('모두에게 보여 주기', '모든 낚시터'),
-      chips(...[['fireworks', '불꽃놀이'], ['coins', '코인 비'], ['fish', '물고기 비'], ['hearts', '하트 비'], ['petals', '꽃비'], ['meteor', '유성우'], ['lightning', '번개'], ['quake', '지진']].map(([kind, name]) => act(name, 'show:' + kind, () => data.onShow(kind)))),
+      chips(...[['fireworks', '불꽃놀이'], ['coins', '코인 비'], ['fish', '물고기 비'], ['hearts', '하트 비'], ['petals', '꽃비'], ['meteor', '유성우'], ['lightning', '번개'], ['quake', '지진'], ['snow', '함박눈'], ['confetti', '색종이'], ['bubbles', '비눗방울'], ['leaves', '낙엽']].map(([kind, name]) => act(name, 'show:' + kind, () => data.onShow(kind)))),
       entry('voiceLine', '화면에 크게 띄울 말', [['크게 띄우기', (value, input) => { data.onVoice(value); input.value = draft.voice = ''; }]], 'voice'),
       chips(act('모든 낚시터 사람을 여기로 소환', 'summon-world', () => data.onSummon('', true)), act('모든 낚시터에 코인 선물', 'gift-world', () => { const what = amount(); if (what) data.onGift('', what, true); }),
         act('모든 낚시터에 고른 낚싯대', 'rod-world', () => data.onGift('', { rod: draft.rod }, true))),
@@ -561,14 +581,17 @@
       heading('이 낚시터 사람들', `${crowd.length}명`),
       rows(
         line('선물할 코인', entry('giftLine', '코인', [['모두에게 코인', () => gift('', amount())]], 'gift')),
-        line('모두에게', chips(act('행운 ×5 (10분)', 'luck-all', () => gift('', lucky)), act('레벨 +10', 'up-all', () => gift('', { up: 10 })), act('여기로 소환', 'summon-all', () => data.onSummon('')), act('10초 얼리기', 'freeze-all', () => data.onFreeze('')))),
+        line('모두에게', chips(act('행운 ×5 (10분)', 'luck-all', () => gift('', lucky)), act('레벨 +10', 'up-all', () => gift('', { up: 10 })), act('레벨 +100', 'up-more', () => gift('', { up: 100 })), act('물고기 떼 부르기 (5분)', 'school', () => data.onSchool()), act('여기로 소환', 'summon-all', () => data.onSummon('')), act('10초 얼리기', 'freeze-all', () => data.onFreeze('')))),
         line('선물할 낚싯대', choose('giftRod', LISTS.rod.map(r => [r.id, r.name]), draft.rod, v => { draft.rod = v; })),
+        line('선물할 장비', with_(el('div', 'code'), choose('giftItem', things, draft.item, v => { draft.item = v; }), act('모두에게', 'item-all', () => gift('', { item: draft.item })))),
+        line('선물할 부적 (30분)', with_(el('div', 'code'), choose('giftCharm', DATA.charms.map(c => [c.id, c.name]), draft.charm, v => { draft.charm = v; }), act('모두에게', 'charm-all', () => gift('', { charm: draft.charm, m: 30 })))),
         line('물게 해 줄 물고기 (10분)', with_(el('div', 'code'), choose('giftFish', allFish('고르기'), draft.fish, v => { draft.fish = v; }), act('모두에게', 'fish-all', () => (draft.fish ? gift('', { fish: draft.fish, m: 10 }) : toast('물고기를 먼저 골라 줘'))))),
         line('모두의 몸 크기 (10분)', chips(...SIZES.map(([n, name]) => act(name, 'size-all:' + n, () => data.onSize('', n))))),
         line('말 막기, 내보내기 시간', pick(minutes, draft.minutes, n => set('minutes', n), 'minutes'))),
       with_(el('div', 'crowd'), ...(crowd.length ? crowd.map(p => mark(with_(el('div', 'person'), el('strong', '', p.nick), el('small', '', `Lv.${lvOf(p)}`), with_(el('div', 'chips'),
         act('코인 주기', 'coin-gift', () => gift(p.id, amount())), act('행운 ×5', 'luck-gift', () => gift(p.id, lucky)),
         act('낚싯대 주기', 'rod-gift', () => gift(p.id, { rod: draft.rod })), act('레벨 +10', 'up-gift', () => gift(p.id, { up: 10 })),
+        act('장비 주기', 'item-gift', () => gift(p.id, { item: draft.item })), act('부적 주기', 'charm-gift', () => gift(p.id, { charm: draft.charm, m: 30 })), act('만든 물고기 주기', 'make-gift', () => gift(p.id, wrap())),
         act('여기로 소환', 'summon', () => data.onSummon(p.id)), act('저 사람에게 가기', 'visit', () => data.onVisit(p.id)), act('10초 얼리기', 'freeze', () => data.onFreeze(p.id)),
         act('고른 물고기 물게', 'fish-gift', () => (draft.fish ? gift(p.id, { fish: draft.fish, m: 10 }) : toast('물고기를 먼저 골라 줘'))), act('거인', 'big', () => data.onSize(p.id, 2.5)), act('꼬마', 'small', () => data.onSize(p.id, .4)), act('원래 크기', 'normal', () => data.onSize(p.id, 1)),
         act(p.muted ? '말 풀기' : '말 막기', 'mute', () => data.onAdmin(p.muted ? 'unmute' : 'mute', p.id, String(draft.minutes))),

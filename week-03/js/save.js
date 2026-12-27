@@ -16,7 +16,7 @@
     own: { rod: ['bamboo'], reel: ['basic'], bait: ['worm'], hat: ['none'], float: ['red'] },
     use: { rod: 'bamboo', reel: 'basic', bait: 'worm', hat: 'none', float: 'red' },
     plus: {}, bag: [], lastU: 0, quests: [], lastQuest: '', ach: [],
-    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0, mutant: 0, quests: 0 }, daily: '',
+    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0, mutant: 0, trait: 0, boat: 0, quests: 0 }, daily: '',
     guide: { learned: false, goal: '' } // 첫 낚시 안내를 마쳤는지, 지금 할 일이 무엇인지 (guide.js)
   });
   const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -28,7 +28,7 @@
   function bagItem(b) {
     const kind = isObj(b) && DATA.kindOf(b.name);
     if (!kind || !within(b.u, 1, Infinity) || !Number.isFinite(b.cm) || !within(b.grade, 0, 4) || !DATA.places.some(p => p.id === b.place)) return null;
-    return { u: b.u, name: b.name, cm: b.cm, rarity: kind.rarity, grade: b.grade, shiny: !!b.shiny, mut: known(DATA.muts, b.mut), trait: known(DATA.traits, b.trait), perfect: !!b.perfect, place: b.place, worth: count(b.worth), lock: !!b.lock };
+    return { u: b.u, name: kind.name, cm: b.cm, rarity: kind.rarity, grade: b.grade, shiny: !!b.shiny, mut: known(DATA.muts, b.mut), trait: known(DATA.traits, b.trait), perfect: !!b.perfect, place: b.place, worth: count(b.worth), lock: !!b.lock };
   }
 
   function questOk(q) {
@@ -43,7 +43,8 @@
     if (!isObj(raw)) return s;
     // 예전 저장에도 도감은 있었다
     if (isObj(raw.dex)) {
-      for (const [name, d] of Object.entries(raw.dex)) {
+      for (const [was, d] of Object.entries(raw.dex)) {
+        const name = Object.hasOwn(DATA.renamed, was) ? DATA.renamed[was] : was;
         if (name === '__proto__' || !isObj(d) || !Number.isFinite(d.count) || !Number.isFinite(d.maxCm)) continue;
         s.dex[name] = { count: d.count, maxCm: d.maxCm };
         if (d.shiny) s.dex[name].shiny = true;
@@ -72,7 +73,7 @@
       for (const b of raw.bag.map(bagItem)) if (b && s.bag.length < DATA.BAG_MAX && !s.bag.some(x => x.u === b.u)) s.bag.push(b);
     }
     s.lastU = Math.max(Math.floor(count(raw.lastU)), ...s.bag.map(b => b.u), 0);
-    if (Array.isArray(raw.quests)) s.quests = raw.quests.filter(questOk).slice(0, 3);
+    if (Array.isArray(raw.quests)) s.quests = raw.quests.filter(questOk).slice(0, 3).map(q => (q.name ? { ...q, name: DATA.kindOf(q.name).name } : q));
     if (typeof raw.lastQuest === 'string') s.lastQuest = raw.lastQuest;
     if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach)].filter(id => DATA.achievements.some(a => a.id === id));
     if (isObj(raw.stats)) for (const k of Object.keys(s.stats)) s.stats[k] = count(raw.stats[k]);

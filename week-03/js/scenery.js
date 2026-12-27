@@ -565,10 +565,10 @@
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, lamp, {
         uTime: Props.wind, uEye: eye, uSand: color(cfg.sand), uBed: color(cfg.bed), uStone: { value: new THREE.Color('#8f8a80').multiplyScalar(cfg.stone || 1) }, uSnow: { value: cfg.snow ? 1 : 0 }, uPlain: plain, uWet: wet, uSwash: { value: .012 + cfg.water.amp * .2 },
-        uGrain: Sky.grain, uTurf: turf, uBeach: beach
+        uGrain: Sky.grain, uTurf: turf, uBeach: beach, uOpen: { value: cfg.cave ? .12 : 1 }
       });
       s.vertexShader = 'attribute float sandy; varying float vSandy; varying vec3 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSandy = sandy; vAt = position;');
-      s.fragmentShader = `uniform sampler2D uGrain, uTurf, uBeach; uniform float uTime, uSnow, uPlain, uWet, uSwash; uniform vec3 uEye, uSand, uBed, uStone, sunLight; varying float vSandy; varying vec3 vAt;
+      s.fragmentShader = `uniform sampler2D uGrain, uTurf, uBeach; uniform float uOpen, uTime, uSnow, uPlain, uWet, uSwash; uniform vec3 uEye, uSand, uBed, uStone, sunLight; varying float vSandy; varying vec3 vAt;
         ${Sky.AIR}
         float gloss = 0.0, bumpG = 0.0;
         float grainAt(vec2 p) { return texture2D(uGrain, p / 64.0).b; }
@@ -614,7 +614,7 @@
         if (gloss > 0.01) { // 젖은 모래의 윤기
           vec3 V = normalize(uEye - vAt), N = normalize(vec3(bumpG * 0.16, 1.0, bumpG * 0.12)), R = reflect(-V, N);
           float f = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, haze(R), f * gloss * 0.8) + sunLight * (pow(max(dot(R, sunDir), 0.0), 120.0) * 0.9 + pow(max(dot(R, sunDir), 0.0), 18.0) * 0.12) * gloss;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, haze(R) * uOpen, f * gloss * 0.8) + sunLight * (pow(max(dot(R, sunDir), 0.0), 120.0) * 0.9 + pow(max(dot(R, sunDir), 0.0), 18.0) * 0.12) * gloss;
         }
         #include <fog_fragment>`);
     };
@@ -770,8 +770,15 @@
     const board = (x, y, z, s, h, cell, v) => { const l = Math.hypot(x, z), w = (rnd() - .5) * .16; stand.add(x, y - .12, z, -z / l, x / l, CELL * s, CELL * s * h, cell, [v * (1 + w), v, v * (1 - w)], rnd() < .5 ? 1 : -1); };
     const edgeTrees = [];
     let close = 0, away = 0;
-    const main = kinds.filter(k => !k.bush), scale = cfg.tall || 1;
-    for (const [i, [x, z, s, ry]] of (cfg.grove || []).entries()) { main[i % main.length].list.push({ x, y: height(x, z) - .1, z, s, h: 1.1, ry, c: tint(1) }); room(x, z, 3); } // 가까이에 골라 심은 나무
+    const main = kinds.filter(k => !k.bush), scale = cfg.tall || 1, picked = cfg.petals ? main.slice(1) : main; // 벚꽃 연못 가까이에는 솔을 심지 않는다
+    for (const [i, [x, z, s, ry]] of (cfg.grove || []).entries()) { picked[i % picked.length].list.push({ x, y: height(x, z) - .1, z, s, h: 1.1, ry, c: tint(1) }); room(x, z, 3); } // 가까이에 골라 심은 나무
+    // 물에 발을 담근 나무. 배가 다니는 물 안의 것은 cfg.block 과 맞아야 해서 자리를 정해 두고, 그 너머만 흩어 심는다
+    for (const [i, [x, z, s]] of (cfg.wade || []).entries()) { main[i % main.length].list.push({ x, y: -.08, z, s, h: 1.08, ry: i * 1.7, c: tint(1) }); room(x, z, 5.4); }
+    for (let i = 0, n = 0; cfg.wade && i < 600 && n < (low ? 5 : 13); i++) {
+      const x = (rnd() < .5 ? -1 : 1) * span(9, 44), z = span(-54, -11), s = span(1.5, 2.5);
+      if (height(x, z) > -.2 || (z > -36 && Math.abs(x) < 31) || !room(x, z, 5.4)) continue;
+      pick(main).list.push({ x, y: -.08, z, s, h: span(.95, 1.2), ry: rnd() * 7, c: tint(span(.86, 1.05)) }); n++;
+    }
     for (let i = 0; i < 9000; i++) {
       const x = span(-94, 94), z = span(-70, 76), y = height(x, z), dist = Math.hypot(x, z), near_ = dist < reach;
       if (y < .22 || (near_ ? close > cfg.trees * (low ? .24 : .5) : away > cfg.trees * (low ? .8 : 2))) continue;
@@ -839,7 +846,7 @@
 
     // 풀: 풀밭 전체에 짧은 풀, 군데군데 키 큰 포기
     const grass = [], clumps = [], sand = sandOf(cfg, LAND), dry = cfg.tuft && cfg.tuft.map(c => tone(c)), fireplace = [-6.5, 3];
-    const total = (low ? 2700 : best ? 21000 : 11500) * (cfg.snow ? .16 : cfg.barren ? .1 : 1);
+    const total = (low ? 2700 : best ? 21000 : 11500) * (cfg.snow ? .16 : cfg.cave ? 0 : cfg.barren ? .1 : 1);
     for (let i = 0; i < total; i++) {
       const u = span(-1, 1), x = u * (9 + 22 * Math.abs(u)), z = -2.9 + Math.pow(rnd(), 1.25) * 29, y = height(x, z), bare = sand(x, z, y);
       if (y < .2 || bare > .5 || near(x, z, fireplace, 1.5)) continue;
@@ -848,12 +855,13 @@
       const c = dry ? pick(dry) : hue(x, z, y), v = span(.88, 1.16), w = (rnd() - .4) * .22;
       grass.push({ x, y: y - .012, z, s: (.085 + thick * .1 + lush * .07 + rnd() * .04) * (1 - bare * .7), h: span(.85, 1.25), ry: rnd() * 7, c: tint(c[0] * v * (1 + w), c[1] * v, c[2] * v * (1 - w * .6)) });
     }
-    for (let i = 0; i < (low ? 90 : 330); i++) {
+    for (let i = 0; i < (cfg.cave ? 0 : low ? 90 : 330); i++) {
       const shore_ = i % 3 === 0, over = cfg.farBank && i % 4 === 1, x = shore_ ? span(-26, 26) : over ? span(-46, 46) : span(-27, 27), z = shore_ ? bankZ(x) + span(1, 2.4) : over ? bankFar(x) - rnd() * 2.6 : span(-1, 24), y = height(x, z);
       if (y < .16 || Math.abs(x - trail(z)) < 1.3 || near(x, z, fireplace, 2) || (cfg.beach && z < 6) || (Math.abs(x - D.x) < 1.7 && z < 0) || ((cfg.snow || cfg.barren) && rnd() < .6)) continue;
       const c = dry ? pick(dry) : hue(x, z, y), n = 2 + Math.floor(rnd() * 4), start = Math.abs(x) < 12 && z < 2.5 ? .62 : 1; // 시작하는 자리의 풀은 물을 가리지 않게 낮게
       for (let k = 0; k < n; k++) { const v = span(.8, 1.05); clumps.push({ x: x + span(-.4, .4), y: y - .02, z: z + span(-.3, .3), s: span(.3, .62) * start, h: span(.9, 1.2), ry: rnd() * 7, c: tint(c[0] * v * 1.08, c[1] * v, c[2] * v * .82) }); }
     }
+    if (cfg.cave) for (const list of [grass, clumps]) list.push({ x: 0, y: -9, z: 0, s: .01, c: tint(1) }); // 풀이 없는 곳
     const lawn = meadow(tussock(rnd, { blades: low ? 7 : 9, wide: .05, spread: .55, arch: .75 }), blade(eye), grass, 5, 34);
     const wild = meadow(tussock(rnd, { blades: low ? 9 : 16, wide: .02, spread: .16, arch: .7 }), blade(eye, true), clumps, 11, 60);
     scene.add(lawn, wild);
@@ -967,6 +975,85 @@
     return h.done();
   }
 
+  // ---- 수정 동굴 ----
+  const ROCK = {
+    vertexShader: 'varying vec3 vN, vAt, vGlow; varying vec2 vUv; void main() { vN = normal; vAt = position; vGlow = color; vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D crag; uniform vec3 hole, day, dusk; uniform float wide; varying vec3 vN, vAt, vGlow; varying vec2 vUv;
+      void main() {
+        vec4 a = texture2D(crag, vUv), b = texture2D(crag, vUv.yx * 2.7 + 0.3);
+        float gap = distance(vAt, hole) - wide * (0.84 + a.b * 0.34);
+        if (gap < 0.0) discard; // 뚫린 천장
+        vec3 N = normalize(vN), T = normalize(cross(vec3(0.0, 1.0, 0.001), N)), B = cross(N, T);
+        vec3 n = normalize(N - T * ((a.r - 0.5) * 2.6 + (b.r - 0.5) * 1.5) - B * ((a.g - 0.5) * 2.6 + (b.g - 0.5) * 1.5));
+        vec3 to = hole - vAt; float d = length(to), far = distance(cameraPosition, vAt);
+        vec3 c = vec3(0.43, 0.42, 0.47) * (0.62 + (a.b + b.b * 0.5) * 0.75);
+        c *= dusk * (0.62 + 0.38 * n.y) + vGlow * (0.55 + 0.6 * max(0.0, dot(n, normalize(vec3(-vAt.x, 6.0, 4.0 - vAt.z))))) + day * (max(dot(n, to / d), 0.0) * 0.85 + 0.06) / (1.0 + d * d / 700.0);
+        c += day * smoothstep(3.2, 0.0, gap) * 0.22 * (0.5 + a.b);
+        gl_FragColor = vec4(mix(c, vec3(0.05, 0.09, 0.19), smoothstep(30.0, 130.0, far) * 0.45), 1.0);
+      }`
+  };
+  function cavern({ scene, low, rnd, height, crag }) {
+    const P = Props, span = (a, b) => a + rnd() * (b - a), mid = new THREE.Vector3(0, -2, -18), size = new THREE.Vector3(56, 27, 62), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const shell = (a, e) => { // a 는 0 이 물 건너편, e 는 높이
+      const x = Math.sin(a) * Math.cos(e), y = Math.sin(e), z = -Math.cos(a) * Math.cos(e), k = 1 + (ridge(x * 2.1 + 4, z * 2.1 + y * 1.7, 4) - .42) * .34 + (noise(x * 3.1 + 9, z * 3.1 + y * 4) - .5) * .2;
+      return v3(mid.x + x * size.x * k, mid.y + y * size.y * k, mid.z + z * size.z * k);
+    };
+    const hole = shell(-.2, 1.04), wide = 11.5, INK = ['#2fc4ff', '#4d86ff', '#9a5cff', '#cf62f2', '#36e6cf'].map(c => new THREE.Color(c)), gems = [], deep = [], lights = [], up = v3(0, 1, 0);
+    const grow = (p, s, ink, dir, list = gems) => { const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir || up).multiply(new THREE.Quaternion().setFromAxisAngle(up, rnd() * 7))); list.push({ x: p.x, y: p.y, z: p.z, s, h: span(.9, 1.2), rx: e.x, ry: e.y, rz: e.z, c: ink.clone().lerp(INK[Math.floor(rnd() * 5)], .25) }); };
+    const spots = [];
+    for (const [x, z, s, k] of [[-15.5, -20, 4.4, 0], [19, -25, 5.6, 2], [-25, -37, 7, 3], [5, -50, 7.5, 1], [31, -13, 4.6, 0], [-31, -12, 5, 2], [-10.5, 1.5, 1.1, 4], [11, .2, 1.3, 2], [-14, 6, 1.6, 0], [15, 6, 1.8, 3]]) {
+      const p = v3(x, Math.max(-.7, height(x, z)) - .05, z);
+      grow(p, s, INK[k]); lights.push([v3(x, p.y + s * .6, z), INK[k], s]); spots.push(p);
+      for (let i = 0; i < 4; i++) { const a = rnd() * 7, r = s * span(.4, .8); grow(v3(x + Math.cos(a) * r, p.y - .05, z + Math.sin(a) * r), s * span(.22, .45), INK[k]); }
+    }
+    for (let i = 0; i < (low ? 14 : 26); i++) { // 벽에서 안쪽으로 자란 것
+      const a = (rnd() * 2 - 1) * 1.9, e = span(.08, .75), p = shell(a, e), s = span(1.6, 4.6), k = Math.floor(rnd() * 5);
+      if (p.distanceTo(hole) < 17) continue;
+      const dir = mid.clone().setY(6).sub(p).normalize().add(v3(0, .5, 0)).normalize();
+      grow(p, s, INK[k], dir); grow(p.clone().add(v3(span(-2, 2), span(-1, 1), span(-1, 1))), s * .5, INK[k], dir); lights.push([p.addScaledVector(dir, s), INK[k], s]);
+    }
+    for (let i = 0; i < (low ? 40 : 110); i++) { const j = i % 11, x = Math.sin(j * 2.4 + 1) * 15 + span(-1.4, 1.4), z = -7.5 - j * 1.25 + span(-1, 1), y = height(x, z); if (y < -.7 && Math.abs(x - 5.5) > .4) grow(v3(x, y, z), span(.35, 1), INK[j % 5], null, deep); }
+    // 바위마다 둘레 수정의 빛이 배어 있다
+    const lit = p => { const c = [0, 0, 0]; for (const [q, ink, s] of lights) { const w = s * 3.1 / (7 + p.distanceToSquared(q)); c[0] += ink.r * w; c[1] += ink.g * w; c[2] += ink.b * w; } return c.map(v => Math.min(1.5, v)); };
+    const pos = [], col = [], uv = [], idx = [], nor = [], A = low ? 72 : 144, E = low ? 26 : 50;
+    for (let i = 0; i <= A; i++) for (let j = 0; j <= E; j++) { const a = (i / A * 2 - 1) * PI, p = shell(i === A ? -PI : a, -.12 + j / E * (PI / 2 + .12)); pos.push(p.x, p.y, p.z); col.push(...lit(p)); uv.push(i / A * 7, j / E * 2.4); if (i < A && j < E) { const k = i * (E + 1) + j; idx.push(k, k + E + 1, k + 1, k + 1, k + E + 1, k + E + 2); } }
+    const wall = shape({ position: pos, color: col, uv }, idx);
+    wall.computeVertexNormals();
+    const n = wall.attributes.normal;
+    for (let i = 0; i < n.count; i++) if (n.getX(i) * (mid.x - pos[i * 3]) + n.getY(i) * (mid.y - pos[i * 3 + 1]) + n.getZ(i) * (mid.z - pos[i * 3 + 2]) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+    // 종유석과 석순
+    const spike = (p, len, r, down) => {
+      const S = 9, R = 7, base = pos2.length / 3;
+      for (let j = 0; j <= R; j++) for (let k = 0; k <= S; k++) {
+        const t = j / R, a = k / S * PI * 2, q = r * (Math.pow(1 - t, 1.25) + .03) * (1 + .22 * Math.sin(t * 17 + r * 9) * (1 - t) + .16 * Math.sin((k % S) * 2.1 + r * 5)), x = p.x + Math.cos(a) * q, z = p.z + Math.sin(a) * q, y = p.y + (down ? -t : t) * len;
+        pos2.push(x, y, z); nor.push(Math.cos(a), down ? -.25 : .25, Math.sin(a)); col2.push(...lit(v3(x, y, z).multiplyScalar(1))); uv2.push(k / S * 1.2 + r, t * len / 11);
+        if (j < R && k < S) { const m = base + j * (S + 1) + k; idx2.push(m, m + 1, m + S + 1, m + 1, m + S + 2, m + S + 1); }
+      }
+    }, pos2 = [], col2 = [], uv2 = [], idx2 = [];
+    for (let i = 0; i < (low ? 44 : 96); i++) { const a = (rnd() * 2 - 1) * (i % 3 ? 1.1 : 2.6), p = shell(a, span(.42, 1.35)), len = span(2.5, 6) + (rnd() < .25 ? 5 : 0); if (p.distanceTo(hole) > 17.5) spike(p.add(v3(0, 1, 0)), len, len * span(.11, .19), true); }
+    for (let i = 0; i < 26; i++) { const a = (rnd() * 2 - 1) * 1.5, p = shell(a, .02).lerp(mid, span(.1, .42)), len = span(1.6, 6); if (Math.abs(p.x) > 14 || p.z < -44) spike(v3(p.x, -1.2, p.z), len + 1, len * span(.2, .3)); }
+    const uniforms = { crag, hole: { value: hole }, wide: { value: wide }, day: color(), dusk: { value: new THREE.Color('#222b4c') } }, skin = new THREE.ShaderMaterial(Object.assign({ uniforms, vertexColors: true, side: THREE.DoubleSide }, ROCK));
+    for (const g of [wall, shape({ position: pos2, normal: nor, color: col2, uv: uv2 }, idx2)]) { const m = new THREE.Mesh(g, skin); m.frustumCulled = false; m.renderOrder = 7; scene.add(m); }
+    // 수정
+    const glass = P.gem(), sets = [gems, deep].map((list, i) => { const m = P.scatter(P.crystal(9 + i * 8), glass, list, false); m.receiveShadow = false; scene.add(m); return m; });
+    // 뚫린 천장에서 물까지 내려오는 빛기둥
+    const foot = v3(-4.5, .06, -33), axis = hole.clone().sub(foot), tall = axis.length(), light = { value: new THREE.Color() };
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(wide * .62, wide * .46, tall * 1.4, 40, 1, true).translate(0, tall * .4, 0), new THREE.ShaderMaterial({
+      uniforms: { light, time: P.wind }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying float vY, vA, vUp; varying vec3 vN, vTo; void main() { vY = uv.y; vUp = (modelMatrix * vec4(position, 1.0)).y; vA = uv.x; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vTo = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: `uniform vec3 light; uniform float time; varying float vY, vA, vUp; varying vec3 vN, vTo;
+        void main() {
+          float soft = pow(abs(dot(normalize(vN), normalize(vTo))), 2.2), a = vA * 6.2831853;
+          float ray = 0.62 + 0.2 * sin(a * 7.0 + time * 0.13) + 0.18 * sin(a * 17.0 - time * 0.21);
+          gl_FragColor = vec4(light * soft * ray * mix(0.95, 0.8, vY) * smoothstep(0.0, 2.5, vUp), 1.0);
+        }` }));
+    beam.position.copy(foot); beam.quaternion.setFromUnitVectors(up, axis.normalize()); beam.renderOrder = 11; beam.frustumCulled = false;
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(wide * .6, 40).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: { light }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 light; varying vec2 vAt; void main() { gl_FragColor = vec4(light * pow(max(0.0, 1.0 - length(vAt)), 1.8) * 0.4, 1.0); }' }));
+    pool.position.copy(foot); pool.renderOrder = 3;
+    scene.add(beam, pool);
+    return { hide: [sets[1], pool], halos: lights.map(([p, ink, s]) => ({ p, ink, s })), foot, update(open) { uniforms.day.value.copy(open).multiplyScalar(1.5); light.value.copy(open).multiplyScalar(1.5); } };
+  }
+
   // 이 장소의 나무들. leafy 는 사진 찍을 잎 달린 모양, near 는 가까이 심는 모양
   function species(cfg, low) {
     const P = Props, birch = cfg.far.birch || 0, list = [], add = (leafy, plain, share, mean, more) => list.push(Object.assign({ core: leafy.core, leaves: leafy.leaves, near: low ? { core: plain() } : leafy, share, mean, list: [] }, more));
@@ -976,9 +1063,10 @@
       list.total = 1;
       return list;
     }
-    if (cfg.palms) for (const [i, c] of cfg.palms.entries()) add(P.palmLeaf(...c, 7 + i * 13), () => P.palmTree(...c, 7 + i * 13), 1 / cfg.palms.length, c[0]);
+    if (cfg.mires) for (const [i, c] of cfg.mires.entries()) add(P.mireLeaf(...c, 5 + i * 9), () => P.mireTree(...c), 1 / cfg.mires.length, c[0]);
+    else if (cfg.palms) for (const [i, c] of cfg.palms.entries()) add(P.palmLeaf(...c, 7 + i * 13), () => P.palmTree(...c, 7 + i * 13), 1 / cfg.palms.length, c[0]);
     else cfg.pines.forEach(c => add(P.pineLeaf(...c, cfg.snow), () => P.pine(...c, cfg.snow), cfg.pineShare * (1 - birch) / cfg.pines.length, c[1]));
-    if (!cfg.palms && cfg.pineShare < 1) cfg.leaves.forEach((c, i) => add(P.broadLeaf(...c, 5 + i * 11), () => P.broad(...c), (1 - cfg.pineShare) * (1 - birch) / cfg.leaves.length, c[0]));
+    if (!cfg.palms && !cfg.mires && cfg.pineShare < 1) cfg.leaves.forEach((c, i) => add(P.broadLeaf(...c, 5 + i * 11), () => P.broad(...c), (1 - cfg.pineShare) * (1 - birch) / cfg.leaves.length, c[0]));
     if (birch) add(P.birchLeaf(...cfg.far.birchTone), () => P.birch(...cfg.far.birchTone), birch, cfg.far.birchTone[0]);
     const shrub = [cfg.leaves[0][0], cfg.snow ? '#6f8f84' : cfg.grass[1]];
     add(P.bushLeaf(...shrub), () => P.bush(...shrub), .1, shrub[0], { bush: true });
@@ -992,11 +1080,12 @@
     const name = low ? 'low' : 'high', same = prints[name] || (prints[name] = { turf: { value: printTurf(renderer, low) }, beach: { value: printTile(renderer, BEACH, low) }, crag: { value: printTile(renderer, CRAG, low) } });
     const all = Object.assign({ lamp, eye, heat, kinds, trees, card, canopy: printCanopy(renderer, trees, rnd, low) }, same, o), wet = ground(all);
     if (f.shore) prints_.push(shore(all));
-    scene.add(mountains(all, f, f.seed || 0));
-    const near = plants(all);
+    if (!cfg.cave) scene.add(mountains(all, f, f.seed || 0));
+    const near = plants(all), cave = cfg.cave && cavern(all);
+    if (cave) near.hide.push(...cave.hide);
     for (const k of kinds) { k.core.dispose(); k.leaves.dispose(); } // 사진을 찍느라 올린 원본. 심은 나무는 꼭짓점을 다시 올려 쓴다
     return {
-      hide: near.hide, // 물에 비치지 않아도 되는 것
+      cave, hide: near.hide, // 물에 비치지 않아도 되는 것
       update(env, camera) {
         lamp.sunLight.value.copy(env.sunColor).multiplyScalar(env.sunInt);
         lamp.skyLight.value.copy(env.hemiSky).multiplyScalar(env.hemiInt);
@@ -1009,6 +1098,7 @@
         lamp.fogFar.value = env.fogFar;
         wet.value = env.rain;
         heat.value = env.night;
+        if (cave) cave.update(env.open);
         eye.value.copy(camera.position);
         near.thin(camera.position);
       },

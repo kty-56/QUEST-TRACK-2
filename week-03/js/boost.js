@@ -5,7 +5,7 @@
   const NAMES = { luck: '행운', coin: '코인', xp: '경험치', bite: '입질', big: '대물', shiny: '반짝이', mutant: '돌연변이' };
   const KEYS = Object.keys(NAMES), MAX = 100, LUCK_MAX = 100, MIN = 60000, LONGEST = 1440;
   const WEATHER = ['auto', 'clear', 'cloudy', 'rain', 'fog'], TIME = { auto: null, dawn: 6, day: 12, dusk: 18.4, night: 23 };
-  const SHOWS = ['fireworks', 'coins', 'fish', 'hearts', 'petals', 'meteor', 'lightning', 'quake'];
+  const SHOWS = ['fireworks', 'coins', 'fish', 'hearts', 'petals', 'meteor', 'lightning', 'quake', 'snow', 'confetti', 'bubbles', 'leaves'];
   const SIZES = [.4, 1, 2.5, 6]; // 꼬마, 보통, 거인, 산만 한 거인
   const HELD = ['event', 'sky', 'contest', 'crown']; // 켜 두면 끝날 때까지 이어지는 명령
   const none = () => ({ luck: 1, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1 });
@@ -16,11 +16,15 @@
     try { d = JSON.parse(text); } catch (e) { return null; }
     if (!d || typeof d !== 'object') return null;
     const whole = (x, hi) => (Number.isInteger(x) && x >= 1 && x <= hi ? x : null), m = whole(d.m, LONGEST);
+    const id = x => (typeof x === 'string' && /^[a-z]{1,12}$/.test(x) ? x : '');
     if (act === 'gift') {
       const coin = Num.tally(d.coin), luck = whole(d.luck, LUCK_MAX), up = whole(d.up, 1000000);
       if (coin) return { coin };
       if (up) return { up };
       if (typeof d.rod === 'string') return /^[a-z]{1,12}$/.test(d.rod) ? { rod: d.rod } : null;
+      if (typeof d.item === 'string') return /^(reel|bait|hat|float):[a-z]{1,12}$/.test(d.item) ? { item: d.item } : null;
+      if (typeof d.charm === 'string') return /^[a-z]{1,12}$/.test(d.charm) && m ? { charm: d.charm, m } : null;
+      if (typeof d.make === 'string') return d.make && d.make.length <= 16 ? { make: d.make, mut: id(d.mut), trait: id(d.trait), shiny: d.shiny === 1 ? 1 : 0, giant: d.giant === 1 ? 1 : 0 } : null;
       if (typeof d.fish === 'string') return m && d.fish.length <= 16 ? { fish: d.fish, m } : null;
       return luck && m ? { luck, m } : null;
     }
@@ -28,6 +32,7 @@
       const spot = Number.isFinite(d.x) && Number.isFinite(d.z) ? { x: d.x, z: d.z } : {}, place = typeof d.place === 'string' && /^[a-z]{1,12}$/.test(d.place) ? { place: d.place } : {};
       return 'x' in spot || place.place ? Object.assign(spot, place) : null;
     }
+    if (act === 'school') return Number.isFinite(d.x) && Number.isFinite(d.z) && Math.abs(d.x) <= 28 && d.z >= -34 && d.z <= -6 && m && m <= 10 ? { x: d.x, z: d.z, m } : null;
     if (act === 'size') return SIZES.includes(d.n) && m ? { n: d.n, m } : null;
     if (act === 'freeze') return whole(d.s, 60) ? { s: d.s } : null;
     if (act === 'show') return SHOWS.includes(d.kind) ? { kind: d.kind } : null;

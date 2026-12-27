@@ -442,6 +442,42 @@
       g.fillStyle = fade; g.fillRect(0, 0, width, height);
     }
     place();
+    if (mut === 'galaxy') {
+      g.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 6; i++) {
+        const [x, y] = b.at(.1 + i * .16, (rand() - .5) * 1.4), r = 50 + rand() * 60, haze = g.createRadialGradient(x, y, 0, x, y, r);
+        haze.addColorStop(0, ['rgba(255,90,200,.6)', 'rgba(70,120,255,.65)', 'rgba(150,80,255,.6)'][i % 3]); haze.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = haze; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      g.fillStyle = '#fff';
+      for (let i = 0; i < 70; i++) { const [x, y] = b.at(rand(), (rand() - .5) * 2); g.globalAlpha = .4 + rand() * .6; g.beginPath(); g.arc(x, y, .8 + rand() * 1.8, 0, TAU); g.fill(); }
+      g.globalAlpha = 1;
+    }
+    if (mut === 'aurora' || mut === 'candy') {
+      g.globalCompositeOperation = 'source-atop'; g.lineCap = 'round';
+      const hues = mut === 'aurora' ? ['rgba(92,255,180,.55)', 'rgba(150,100,255,.5)', 'rgba(60,220,240,.5)'] : ['rgba(255,150,205,.6)', 'rgba(150,220,255,.65)', 'rgba(255,240,250,.6)'];
+      for (let k = 0; k < 7; k++) {
+        g.strokeStyle = hues[k % 3]; g.lineWidth = mut === 'aurora' ? 13 : 20; g.beginPath();
+        for (let i = 0; i <= 8; i++) { const v = i / 4 - 1, [x, y] = b.at(Math.min(1, .06 + k * .14 + Math.sin(v * 2.6 + k) * .05), v); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+    }
+    if (mut === 'lava') {
+      g.globalCompositeOperation = 'source-atop'; g.lineCap = g.lineJoin = 'round'; g.shadowColor = '#ff5a1c'; g.shadowBlur = 10;
+      for (let i = 0; i < 13; i++) {
+        let u = rand() * .95, v = (rand() - .5) * 1.6;
+        g.beginPath(); g.moveTo(...b.at(u, v));
+        for (let j = 0; j < 4; j++) { u = Math.min(1, Math.max(0, u + (rand() - .4) * .09)); v += (rand() - .5) * .7; g.lineTo(...b.at(u, Math.max(-1, Math.min(1, v)))); }
+        g.strokeStyle = '#ff5a1c'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#ffd86a'; g.lineWidth = 1.8; g.stroke();
+      }
+      g.shadowBlur = 0;
+    }
+    if (mut === 'zombie') {
+      g.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 7; i++) { const [x, y] = b.at(.12 + rand() * .75, (rand() - .5) * 1.5); g.fillStyle = i % 2 ? 'rgba(92,40,60,.6)' : 'rgba(40,60,28,.6)'; g.beginPath(); g.ellipse(x, y, 10 + rand() * 18, 7 + rand() * 11, rand() * 3, 0, TAU); g.fill(); }
+      g.strokeStyle = '#1c1818'; g.lineWidth = 2.6; g.lineCap = 'round';
+      for (const at of [.36, .62]) for (let i = 0; i <= 6; i++) { const [x, y] = b.at(at + i * .012, i / 4.3 - .7); if (i < 6) { g.beginPath(); g.moveTo(x, y); g.lineTo(...b.at(at + (i + 1) * .012, (i + 1) / 4.3 - .7)); g.stroke(); } g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.stroke(); }
+    }
     if (mut === 'crystal') {
       g.globalCompositeOperation = 'source-atop';
       for (let i = 0; i < 16; i++) {
@@ -456,7 +492,7 @@
       g.shadowBlur = 0;
     }
     g.globalCompositeOperation = 'source-over';
-    if (mut === 'gold' || mut === 'crystal' || mut === 'rainbow') {
+    if (mut === 'gold' || mut === 'crystal' || mut === 'rainbow' || mut === 'galaxy') {
       g.fillStyle = '#fffdf0'; g.shadowColor = DATA.mutOf(mut).color; g.shadowBlur = 9;
       for (let i = 0; i < 6; i++) star(g, ...b.at(.1 + i * .15 + rand() * .04, (rand() - .5) * 2.3), 5 + rand() * 9);
       g.shadowBlur = 0;
@@ -530,6 +566,9 @@
     map: '<path d="M9 5L3.8 7v12.3L9 17.3l6 2 5.2-2V5L15 7z"/><path d="M9 5v12.3M15 7v12.3"/>',
     menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    home: '<path d="M13.5 4.500H19v15h-5.500"/><path d="M4 12h10.500M8 7.800L3.800 12 8 16.200"/>',
+    boat: '<path d="M3 13h18l-3 5.500H6.500z"/><path d="M8 13V9.500h5.500L16 13M10.500 9.500V5.500"/>',
+    mouse: '<rect x="7" y="3.500" width="10" height="17" rx="5"/><path d="M12 3.500v6M7 9.500h10"/>',
     chat: '<path d="M4 6.5C4 5.7 4.7 5 5.5 5h13c.8 0 1.5.7 1.5 1.5v8c0 .8-.7 1.5-1.5 1.5H11l-4.5 3.5V16h-1c-.8 0-1.5-.7-1.5-1.5z"/><path d="M8 9h8M8 12h5"/>',
     emote: '<circle cx="12" cy="12" r="8"/><path d="M8.3 13.5c1.6 3.2 5.8 3.2 7.4 0M9 9.5v.4M15 9.5v.4"/>',
     lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5M12 14v2"/>',
@@ -587,7 +626,7 @@
     glow: '<circle cx="32" cy="34" r="24" fill="#7dffb0" fill-opacity=".1"/><circle cx="32" cy="34" r="17" fill="#7dffb0" fill-opacity=".18"/>' + HOOK + '<path d="M41 18c-9 3-6 10-3 13s2 10-6 11-10 5-9 9" stroke="#1f8f5a" stroke-width="8"/><path d="M41 18c-9 3-6 10-3 13s2 10-6 11-10 5-9 9" stroke="#8dffbe" stroke-width="4.6"/>',
     crab: '<path d="M14 40l-7 5M15 46l-6 7M50 40l7 5M49 46l6 7M20 50l-3 7M44 50l3 7" stroke="#7d5a34" stroke-width="3"/><path d="M18 32C10 30 7 22 10 14c4 1 5 4 5 7 2-2 5-3 7-2 0 6-1 9-4 13zM46 32c8-2 11-10 8-18-4 1-5 4-5 7-2-2-5-3-7-2 0 6 1 9 4 13z" fill="#a8764a"/><ellipse cx="32" cy="41" rx="18" ry="12.500" fill="#6b4c2c"/><ellipse cx="32" cy="39.500" rx="17" ry="11" fill="#a07444"/><path d="M22 36c5-4 14-5 20 0M27 44c3 2 7 2 10 0" stroke="#5d4125" stroke-width="1.6"/><path d="M27 30v-5M37 30v-5" stroke="#6b4c2c" stroke-width="2"/><circle cx="27" cy="24" r="2.300" fill="#1b1210"/><circle cx="37" cy="24" r="2.300" fill="#1b1210"/>',
     fairy: '<path d="M25 10h14v7l3 5v28c0 4-3 6-6 6h-8c-3 0-6-2-6-6V22l3-5z" fill="#dfeeff" fill-opacity=".22" stroke="#dbe6f6" stroke-width="2"/><path d="M24 7h16v6H24z" fill="#a8743c"/><path d="M23.500 34c5-3 12 3 17 0v16c0 3-2 4.500-4.500 4.500h-8c-3 0-4.500-2-4.500-4.500z" fill="#c78af0"/><path d="M23.500 34c5-3 12 3 17 0" stroke="#f0d0ff" stroke-width="2"/>' + star4(31, 44, 5) + star4(37, 28, 3.4, '#ffd0f4') + star4(50, 18, 5, '#ffd0f4') + star4(12, 30, 4),
-    cosmic: '<path d="M58 5L36 27M60 16L42 32M47 4L32 21" stroke="#7da8ff" stroke-opacity=".7" stroke-width="2.4"/><path d="M12 42l8-15 14-3 10 9-1 14-12 11-14-3z" fill="#2c2358"/><path d="M12 42l8-15 9 13zM29 40l5-16 10 9zM29 40l14 7-12 11zM29 40l-12 15" fill="#6a4ad0"/><path d="M20 27l14-3-5 16z" fill="#b9a0ff"/><path d="M29 40l15-7-1 14z" fill="#4aa8e0"/>' + star4(16, 14, 5) + star4(52, 50, 4, '#bfe0ff')
+    cosmic: '<path d="M44 8L18 44c-3 5 1 9 5 6l27-34c3-5-2-11-6-8z" fill="#5d7486"/><path d="M44 8L18 44c-2 3-1 6 1 7 2-9 14-24 28-42-1-1-2-2-3-1z" fill="#e6eef2"/><path d="M40 16L24 39M45 17L28 41" stroke="#ff6a8a" stroke-width="2.6"/><circle cx="43.5" cy="14" r="2.6" fill="#fff"/><circle cx="43.5" cy="14" r="1.3" fill="#101617"/><path d="M47 9l4-4M19 49l-4 4" stroke="#c9d6dd" stroke-width="2"/><path d="M15 53c-5 3-4 8 0 8 3 0 5-3 3-6M51 5c5 3 7 10 4 14l-3-2" stroke="#c9d6dd" stroke-width="2"/>'
   });
   const HATS = {
     bucket: c => `<path d="M8 46c2-8 8-12 24-12s22 4 24 12c-10 6-38 6-48 0z" fill="${mix(c, '#05090a', .25)}"/><path d="M18 38l3-19c5-4 17-4 22 0l3 19c-8 4-20 4-28 0z" fill="${c}"/><path d="M19 32c8 4 18 4 26 0l1 6c-8 4-20 4-28 0z" fill="${mix(c, '#05090a', .4)}"/><path d="M24 20c5-2 11-2 16 0" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>`,
@@ -621,7 +660,10 @@
     sea: ['#7fbfe8', '<path d="M0 27h72v21H0z" fill="#1f5f96"/><path d="M46 30l3-22h7l3 22z" fill="#f3f0e6"/><path d="M47.6 18h10l.8 6H46.8z" fill="#d9545a"/><path d="M47.5 4h10v5h-10z" fill="#33434c"/><path d="M57 6l15-4v9z" fill="#fff0b0" fill-opacity=".75"/><path d="M36 34c4-6 28-6 36-1v5H34z" fill="#4c5a5f"/><path d="M0 35c5-4 9 3 15 0s9 3 15 0M0 43c6-4 10 3 17 0s11 3 18 0 12 3 18 0 12 2 19 0" stroke="#d8eefb" stroke-width="1.6"/>'],
     glacier: ['#24406e', '<path d="M0 10c18-12 34 8 72-6v9C40 26 22 4 0 20z" fill="#6ff0c8" fill-opacity=".5"/><path d="M8 18c18-10 30 6 60-6v5C40 28 24 10 8 24z" fill="#a78bf0" fill-opacity=".45"/><path d="M0 32l16-18 10 11 14-19 14 18 7-7 11 13v18H0z" fill="#9fc0dc"/><path d="M40 6l8 10-5 2-3-3-6 4-1-3zM16 14l6 7-5 1-3 3-4-4z" fill="#f7fbff"/><path d="M0 33h72v15H0z" fill="#4f8fb8"/><path d="M6 38l10-2 8 4-9 3zM40 41l14-3 9 4-12 4z" fill="#eaf6fc"/>'],
     reef: ['#7fd4ea', '<circle cx="58" cy="10" r="5" fill="#fff6c8"/><path d="M0 24h72v24H0z" fill="#1fb0b4"/><path d="M0 36c14-6 30-4 44 0s20 4 28 1v11H0z" fill="#62dcc8"/><path d="M4 26c4-9 26-10 32 0z" fill="#f4e6b8"/><path d="M18 21c1-7 0-10-3-15" stroke="#8a5f34" stroke-width="2.2"/><path d="M15 6c-5-3-9-1-11 3 4-1 7-1 11-3zM15 6c-1-4-5-6-9-5 3 2 6 3 9 5zM15 6c5-4 10-2 12 2-5-1-8 0-12-2zM15 6c2-4 6-5 10-4-4 1-7 3-10 4z" fill="#2f8f4c"/><path d="M46 44c-1-6 2-8 1-12M50 44c1-5-1-6 3-10M56 45c-2-4 0-6-1-9M60 45c1-4 3-4 3-8" stroke="#ff7a6a" stroke-width="2.4"/><path d="M30 42l6-3 1 6z" fill="#ffc62e"/>'],
-    volcano: ['#5a2a34', '<path d="M0 18c16-8 30-2 40-10s22-6 32-4v20H0z" fill="#3c2028"/><path d="M8 34l20-24h12l22 24z" fill="#241a1e"/><path d="M28 10h12l-3 3-3-1-3 2z" fill="#ff9a3c"/><path d="M34 11c-2 6 3 8 0 13s2 6 0 10" stroke="#ff5a1c" stroke-width="2.6"/><path d="M34 11c-2 6 3 8 0 13" stroke="#ffd25c" stroke-width="1"/><path d="M30 8c-4-4 2-7 7-6 8 1 12-2 18 1-6 1-8 5-14 4-4 0-7 0-11 1z" fill="#6a5058"/><path d="M0 33h72v15H0z" fill="#1c3a40"/><path d="M24 36h20M20 40h28M28 44h14" stroke="#ff7a2c" stroke-width="1.6"/><path d="M0 48l6-9 7 4 5 5zM54 48l6-7 5 2 7-4v9z" fill="#0f0d10"/>']
+    volcano: ['#5a2a34', '<path d="M0 18c16-8 30-2 40-10s22-6 32-4v20H0z" fill="#3c2028"/><path d="M8 34l20-24h12l22 24z" fill="#241a1e"/><path d="M28 10h12l-3 3-3-1-3 2z" fill="#ff9a3c"/><path d="M34 11c-2 6 3 8 0 13s2 6 0 10" stroke="#ff5a1c" stroke-width="2.6"/><path d="M34 11c-2 6 3 8 0 13" stroke="#ffd25c" stroke-width="1"/><path d="M30 8c-4-4 2-7 7-6 8 1 12-2 18 1-6 1-8 5-14 4-4 0-7 0-11 1z" fill="#6a5058"/><path d="M0 33h72v15H0z" fill="#1c3a40"/><path d="M24 36h20M20 40h28M28 44h14" stroke="#ff7a2c" stroke-width="1.6"/><path d="M0 48l6-9 7 4 5 5zM54 48l6-7 5 2 7-4v9z" fill="#0f0d10"/>'],
+    blossom: ['#bfe0ee', '<path d="M0 26l18-8 16 6 18-9 20 9v24H0z" fill="#8fb4a8"/><path d="M0 28h72v20H0z" fill="#5fb0b4"/><path d="M26 32c6-9 20-9 26 0" stroke="#c8382c" stroke-width="3"/><path d="M29 31v4M39 26v8M49 31v4" stroke="#c8382c" stroke-width="1.6"/><path d="M8 32c1-9 3-13 9-18M62 34c0-8-2-11-6-16" stroke="#5a3a34" stroke-width="3"/><circle cx="8" cy="10" r="9" fill="#f08cb0"/><circle cx="19" cy="8" r="8" fill="#ffb4cc"/><circle cx="14" cy="16" r="7" fill="#f8a0be"/><circle cx="64" cy="13" r="10" fill="#ffb4cc"/><circle cx="54" cy="17" r="7" fill="#f08cb0"/><path d="M22 40h3M34 43h3M46 39h3M12 44h3M57 43h3" stroke="#ffd8e4" stroke-width="2"/>'],
+    swamp: ['#25382c', '<circle cx="52" cy="10" r="5" fill="#dfe8b0"/><path d="M0 30h72v18H0z" fill="#3a4c26"/><path d="M12 34V4M12 34l-7 7M12 34l7 7M12 26l-8 13M12 26l9 13" stroke="#151d14" stroke-width="4"/><path d="M58 32V8M58 32l-6 6M58 32l6 6" stroke="#1a2418" stroke-width="3"/><path d="M0 0h72v7c-6 6-10 1-14 5-5 4-9-3-15 0-6 4-10-3-16 1-7 5-10 0-15 3-5 2-8-2-12-1z" fill="#18241a"/><path d="M22 10v9M30 9v6M44 10v8M50 9v5" stroke="#3f5a34" stroke-width="1.6"/><path d="M28 40h12M44 44h14M18 45h7" stroke="#6f8a3c" stroke-width="2.6"/><g fill="#e6ff7a"><circle cx="28" cy="24" r="1.6"/><circle cx="37" cy="18" r="1.3"/><circle cx="46" cy="27" r="1.6"/><circle cx="33" cy="31" r="1.2"/><circle cx="66" cy="22" r="1.4"/></g>'],
+    cave: ['#141a34', '<path d="M30 0h14l12 34H18z" fill="#6fb8e8" fill-opacity=".35"/><path d="M0 0h30l-4 8-4-3-4 11-5-9-4 5-3-6-6 9zM44 0h28v16l-5-7-4 10-5-11-5 6-4-9z" fill="#0a0d1e"/><path d="M0 32h72v16H0z" fill="#1c6a80"/><path d="M24 38h24M30 43h16" stroke="#7fe8f0" stroke-width="1.8"/><path d="M4 36l4-16 5 16zM11 36l5-10 3 10z" fill="#8a6cf0"/><path d="M8 20l1 16h4z" fill="#c8b4ff"/><path d="M56 36l4-20 6 20zM51 36l3-9 4 9z" fill="#3cb4f0"/><path d="M60 16l1 20h5z" fill="#b4ecff"/>']
   };
   const scene = id => { const [sky, art] = SCENES[id] || SCENES.lake; return `<svg class="scene" viewBox="0 0 72 48" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M0 0h72v48H0z" fill="${sky}"/>${art}</svg>`; };
 

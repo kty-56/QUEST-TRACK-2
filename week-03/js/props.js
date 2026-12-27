@@ -376,17 +376,35 @@
     return solid(list);
   }
 
-  function rowboat(color) {
-    const hull = new THREE.CylinderGeometry(.62, .62, 2.3, 8, 1, true, 0, PI);
-    hull.rotateZ(-PI / 2);
-    const tip = () => { const g = new THREE.ConeGeometry(.62, .9, 8, 1, true, 0, PI); g.rotateZ(-PI / 2); return g; };
-    const stern = new THREE.CircleGeometry(.62, 8, PI, PI);
-    stern.rotateY(PI / 2);
-    return solid([
-      part(hull, color), part(tip(), color, 1.6), part(stern, color, -1.15),
-      part(box(.3, .07, 1.15), '#c9a377', -.45, -.08), part(box(.3, .07, 1.15), '#c9a377', .5, -.08),
-      part(box(2.3, .07, .08), '#d8c7a4', 0, 0, .6), part(box(2.3, .07, .08), '#d8c7a4', 0, 0, -.6)
-    ], { side: THREE.DoubleSide });
+  // 타고 다니는 낚싯배. +x 가 뱃머리, y 0 이 뱃전. 바닥이 물보다 높아 안에 물이 안 비친다
+  function skiff(color) {
+    const N = 16, M = 12, X0 = -1.8, X1 = 2.45, BED = -.2;
+    const at = (t, k) => { const bow = Math.max(0, (t - .42) / .58); return { x: X0 + (X1 - X0) * t, w: .86 * (.9 + .1 * Math.min(1, t * 5)) * Math.pow(Math.max(0, 1 - Math.pow(bow, 2.3)), .8) * k, d: .6 * (1 - .5 * bow * bow) * k, lip: .24 * t * t * t }; };
+    const loft = (rows, cols, point) => {
+      const g = new THREE.BufferGeometry(), pos = [], idx = [];
+      for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) pos.push(...point(i / rows, j / cols));
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j, b = a + cols + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+    const side = (t, j, k) => { const o = at(t, k), a = j * PI, c = Math.cos(a); return [o.x, o.lip - o.d * Math.pow(Math.sin(a), .5), o.w * Math.sign(c) * Math.pow(Math.abs(c), .62)]; };
+    const rail = z => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 18 }, (_, i) => { const o = at(i / 17, 1); return new THREE.Vector3(o.x, o.lip + .01, z * o.w); })), 26, .045, 6);
+    const wall = (t, lo) => loft(6, M, (k, j) => { const p = side(t, j, 1); return [p[0], lo + (p[1] - lo) * k, p[2] * k]; });
+    const wood = '#b98f5e', trim = '#e4d2ac', parts = [
+      part(loft(N, M, (t, j) => side(t, j, 1)), color),
+      part(loft(N, M, (t, j) => { const p = side(t, j, .955); return [p[0], p[1] + .004, p[2]]; }), '#cdb78e'),
+      part(wall(0, -.1), color, .0), part(wall(0, -.1), '#bfa77c', .035, .01), part(loft(10, 1, (t, j) => { const o = at(.005 + t * .87, .95); return [o.x, BED - .012, o.w * (j * 2 - 1)]; }), '#6b4d2e'), part(rail(1), trim), part(rail(-1), trim),
+      part(box(.07, .09, 1.6), trim, X0, .02), part(box(.36, .055, 1.62), wood, -.95, -.02), part(box(.34, .055, 1.6), wood, .55, -.01),
+      part(loft(6, 4, (t, j) => { const o = at(.8 + t * .19, .97); return [o.x, o.lip + .012, o.w * (j * 2 - 1)]; }), wood)
+    ];
+    for (let i = 0; i < 6; i++) parts.push(part(loft(10, 1, (t, j) => { const o = at(.01 + t * .86, .93); return [o.x, BED, o.w * ((i + j * .955) / 3 - 1)]; }), i % 2 ? '#a57c4e' : '#b28a5a'));
+    // 뒤에 단 작은 모터, 짐 상자, 앞쪽 밧줄
+    parts.push(part(box(.3, .2, .23), '#2b3338', -2, .3), part(box(.26, .08, .2), '#d5dde0', -2, .43), part(cyl(.035, .035, .85, 7), '#3a444a', -2, -.18), part(cyl(.022, .022, .5, 6), '#2b3338', -1.66, .3, .08, 0, 0, PI / 2 - .18),
+      part(box(.42, .22, .27), '#c5492f', 1.12, BED + .11, -.2), part(box(.43, .05, .28), '#e9e2d2', 1.12, BED + .24, -.2), part(box(.12, .03, .05), '#2b3338', 1.12, BED + .28, -.2),
+      part(new THREE.TorusGeometry(.13, .028, 5, 14), '#e0cfa2', 1.98, .22, 0, PI / 2), part(new THREE.TorusGeometry(.1, .028, 5, 14), '#cdb987', 1.98, .26, 0, PI / 2));
+    return solid(parts, { side: THREE.DoubleSide });
   }
 
   // 창문 불빛은 밤에 켜지도록 따로 돌려준다
@@ -531,6 +549,95 @@
     g.add(bulb);
     return { group: g, glow };
   }
+
+  // 종이등: 몸통은 따로 두어 밤에 켠다
+  const paperLamp = () => merge([part(cyl(.05, .05, .05, 8), '#3a2620', 0, .2), part(cyl(.05, .05, .04, 8), '#3a2620', 0, -.19), part(cyl(.006, .006, .16, 4), '#3a2620', 0, .3)]);
+  const paperShade = () => { const g = new THREE.SphereGeometry(.17, 12, 9), a = g.attributes.position.array, c = []; for (let i = 0; i < a.length; i += 3) { a[i + 1] *= 1.12; const v = .8 + .2 * Math.abs(Math.cos(a[i + 1] * 34)); c.push(v, v, v); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
+
+  // 붉은 아치 다리: +x 로 len 만큼 건너간다
+  function archBridge(len, high) {
+    const g = new THREE.Group(), red = '#b8352b', dark = '#8d2620', list = [], N = 18, at = t => [(t - .5) * len, high * Math.sin(t * PI)], tops = [];
+    for (let i = 0; i < N; i++) {
+      const [x0, y0] = at(i / N), [x1, y1] = at((i + 1) / N), l = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+      list.push(part(box(l * 1.02, .12, 2), i % 2 ? '#a9764c' : '#9a6a43', x, y, 0, 0, 0, a));
+      for (const s of [-1, 1]) {
+        list.push(part(box(l * 1.03, .3, .16), dark, x, y - .1, s * 1.02, 0, 0, a), part(box(l * 1.03, .1, .13), red, x, y + .95, s * .98, 0, 0, a), part(box(l * 1.03, .06, .08), red, x, y + .58, s * .98, 0, 0, a));
+        if (i % 2 === 0) { list.push(part(box(.13, 1.05, .13), red, x0, y0 + .5, s * .98)); if (i % 6 === 0) { list.push(part(ball(.12, 8, 6), '#d9b15a', x0, y0 + 1.12, s * .98)); tops.push([x0, y0 + 1.05, s * 1.25]); } }
+      }
+    }
+    for (const t of [.2, .8]) for (const s of [-1, 1]) { const [x, y] = at(t); list.push(part(cyl(.13, .15, y + 1.6, 8), dark, x, y / 2 - .8, s * .8)); }
+    g.add(solid(list));
+    return { group: g, tops };
+  }
+
+  // 정자: 기둥 여섯과 끝이 살짝 들린 기와지붕
+  function pavilion() {
+    const g = new THREE.Group(), red = '#a63a2e', list = [part(cyl(2.35, 2.5, .3, 6), '#a39a8c', 0, .1), part(cyl(2.15, 2.15, .12, 6), '#8f6242', 0, .3)], tops = [], roof = [], pos = [], col = [], c = new THREE.Color();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * PI * 2, b = a + PI / 3, x = Math.cos(a) * 1.85, z = Math.sin(a) * 1.85, X = Math.cos(b) * 1.85, Z = Math.sin(b) * 1.85, m = -(a + b) / 2 + PI / 2;
+      list.push(part(cyl(.1, .115, 2.5, 8), red, x, 1.5, z), part(box(1.86, .2, .13), '#3f6b5e', (x + X) / 2, 2.62, (z + Z) / 2, 0, m), part(box(1.86, .07, .07), red, (x + X) / 2, .95, (z + Z) / 2, 0, m));
+      tops.push([x * 1.22, 2.35, z * 1.22]);
+      // 지붕 한 면: 처마로 갈수록 완만하고 모서리는 들린다
+      const at = (u, v) => { const r = 3.05 * u, t = a + (b - a) * v, flat = Math.cos(PI / 6) / Math.cos(t - (a + b) / 2), lift = Math.pow(Math.abs(v * 2 - 1), 3) * u * u * .3; return [Math.cos(t) * r * flat, 2.62 + 1.75 * Math.pow(1 - u, 1.7) + lift, Math.sin(t) * r * flat]; };
+      for (let j = 0; j < 5; j++) for (let k = 0; k < 10; k++) {
+        const q = [at(j / 5, k / 10), at(j / 5, (k + 1) / 10), at((j + 1) / 5, (k + 1) / 10), at((j + 1) / 5, k / 10)];
+        c.set(k % 2 ? '#4b5963' : '#5d6c76').multiplyScalar(j === 4 ? .85 : 1);
+        for (const n of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) { pos.push(...q[n]); col.push(c.r, c.g, c.b); }
+      }
+    }
+    list.push(part(ball(.2, 10, 8), '#c9a04a', 0, 4.45, 0), part(cone(.1, .4, 8), '#c9a04a', 0, 4.75, 0));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    roof.push({ geo, color: null, m: new THREE.Matrix4() });
+    g.add(solid([...list, ...roof]));
+    return { group: g, tops };
+  }
+
+  // 수정 한 무더기: 끝이 뾰족한 육각기둥 여럿
+  function crystal(seed) {
+    const rand = dice(seed), list = [];
+    for (let i = 0; i < 8; i++) {
+      const t = i ? .35 + rand() * .55 : 1, r = (.17 + rand() * .06) * (i ? .45 + t * .45 : 1), a = i * 2.4 + rand(), lean = i ? .35 + rand() * .55 : .08, g = new THREE.CylinderGeometry(r * .82, r * .62, t, 6, 1, true), tip = new THREE.ConeGeometry(r * .82, r * 1.9, 6, 1, true), m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.cos(a) * lean, a, Math.sin(a) * lean));
+      g.translate(0, t / 2, 0); tip.translate(0, t + r * .95, 0);
+      m.setPosition(Math.sin(a) * (i ? .2 : 0), -.12, Math.cos(a) * (i ? .2 : 0));
+      for (const geo of [g, tip]) list.push({ geo, color: '#ffffff', m });
+    }
+    return merge(list);
+  }
+  // 스스로 빛나는 수정의 재질: 속은 짙고 모서리와 끝이 환하다
+  function gem() {
+    return new THREE.ShaderMaterial({
+      uniforms: { time: wind, power: { value: 1 } },
+      vertexShader: `uniform float time; varying vec3 vN, vTo, vHue; varying float vUp, vPulse;
+        void main() { mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.0); vN = mat3(m) * normal; vTo = cameraPosition - w.xyz; vUp = position.y; vHue = instanceColor; vPulse = 0.9 + 0.1 * sin(time * 0.9 + instanceMatrix[3].x * 1.7 + instanceMatrix[3].z); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float power; varying vec3 vN, vTo, vHue; varying float vUp, vPulse;
+        void main() {
+          vec3 n = normalize(vN), v = normalize(vTo); float face = abs(dot(n, v)), side = dot(n, normalize(vec3(0.35, 0.75, 0.5))) * 0.5 + 0.5;
+          vec3 c = vHue * (0.26 + side * 0.5 + smoothstep(-0.1, 1.1, vUp) * 0.36) + mix(vHue, vec3(1.0), 0.55) * (pow(1.0 - face, 2.5) * 0.35 + pow(side, 7.0) * 0.4);
+          gl_FragColor = vec4(c * vPulse * power, 1.0);
+        }`
+    });
+  }
+
+  // 늪의 나무: 밑동이 치마처럼 벌어지고 뿌리가 물 위로 드러난다. 가지마다 이끼가 늘어진다
+  const MIRE = (a, b) => [[.8, a, 0, 3.75, 0], [.62, b, -.95, 3.45, .2], [.62, a, .95, 3.5, -.2], [.5, b, .25, 3.35, .85], [.52, a, -.25, 3.5, -.85], [.4, b, -1.5, 3.2, -.2], [.4, b, 1.5, 3.25, .25]];
+  const mireStem = () => {
+    const bark = '#6a5c4a', dark = '#544839', list = [part(cyl(.17, .3, 2.4, 9), bark, 0, 1.9), part(cyl(.3, .52, .8, 9), dark, 0, .55)];
+    for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + (i % 3) * .16, x = Math.cos(a), z = Math.sin(a), r = .85 + (i % 4) * .16; list.push(...limb([x * .2, 1.25 - (i % 3) * .2, z * .2], [x * r * .62, .62, z * r * .62], .1, .075, bark, 6), limb([x * r * .62, .62, z * r * .62], [x * r, -.35, z * r], .075, .05, dark, 6)[0]); }
+    for (const [x, y, z] of [[-.95, 3.3, .2], [.95, 3.35, -.2], [.25, 3.2, .85], [-.25, 3.35, -.85]]) list.push(limb([0, 2.3, 0], [x, y, z], .1, .05, bark, 6)[0]);
+    return list;
+  };
+  const mireTree = (a, b) => shade(merge([...mireStem(), ...MIRE(a, b).map(([r, c, x, y, z], i) => part(clump(r, i * 1.9), c, x, y, z, 0, i)), ...Array.from({ length: 12 }, (_, i) => { const t = i * 2.4, r = .5 + (i % 4) * .33; return part(cone(.09, .9 + (i % 3) * .3, 4), '#8b9670', Math.cos(t) * r, 2.85, Math.sin(t) * r * .8, PI); })]), 0, 4.2, .62, 1.15);
+  const mireLeaf = (a, b, seed) => {
+    const leaves = clothe(MIRE(a, b), [0, 3.1, 0], 2.8, 4.4, .85, 32, seed), rand = dice(seed + 3), quads = [];
+    for (let i = 0; i < 46; i++) {
+      const t = i * 2.4 + rand(), r = .35 + Math.sqrt(rand()) * 1.45, x = Math.cos(t) * r, z = Math.sin(t) * r * .75, y = 3.35 - r * .15, l = .7 + rand() * 1.05, w = .16 + rand() * .12, f = rand() * 7, dx = Math.cos(f) * w, dz = Math.sin(f) * w, k = .8 + rand() * .35;
+      quads.push({ at: [[x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx * .8, y - l, z + dz * .8], [x - dx * .8, y - l, z - dz * .8]], u: [0, 1], light: [k * .75, k * .75, k * 1.15, k * 1.15], color: i % 3 ? '#8f9b76' : '#a3a988', n: new THREE.Vector3(x * .4, .7, z * .4 + .3).normalize().toArray() });
+    }
+    const moss = cards(quads), out = new THREE.BufferGeometry();
+    for (const k of ['position', 'color', 'normal', 'uv']) { const p = leaves.attributes[k], q = moss.attributes[k], all = new Float32Array(p.array.length + q.array.length); all.set(p.array); all.set(q.array, p.array.length); out.setAttribute(k, new THREE.BufferAttribute(all, p.itemSize)); }
+    return { core: shade(merge([...mireStem(), ...MIRE(a, b).map(([r, c, x, y, z], i) => part(clump(r * .8, i * 1.9), shade2(c, .66), x, y, z, 0, i))]), 0, 4.2, .66, 1.12), leaves: out };
+  };
 
   // ---- 사람 ----
   const SHIRTS = ['#c8594a', '#3f7fb5', '#4e9a69', '#c79a3b', '#7a6bb5', '#c46b92', '#3f9a9a', '#d07a3a'];
@@ -811,7 +918,7 @@
     const band = hsl.s < .13 || (hsl.s < .2 && hsl.l > .4) ? new THREE.Color('#e2685f') : fin.clone().multiplyScalar(1.1);
     const u = {
       uBack: { value: back }, uBelly: { value: new THREE.Color(art.belly) }, uFin: { value: fin }, uBand: { value: band },
-      uMark: { value: Math.max(0, MARKS.indexOf(art.mark)) }, uShiny: { value: art.mut === 'rainbow' ? 2 : shiny ? 1 : 0 }, uRed: { value: art.mut === 'albino' ? 1 : 0 }, uGlow: { value: new THREE.Color(art.glow || '#000000') }, uTime: wind,
+      uMark: { value: Math.max(0, MARKS.indexOf(art.mark)) }, uShiny: { value: art.mut === 'rainbow' ? 2 : shiny ? 1 : 0 }, uKind: { value: Math.max(0, ['', 'galaxy', 'lava', 'aurora', 'candy', 'zombie'].indexOf(art.mut)) }, uRed: { value: art.mut === 'albino' ? 1 : 0 }, uGlow: { value: new THREE.Color(art.glow || '#000000') }, uTime: wind,
       uSwim: { value: 1 }, uPhase: { value: 0 }, uBend: { value: 0 }, uWave: { value: FISH[shape].wave || 5.5 },
       uRim: { value: new THREE.Color(0, 0, 0) }, uOneSide: { value: shape === 'flat' ? 1 : 0 }, uSlick: { value: /long|catfish|ribbon|sturgeon/.test(shape) ? 1 : { sword: .85, tuna: .55 }[shape] || 0 }
     };
@@ -829,7 +936,7 @@
         transformed.z += sin(ph) * amp - uBend * back * back * 0.45;
         if (skin.x == 1.0) transformed.z += sin(uPhase * 0.7 + position.x * 20.0) * skin.z * 0.008 * (1.0 + uSwim);
         vSkin = skin; vObj = position;`);
-      s.fragmentShader = `uniform vec3 uBack, uBelly, uFin, uBand, uRim, uGlow; uniform float uMark, uShiny, uRed, uTime, uOneSide, uSlick; varying vec3 vSkin, vObj;
+      s.fragmentShader = `uniform vec3 uBack, uBelly, uFin, uBand, uRim, uGlow; uniform float uMark, uShiny, uRed, uKind, uTime, uOneSide, uSlick; varying vec3 vSkin, vObj;
         float fHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -875,6 +982,21 @@
           .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6);
           totalEmissiveRadiance += uRim * rim + uGlow * (.35 + rim * 1.8 + .25 * sin(uTime * 2.2 + vObj.x * 7.0));
+          if (uKind > 0.5) {
+            vec2 at = vObj.xy; float n = fNoise(at * 9.0 + 3.0), m = fNoise(at * 17.0 - 5.0);
+            if (uKind < 1.5) {
+              vec2 cell = floor(at * 60.0), in1 = fract(at * 60.0) - 0.5; float star = step(0.9, fHash(cell)) * smoothstep(0.4, 0.0, length(in1)) * (0.6 + 0.4 * sin(uTime * 3.0 + fHash(cell + 7.0) * 40.0));
+              vec3 haze = mix(vec3(0.1, 0.12, 0.6), vec3(0.75, 0.12, 0.6), smoothstep(0.3, 0.7, n)); diffuseColor.rgb = mix(diffuseColor.rgb, haze * 0.5, 0.6);
+              totalEmissiveRadiance += haze * smoothstep(0.45, 0.9, m) * 0.5 + vec3(1.5, 1.5, 1.8) * star;
+            } else if (uKind < 2.5) {
+              float crack = smoothstep(0.07, 0.0, abs(n - 0.5)) + 0.7 * smoothstep(0.05, 0.0, abs(m - 0.5));
+              totalEmissiveRadiance += vec3(1.6, 0.42, 0.06) * crack * (0.75 + 0.25 * sin(uTime * 1.7 + at.x * 6.0));
+            } else if (uKind < 3.5) {
+              float w = sin(at.x * 15.0 + sin(at.y * 9.0 + uTime * 0.8) * 1.6 - uTime * 0.7);
+              totalEmissiveRadiance += (vec3(0.08, 0.85, 0.5) * smoothstep(0.1, 1.0, w) + vec3(0.42, 0.16, 0.95) * smoothstep(0.1, 1.0, -w)) * 0.7;
+            } else if (uKind < 4.5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.0, 0.42, 0.72), vec3(0.45, 0.8, 1.0), smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(at.x * 16.0 + n * 3.0))), 0.6);
+            else diffuseColor.rgb = mix(diffuseColor.rgb, m > 0.5 ? vec3(0.2, 0.05, 0.08) : vec3(0.05, 0.12, 0.03), 0.7 * smoothstep(0.58, 0.66, n));
+          }
           if (uShiny > 0.5) {
             // 진줏빛 금색: 보는 각도에 따라 은은하게만 물든다
             vec3 hue = mix(vec3(1.0, 0.8, 0.42), 0.62 + 0.38 * cos(6.2832 * (vObj.x * 0.9 + normal.y * 0.7 + rim * 0.5 + uTime * 0.08 + vec3(0.0, 0.33, 0.67))), uShiny > 1.5 ? 1.0 : 0.34);
@@ -1530,8 +1652,8 @@
 
   root.Props = {
     part, merge, lit, solid, sway, wind, scatter, forest, box, cyl, cone, ico, ball,
-    clump, shade, dice, foliage, pine, broad, birch, bush, leafy, pineLeaf, broadLeaf, birchLeaf, bushLeaf, palmLeaf, palmTree, rock, stem, flower,
-    dock, rowboat, cabin, lighthouse, sailboat, bridge, dam, bench, campfire, lantern,
+    clump, shade, dice, foliage, pine, broad, birch, bush, leafy, pineLeaf, broadLeaf, birchLeaf, bushLeaf, palmLeaf, palmTree, mireLeaf, mireTree, rock, stem, flower,
+    dock, skiff, cabin, lighthouse, sailboat, bridge, dam, bench, campfire, lantern, paperLamp, paperShade, archBridge, pavilion, crystal, gem,
     avatar, PEER_ROD, texture, shared, sprite, tag, bubble, emoji, fish3d, junk3d, fishShadow, shoal, minnow, beacon,
     ROD, rodPoint, rig, palm, limb, cord, grains, drift, flock, birdShape, butterflyShape, duck, heron, seal, snowman, floe, berg, dispose
   };

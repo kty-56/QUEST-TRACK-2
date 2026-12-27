@@ -494,6 +494,13 @@
         wash(b, .16, { type: 'lp', f: 300, rate: 4, depth: .5 });
         for (let i = 0; i < 46; i++) { const t = i / 20 + between(0, .003), a = .75 + .25 * Math.cos(i / 10 * TAU); metal(b, t, 1780, .2 * a, .006); wood(b, t + .002, 560, .2 * a, .011); if (i % 10 === 0) tick(b, t + .02, 2600, .16); }
       }],
+      // 배 뒤에 단 작은 모터와 갈라지는 물
+      motor: [2, b => {
+        sing(b, 0, 2, 62, .3, { attack: .001, release: .001, parts: 9, bright: .62, sway: .003 });
+        sing(b, 0, 2, 93.500, .1, { attack: .001, release: .001, parts: 6, bright: .6, sway: .004 });
+        wash(b, .3, { type: 'lp', f: 520, rate: 7, depth: .5 });
+        wash(b, .1, { type: 'bp', f: 1700, q: .8, rate: 3, depth: .6 });
+      }],
       // 드랙이 풀리는 찌이익
       drag: [2, b => {
         for (let i = 0; i < 180; i++) { const t = i / 76 + between(0, .0016); metal(b, t, 2380, .26 * between(.7, 1), .007); if (i % 2) creak(b, t, 760, .16); }
@@ -778,6 +785,7 @@
 
   // ---- 상태를 따라 이어지는 소리 ----
   const LOOPS = {
+    motor: { gain: l => .1 + .2 * l, rate: l => .6 + .75 * l, off: .25 },
     reel: { gain: l => .2 + .16 * l, rate: l => .55 + .5 * l, off: .05 },
     drag: { gain: l => .28 + .3 * l, rate: l => .72 + .42 * l, off: .07 },
     strain: { gain: l => .1 + .42 * l * l, rate: l => .82 + .42 * l, off: .12 }
@@ -826,7 +834,10 @@
     sea: { beds: { waves: [.5, .46], breeze: [.14, .12], fire: [.03, .08] }, cues: [['gull', 'day', 6, 22, .17], ['gull', 'night', 60, 140, .08], ['buoy', 'any', 24, 70, .1]] },
     glacier: { beds: { howl: [.3, .34], lap: [.08, .08], fire: [.05, .11] }, cues: [['ice', 'any', 13, 42, .24], ['plop', 'any', 26, 70, .15]] },
     reef: { beds: { waves: [.36, .33], breeze: [.16, .12], insects: [0, .05], fire: [.03, .08] }, cues: [['gull', 'day', 12, 40, .12], ['warbler', 'day', 10, 34, .14], ['plop', 'any', 12, 36, .2]] },
-    volcano: { beds: { howl: [.2, .24], fire: [.42, .46], lap: [.14, .14] }, cues: [['plop', 'any', 5, 16, .26], ['toad', 'night', 30, 80, .07]] }
+    volcano: { beds: { howl: [.2, .24], fire: [.42, .46], lap: [.14, .14] }, cues: [['plop', 'any', 5, 16, .26], ['toad', 'night', 30, 80, .07]] },
+    blossom: { beds: { lap: [.18, .16], breeze: [.13, .08], insects: [0, .09], fire: [.03, .08] }, cues: [['warbler', 'day', 5, 16, .2], ['tit', 'day', 8, 22, .16], ['cuckoo', 'day', 35, 90, .12], ['frog', 'night', 12, 34, .09], ['plop', 'any', 10, 30, .2]] },
+    swamp: { beds: { lap: [.13, .12], reeds: [.14, .1], insects: [.07, .17], fire: [.04, .1] }, cues: [['frog', 'any', 2.2, 7, .15], ['toad', 'any', 6, 20, .15], ['owl', 'night', 14, 40, .16], ['rustle', 'any', 9, 26, .15], ['plop', 'any', 8, 26, .22]] },
+    cave: { beds: { howl: [.12, .14], lap: [.17, .17] }, cues: [['plop', 'any', 2, 7, .26], ['ice', 'any', 18, 50, .12]] }
   };
   const beds = {}, cueAt = {};
   let here = null;
@@ -901,7 +912,10 @@
     sea: { day: [64, LYDIAN, 72, ['vibes', 'harp']], night: [61, DORIAN, 58, ['piano', 'vibes']] },
     glacier: { day: [66, LYDIAN, 60, ['glass', 'piano']], night: [63, DORIAN, 52, ['glass', 'vibes']] },
     reef: { day: [67, LYDIAN, 80, ['vibes', 'harp']], night: [62, MAJOR, 62, ['vibes', 'glass']] },
-    volcano: { day: [57, MINOR, 66, ['zither', 'piano']], night: [55, MINOR, 56, ['zither', 'glass']] }
+    volcano: { day: [57, MINOR, 66, ['zither', 'piano']], night: [55, MINOR, 56, ['zither', 'glass']] },
+    blossom: { day: [69, MAJOR, 66, ['zither', 'harp']], night: [64, DORIAN, 56, ['zither', 'vibes']] },
+    swamp: { day: [58, DORIAN, 58, ['zither', 'vibes']], night: [56, MINOR, 52, ['vibes', 'glass']] },
+    cave: { day: [61, LYDIAN, 54, ['glass', 'vibes']], night: [58, DORIAN, 50, ['glass', 'piano']] }
   };
   const TUNE = { piano: 1, harp: .85, zither: .8, vibes: .95, glass: .75 };
   const RHYTHMS = [[0, 3, 4, 8, 11], [0, 2, 4, 6, 8], [2, 4, 7, 8], [0, 6, 8, 14], [0, 4, 6, 8, 12], [0, 3, 6, 8], [4, 6, 8, 10, 12]];

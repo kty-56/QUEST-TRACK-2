@@ -6,10 +6,16 @@
   const petal = (c, d) => g => { g.fillStyle = c; g.beginPath(); g.moveTo(0, .5); g.bezierCurveTo(-.5, .1, -.35, -.5, -.06, -.42); g.lineTo(0, -.32); g.lineTo(.06, -.42); g.bezierCurveTo(.35, -.5, .5, .1, 0, .5); g.fill(); g.strokeStyle = d; g.lineWidth = .04; g.beginPath(); g.moveTo(0, .42); g.lineTo(0, -.1); g.stroke(); };
   const fish = (c, d) => g => { g.fillStyle = d; g.beginPath(); g.moveTo(.28, 0); g.lineTo(.6, -.26); g.lineTo(.52, 0); g.lineTo(.6, .26); g.fill(); g.beginPath(); g.moveTo(-.1, -.2); g.lineTo(.12, -.4); g.lineTo(.2, -.14); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(-.05, 0, .42, .24, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(-.06, .11, .32, .09, 0, 0, 7); g.fill(); g.fillStyle = '#14202a'; g.beginPath(); g.arc(-.3, -.05, .045, 0, 7); g.fill(); };
   const coin = g => { g.fillStyle = '#a8741a'; g.beginPath(); g.arc(0, .03, .45, 0, 7); g.fill(); g.fillStyle = '#f3c14a'; g.beginPath(); g.arc(0, 0, .44, 0, 7); g.fill(); g.strokeStyle = '#c98f24'; g.lineWidth = .06; g.beginPath(); g.arc(0, 0, .33, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,250,220,.75)'; g.beginPath(); g.ellipse(-.16, -.18, .13, .07, -.7, 0, 7); g.fill(); };
+  const flake = g => { g.strokeStyle = '#f4fbff'; g.lineWidth = .1; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a); g.moveTo(0, 0); g.lineTo(x * .48, y * .48); for (const s of [-1, 1]) { g.moveTo(x * .28, y * .28); g.lineTo(x * .28 + Math.cos(a + s) * .16, y * .28 + Math.sin(a + s) * .16); } } g.stroke(); };
+  const strip = c => g => { g.fillStyle = c; g.fillRect(-.16, -.4, .32, .8); };
+  const bubble = g => { g.strokeStyle = 'rgba(220,245,255,.85)'; g.lineWidth = .05; g.fillStyle = 'rgba(190,230,255,.16)'; g.beginPath(); g.arc(0, 0, .45, 0, 7); g.fill(); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = .08; g.beginPath(); g.arc(0, 0, .31, 3.5, 4.6); g.stroke(); };
+  const leaf = (c, d) => g => { g.fillStyle = c; g.beginPath(); g.moveTo(0, -.5); g.bezierCurveTo(.42, -.2, .34, .26, 0, .4); g.bezierCurveTo(-.34, .26, -.42, -.2, 0, -.5); g.fill(); g.strokeStyle = d; g.lineWidth = .06; g.beginPath(); g.moveTo(0, -.4); g.lineTo(0, .55); g.stroke(); };
   const RAIN = {
+    snow: [flake], confetti: ['#e8567a', '#f3c14a', '#5aa8e0', '#6cc28a', '#b48ae0'].map(strip), bubbles: [bubble], leaves: [leaf('#d9722b', '#a04a18'), leaf('#c8402c', '#8a2618'), leaf('#e8b23c', '#b07c1c')],
     coins: [coin], fish: [fish('#e8843a', '#c25a22'), fish('#5f9fc4', '#38718f'), fish('#d8b84a', '#a5852a'), fish('#c8586a', '#8f3346')],
     hearts: [heart('#e8567a'), heart('#f2a03c'), heart('#5aa8e0')], petals: [petal('#f6bccb', '#e08aa2'), petal('#fbdde4', '#eba6b8'), petal('#e88aa8', '#c25c80')]
   };
+  const SLOW = { snow: 90, bubbles: 70, leaves: 110 };
   const COLORS = ['#ffd76a', '#ff7a8a', '#7ad7ff', '#a4ff9a', '#d79aff', '#ffffff'];
   const calm = () => document.documentElement.classList.contains('calm');
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -115,7 +121,7 @@
     else if (kind === 'meteor') for (let i = 0; i < 40 * less && stars.length < 120; i++) stars.push({ x: W * (.2 + Math.random() * 1.1), y: -20 - Math.random() * H * .15, v: 700 + Math.random() * 700, long: 120 + Math.random() * 220, wide: 1.2 + Math.random() * 2.2, wait: Math.random() * 6 });
     else if (kind === 'lightning') for (let i = 0; i < 5 && bolts.length < 12; i++) bolt(W, H, i * (.6 + Math.random() * .5), less < 1 ? 0 : .22); // 눈부심에 약한 사람에게는 번쩍임을 뺀다
     else if (RAIN[kind]) for (let i = 0; i < 90 * less && bits.length < 600; i++)
-      bits.push({ x: Math.random() * W, y: -40, vx: Math.random() * 40 - 20, vy: 160, life: 6, age: -Math.random() * 3.5, face: pick(RAIN[kind]), turn: Math.random() * 6.3, roll: Math.random() * 3 - 1.5, flip: kind === 'coins' || kind === 'petals' ? 3 + Math.random() * 5 : 0, size: 22 + Math.random() * 20, drag: .5, fall: 260 });
+      bits.push({ x: Math.random() * W, y: -40, vx: Math.random() * 40 - 20, vy: SLOW[kind] || 160, life: SLOW[kind] ? 9 : 6, age: -Math.random() * 3.5, face: pick(RAIN[kind]), turn: Math.random() * 6.3, roll: Math.random() * 3 - 1.5, flip: ['coins', 'petals', 'confetti', 'leaves'].includes(kind) ? 3 + Math.random() * 5 : 0, size: 22 + Math.random() * 20, drag: .5, fall: SLOW[kind] || 260 });
     if (running) return;
     running = true;
     last = performance.now();

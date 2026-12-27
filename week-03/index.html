@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07181f">
   <title>온라인 낚시터</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
   <!-- 글꼴 서버가 느리거나 막혀도 게임은 바로 뜬다 -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
@@ -153,6 +153,7 @@
           </div>
         </div>
       </div>
+      <button type="button" id="btnBoat" class="hidden"><i data-icon="boat"></i><span id="boatWord">배 타기</span><kbd>E</kbd></button>
       <div id="prompt" role="status"></div>
     </div>
     <div id="emotes" class="hidden"></div>
@@ -169,12 +170,14 @@
         <button type="button" data-open="bag"><i data-icon="bag"></i><span>살림망</span><kbd>V</kbd></button>
         <button type="button" data-open="shop"><i data-icon="shop"></i><span>상점</span><kbd>N</kbd></button>
         <button type="button" data-open="map"><i data-icon="map"></i><span>지도</span><kbd>M</kbd></button>
-        <button type="button" data-open="gear" class="more"><i data-icon="gear"></i><span>장비</span><kbd>G</kbd></button>
-        <button type="button" data-open="dex" class="more"><i data-icon="dex"></i><span>도감</span><kbd>B</kbd></button>
-        <button type="button" data-open="quests" class="more"><i data-icon="quests"></i><span>과제</span><kbd>J</kbd></button>
-        <button type="button" data-open="rank" class="more"><i data-icon="rank"></i><span>랭킹</span><kbd>L</kbd></button>
+        <button type="button" data-open="gear"><i data-icon="gear"></i><span>장비</span><kbd>G</kbd></button>
+        <button type="button" data-open="dex"><i data-icon="dex"></i><span>도감</span><kbd>B</kbd></button>
+        <button type="button" data-open="quests"><i data-icon="quests"></i><span>과제</span><kbd>J</kbd></button>
+        <button type="button" data-open="rank"><i data-icon="rank"></i><span>랭킹</span><kbd>L</kbd></button>
         <button type="button" data-open="settings"><i data-icon="settings"></i><span>설정</span><kbd class="long">Esc</kbd></button>
-        <button type="button" data-open="admin" class="adminOnly"><i data-icon="admin"></i><span>관리자</span></button>
+        <button type="button" data-open="admin" class="adminOnly"><i data-icon="admin"></i><span>관리자</span><kbd>K</kbd></button>
+        <button type="button" id="btnMouse"><i data-icon="mouse"></i><span>마우스</span><kbd>Q</kbd></button>
+        <button type="button" id="btnHome"><i data-icon="home"></i><span>로비로</span></button>
       </div>
     </div>
     <div id="catch" class="hidden">
@@ -212,7 +215,7 @@
         <button type="button" data-tab="quests"><i data-icon="quests"></i><span>과제</span><kbd>J</kbd></button>
         <button type="button" data-tab="rank"><i data-icon="rank"></i><span>랭킹</span><kbd>L</kbd></button>
         <button type="button" data-tab="settings"><i data-icon="settings"></i><span>설정</span></button>
-        <button type="button" data-tab="admin" class="adminOnly"><i data-icon="admin"></i><span>관리자</span></button>
+        <button type="button" data-tab="admin" class="adminOnly"><i data-icon="admin"></i><span>관리자</span><kbd>K</kbd></button>
         <p class="tab-help"><kbd>Q</kbd><kbd>E</kbd>탭 넘기기</p>
       </nav>
       <div id="panelBody"></div>
@@ -227,32 +230,32 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
-  <script src="js/num.js?v=14"></script>
-  <script src="js/data.js?v=14"></script>
-  <script src="js/env.js?v=14"></script>
-  <script src="js/boost.js?v=14"></script>
-  <script src="js/fishing.js?v=14"></script>
-  <script src="js/save.js?v=14"></script>
-  <script src="js/progress.js?v=14"></script>
-  <script src="js/guide.js?v=14"></script>
-  <script src="js/net.js?v=14"></script>
-  <script src="js/admin.js?v=14"></script>
-  <script src="js/account.js?v=14"></script>
-  <script src="js/gate.js?v=14"></script>
-  <script src="js/controls.js?v=14"></script>
-  <script src="js/fishart.js?v=14"></script>
-  <script src="js/dom.js?v=14"></script>
-  <script src="js/props.js?v=14"></script>
-  <script src="js/portrait.js?v=14"></script>
-  <script src="js/sky.js?v=14"></script>
-  <script src="js/water.js?v=14"></script>
-  <script src="js/post.js?v=14"></script>
-  <script src="js/scenery.js?v=14"></script>
-  <script src="js/world.js?v=14"></script>
-  <script src="js/sound.js?v=14"></script>
-  <script src="js/show.js?v=14"></script>
-  <script src="js/pages.js?v=14"></script>
-  <script src="js/ui.js?v=14"></script>
-  <script src="js/main.js?v=14"></script>
+  <script src="js/num.js?v=15"></script>
+  <script src="js/data.js?v=15"></script>
+  <script src="js/env.js?v=15"></script>
+  <script src="js/boost.js?v=15"></script>
+  <script src="js/fishing.js?v=15"></script>
+  <script src="js/save.js?v=15"></script>
+  <script src="js/progress.js?v=15"></script>
+  <script src="js/guide.js?v=15"></script>
+  <script src="js/net.js?v=15"></script>
+  <script src="js/admin.js?v=15"></script>
+  <script src="js/account.js?v=15"></script>
+  <script src="js/gate.js?v=15"></script>
+  <script src="js/controls.js?v=15"></script>
+  <script src="js/fishart.js?v=15"></script>
+  <script src="js/dom.js?v=15"></script>
+  <script src="js/props.js?v=15"></script>
+  <script src="js/portrait.js?v=15"></script>
+  <script src="js/sky.js?v=15"></script>
+  <script src="js/water.js?v=15"></script>
+  <script src="js/post.js?v=15"></script>
+  <script src="js/scenery.js?v=15"></script>
+  <script src="js/world.js?v=15"></script>
+  <script src="js/sound.js?v=15"></script>
+  <script src="js/show.js?v=15"></script>
+  <script src="js/pages.js?v=15"></script>
+  <script src="js/ui.js?v=15"></script>
+  <script src="js/main.js?v=15"></script>
 </body>
 </html>
