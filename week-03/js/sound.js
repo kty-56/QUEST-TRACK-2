@@ -341,6 +341,52 @@
         [98, 93, 90, 88, 86, 81, 86, 90, 93, 98].forEach((m, i) => chime(b, 2 + i * .11, m, .1 * (1 - i * .04), .8));
         noise(b, .92, 3, .05, { type: 'hp', f: 6500, attack: .2, decay: .8 });
       }],
+      // 신화: 바다 밑이 울리고, 뿔피리와 합창이 두 번 올라선 뒤 종이 쏟아진다
+      myth: [7.6, 1, b => {
+        ping(b, .005, 74, 1, .7, { to: 31, slide: .5, attack: .01 });
+        noise(b, 0, 1.5, .5, { type: 'lp', f: [90, 260, 700], q: .9, attack: 1.1, decay: .14 });
+        for (const [t, f, a] of [[.005, 44, 1], [.5, 52, .5], [.78, 52, .6], [1.02, 56, .7], [1.24, 41, 1], [2.72, 41, 1], [2.98, 50, .45], [4.2, 38, 1]]) drum(b, t, f, a, .36);
+        for (const m of [38, 45, 50, 57, 62]) strings(b, .05, 1.7, m, .06);
+        // 두 단계로 밝아지는 화음, 마지막은 활짝
+        for (const [t, l, chord] of [[1.24, 1.9, [34, 46, 53, 58, 62, 65, 70]], [2.72, 1.9, [36, 48, 55, 60, 64, 67, 72]], [4.2, 3.3, [38, 50, 57, 62, 66, 69, 74, 78, 81]]]) {
+          for (const m of chord) strings(b, t, l, m, .055);
+          for (const m of chord.slice(0, 3)) sing(b, t, l * .8, hz(m), .1, { attack: .05, release: l * .4, parts: 9, bright: .85, sway: .003, detune: .002 });
+          metal(b, t, 1240, .1, .9); noise(b, t, 1.8, .11, { type: 'hp', f: 5200, attack: .006, decay: .45 });
+        }
+        for (const [t, m, l] of [[1.24, 65, .7], [1.98, 70, .68], [2.72, 72, .7], [3.46, 76, .68], [4.2, 81, 2.6]]) {
+          sing(b, t, l + .16, hz(m), .19, { attack: .035, release: .18 + l * .3, parts: 10, bright: .9, sway: .004, detune: .0016 });
+          sing(b, t, l + .16, hz(m - 12), .1, { attack: .05, release: .2 + l * .3, parts: 7, bright: .7 });
+          chime(b, t, m + 12, .14, 1);
+        }
+        for (let i = 0; i < 20; i++) pluck(b, 3.3 + i * .045, hz([62, 64, 67, 69, 72, 74, 76, 79, 81, 84][i % 10] + (i > 9 ? 12 : 0)), .1 + i * .012, 1.5, .3);
+        [105, 102, 98, 93, 90, 93, 98, 102, 105, 110].forEach((m, i) => chime(b, 4.7 + i * .13, m, .1 * (1 - i * .05), 1));
+      }],
+      // 바다 괴물이 올라올 때: 물속에서 우르르 → 낮게 으르렁
+      roar: [4.6, 1, b => {
+        noise(b, 0, 1.3, .9, { type: 'lp', f: [60, 140, 300], q: 1, attack: 1, decay: .2 });
+        bubbles(b, .1, 1.3, 44, 110, 420, .5, .6);
+        for (const [t, f, l, a] of [[.95, 58, 2.6, .5], [1, 87, 2.4, .3], [1.05, 61.5, 2.4, .4]]) sing(b, t, l, f, a, { attack: .35, release: 1.3, parts: 16, bright: .95, vib: 17, sway: .05, detune: .012 });
+        noise(b, .95, 2.6, .85, { type: 'bp', f: [240, 520, 380, 170], q: 1.6, attack: .3, decay: .8 });
+        water(b, 1, 1, .9); water(b, 1.35, .8, .5); drum(b, .98, 40, 1, .4);
+      }],
+      // 고래: 솟구치는 물소리와 길게 미끄러지는 노래
+      whalesong: [5, 1, b => {
+        for (const [t, f, to, d, a] of [[.05, 180, 420, .8, .4], [1.15, 400, 210, .9, .42], [2.5, 230, 560, .55, .3], [3.2, 520, 260, .7, .28]]) for (const [h, k] of [[1, 1], [2.01, .3], [3.02, .12]]) ping(b, t, f * h, a * k, d, { to: to * h, slide: d * .9, attack: .16 });
+        water(b, .7, 1, .9); water(b, 2.5, 1, 1); drum(b, 2.5, 44, .9, .3);
+      }],
+      gale: [8, 1, b => {
+        noise(b, 0, 7.9, .9, { type: 'bp', f: [160, 420, 620, 460, 640, 300, 140], q: 1.5, attack: 1.6, decay: 5 });
+        noise(b, .4, 7.2, .3, { type: 'bp', f: [700, 1500, 1100, 1900, 900], q: 3.5, attack: 2, decay: 4 });
+        noise(b, 0, 7.9, .7, { type: 'lp', f: [70, 120, 90], q: .8, attack: 1, decay: 5 });
+        rainDrops(b, 1, 6, 130, .35);
+      }],
+      // 접시: 떨리는 두 음이 다가왔다가 빛기둥이 켜지고, 휙 사라진다
+      saucer: [9.8, 1, b => {
+        for (const [f, a] of [[196, .16], [294, .11], [392.5, .07]]) sing(b, .1, 9, f, a, { attack: 1.4, release: 1.2, parts: 4, bright: .5, vib: 6.5, sway: .03, detune: .004 });
+        ping(b, 1.9, 220, .4, .6, { to: 880, slide: .5, attack: .2 });
+        for (let i = 0; i < 26; i++) chime(b, 2.2 + i * .23, [81, 85, 88, 92][i * 3 % 4], .07, .3);
+        ping(b, 8.5, 300, .45, .35, { to: 2400, slide: .4, attack: .12 }); noise(b, 8.5, 1.1, .4, { type: 'bp', f: [600, 5200], q: 1, attack: .3, decay: .25 });
+      }],
       // 반짝이: 유리 가루가 위로 흩어짐
       shiny: [2.4, 1, b => {
         const up = [86, 88, 90, 93, 95, 98, 100, 102, 105];
@@ -434,6 +480,15 @@
       plop: [1, 3, b => water(b, .004, between(.12, .4), .6)],
       rustle: [2.4, 2, b => { for (let i = 0; i < 4; i++) noise(b, i * .33 + rnd() * .2, 1, .4, { type: 'bp', f: [2600, 5200, 3300], q: .6, attack: .3, decay: .22 }); for (let i = 0; i < 26; i++) tick(b, .2 + rnd() * 1.6, between(2500, 6500), .3 * rnd()); }],
       buoy: [4, 1, b => { bell(b, .005, 523, .5, 1.1); bell(b, 1.15, 520, .34, 1); }],
+      // 난파선: 물결에 밀려 삐걱대는 선체
+      hull: [2.8, 3, b => {
+        const f = between(.8, 1.2);
+        for (let t = .02, gap = .1; t < 1.7; t += gap, gap *= t < .8 ? .9 : 1.12) creak(b, t, (150 + t * 90) * f, .5 * Math.sin(Math.min(1, t / 1.75) * Math.PI) + .08);
+        if (rnd() < .7) { wood(b, 1.8, 96 * f, .5, .09); wood(b, 2.05, 118 * f, .25, .07); }
+      }],
+      // 먼 천둥
+      rumble: [5.5, 3, b => { for (let i = 0; i < 5; i++) noise(b, i * between(.2, .75), 3, between(.4, 1), { type: 'lp', f: [150, 80, 48], q: .8, attack: between(.05, .5), decay: .6 }); noise(b, .02, 1, .1, { type: 'bp', f: [700, 200], q: .7, attack: .1, decay: .2 }); }],
+      windbell: [4.2, 3, b => { const up = [81, 86, 88, 93, 95]; for (let i = 0; i < 5; i++) chime(b, .02 + i * .3 * rnd() + i * .16, up[Math.floor(rnd() * 5)], between(.14, .34), between(.8, 1.3)); }],
       // 얼음이 갈라지며 멀리까지 퍼지는 소리: 높은 음이 먼저 닿는다
       ice: [2.2, 3, b => {
         const f = between(.8, 1.25);
@@ -724,7 +779,7 @@
     run: [.95, .05, .14, .8], reel: [.5, .08, 0], strain: [.4, .08, .04], snap: [2.3, 0, .2, 1.4, 1], lost: [.68, 0, .25, 1.4, 1],
     tease: [.5, .06, .06], spook: [1, .05, .1], jump: [1.3, .05, .2, 1, 1], dodge: [1.1, 0, .2, .8, 1], surge: [1.55, 0, .2, 1.6, 1], tired: [.9, 0, .22, 1, 1], pickup: [.55, .04, .06],
     splashS: [.7, .07, .1], splashM: [1, .06, .14], splashL: [1.3, .04, .2, 0, 1],
-    junk: [.8, 0, .1, .6, 1], catch1: [.95, 0, .18, .9, 1], catch2: [1.05, 0, .22, 1.2, 1], catch3: [1.15, 0, .26, 1.9, 1], catch4: [1.4, 0, .3, 2.8, 1], legend: [1.7, 0, .32, 4.8, 1], shiny: [.85, 0, .35, 2.2, 1], boom: [1.2, 0, .2, 0, 1],
+    junk: [.8, 0, .1, .6, 1], catch1: [.95, 0, .18, .9, 1], catch2: [1.05, 0, .22, 1.2, 1], catch3: [1.15, 0, .26, 1.9, 1], catch4: [1.4, 0, .3, 2.8, 1], legend: [1.7, 0, .32, 4.8, 1], myth: [1.9, 0, .36, 7, 1], roar: [1.7, .03, .34, 3.6, 1], whalesong: [1.3, .02, .42, 3.6, 1], gale: [1.1, .02, .16, 5, 1], saucer: [.95, 0, .34, 6, 1], shiny: [.85, 0, .35, 2.2, 1], boom: [1.2, 0, .2, 0, 1],
     coin: [.6, .03, .06], sell: [.8, .03, .1], buy: [.85, 0, .12], upgrade: [1.15, 0, .22, 1.6, 1], open: [.36, .03, .03], close: [.34, .03, .03], click: [.4, .03, 0],
     chat: [.52, .04, .06], emote: [.55, .04, .1], level: [.95, 0, .24, 1.4, 1], levelup: [1.45, 0, .28, 3, 1], notice: [.72, 0, .28, 1.4, 1], place: [.9, 0, .3, 1.6], horn: [1.05, 0, .4, 2.2, 1]
   };
@@ -750,17 +805,19 @@
       fx(size < .45 ? 'splashS' : size < .75 ? 'splashM' : 'splashL', { gain: .65 + .55 * size, rate: size < .45 ? 1.18 - size * .5 : 1.15 - .2 * size });
     },
     caught(rarity, fish) {
-      const r = clamp(Math.round(rarity) || 0, 0, 5), grade = fish && fish.grade || 0;
+      const r = clamp(Math.round(rarity) || 0, 0, 6), grade = fish && fish.grade || 0;
       if (!r || fish && fish.junk) return fx('junk');
       const big = clamp(.1 + r * .13 + grade * .12, 0, 1);
       SPECIAL.splash(big);
       if (grade >= 3) fx('boom', { at: .02, gain: grade > 3 ? 1.1 : .8 });
-      fx(r === 5 ? 'legend' : 'catch' + r, { at: .1 });
-      if (fish && fish.shiny) fx('shiny', { at: r === 5 ? 2.6 : .25 + r * .12 });
+      if (fish && fish.cm > 800) { SPECIAL.splash(1); fx('splashL', { at: .75, rate: .62, gain: 1.4 }); fx('boom', { at: .75, rate: .7 }); } // 집채만 한 것이 솟는 소리
+      fx(r === 6 ? 'myth' : r === 5 ? 'legend' : 'catch' + r, { at: .1 });
+      if (fish && fish.shiny) fx('shiny', { at: r === 6 ? 4.8 : r === 5 ? 2.6 : .25 + r * .12 });
     },
+    monster(kind) { fx({ whale: 'whalesong', tornado: 'gale', ufo: 'saucer' }[kind] || 'roar', { rate: kind === 'leviathan' ? 1.18 : 1 }); },
     slip: () => fx('lost'), missed: () => fx('lost'), land: () => SPECIAL.splash(.35), early: () => fx('spook')
   };
-  const GAP = { chat: 250, coin: 60, click: 40, splash: 60, reel: 45, emote: 120, level: 400, notice: 300, horn: 500 };
+  const GAP = { chat: 250, coin: 60, click: 40, splash: 60, reel: 45, emote: 120, level: 400, notice: 300, horn: 500, monster: 900 };
 
   function play(name, arg, more) {
     try {
@@ -837,7 +894,11 @@
     volcano: { beds: { howl: [.2, .24], fire: [.42, .46], lap: [.14, .14] }, cues: [['plop', 'any', 5, 16, .26], ['toad', 'night', 30, 80, .07]] },
     blossom: { beds: { lap: [.18, .16], breeze: [.13, .08], insects: [0, .09], fire: [.03, .08] }, cues: [['warbler', 'day', 5, 16, .2], ['tit', 'day', 8, 22, .16], ['cuckoo', 'day', 35, 90, .12], ['frog', 'night', 12, 34, .09], ['plop', 'any', 10, 30, .2]] },
     swamp: { beds: { lap: [.13, .12], reeds: [.14, .1], insects: [.07, .17], fire: [.04, .1] }, cues: [['frog', 'any', 2.2, 7, .15], ['toad', 'any', 6, 20, .15], ['owl', 'night', 14, 40, .16], ['rustle', 'any', 9, 26, .15], ['plop', 'any', 8, 26, .22]] },
-    cave: { beds: { howl: [.12, .14], lap: [.17, .17] }, cues: [['plop', 'any', 2, 7, .26], ['ice', 'any', 18, 50, .12]] }
+    cave: { beds: { howl: [.12, .14], lap: [.17, .17] }, cues: [['plop', 'any', 2, 7, .26], ['ice', 'any', 18, 50, .12]] },
+    oasis: { beds: { breeze: [.2, .15], babble: [.1, .1], insects: [.03, .13], fire: [.03, .1] }, cues: [['tit', 'day', 14, 40, .12], ['rustle', 'any', 7, 22, .15], ['owl', 'night', 26, 70, .11], ['plop', 'any', 20, 55, .16]] },
+    temple: { beds: { lap: [.24, .22], babble: [.13, .12], insects: [.04, .11], fire: [.03, .08] }, cues: [['plop', 'any', 5, 16, .24], ['cuckoo', 'day', 26, 70, .13], ['warbler', 'day', 14, 40, .13], ['frog', 'night', 14, 40, .1], ['owl', 'night', 20, 55, .14]] },
+    wreck: { beds: { waves: [.62, .58], howl: [.16, .22], breeze: [.12, .1], fire: [.03, .07] }, cues: [['hull', 'any', 6, 19, .24], ['rumble', 'any', 14, 44, .3], ['gull', 'day', 16, 50, .13], ['buoy', 'any', 22, 60, .13]] },
+    cloud: { beds: { breeze: [.24, .2], howl: [.07, .09], babble: [.12, .11], fire: [.03, .07] }, cues: [['windbell', 'any', 6, 20, .14], ['warbler', 'day', 18, 50, .11], ['plop', 'any', 24, 60, .14]] }
   };
   const beds = {}, cueAt = {};
   let here = null;
@@ -887,7 +948,7 @@
         const dawn = env.hour >= 5 && env.hour < 9;
         for (const [n, when, lo, hi, loud] of spec.cues) {
           if (when !== 'any' && (when === 'night') !== !!env.night) continue;
-          const key = id + n + when, wild = !['frog', 'toad', 'ice', 'buoy', 'plop'].includes(n);
+          const key = id + n + when, wild = !['frog', 'toad', 'ice', 'buoy', 'plop', 'hull', 'rumble', 'windbell'].includes(n);
           if (!(cueAt[key] > 0)) { cueAt[key] = t + rand(.3, 1) * lo; sound(`far:${n}:0`); continue; }
           if (t < cueAt[key]) continue;
           cueAt[key] = t + rand(lo, hi) * (dawn && wild ? .55 : 1) * (wet && n === 'frog' ? .6 : 1);
@@ -895,7 +956,7 @@
           const buffer = sound(`far:${n}:${Math.floor(Math.random() * kitchen.counts['far:' + n])}`);
           if (!buffer || t - cueAt[key] > 0) { cueAt[key] = t + 1.5; continue; }
           const far = Math.random();
-          voice(buffer, { at: t + Math.random() * .6, gain: loud * (1.15 - .6 * far), rate: rand(.95, 1.06), pan: rand(-.85, .85), dull: n === 'plop' || n === 'ice' ? 0 : 7500 - far * 4500, send: loud * (.4 + far * .7), bus: bedBus });
+          voice(buffer, { at: t + Math.random() * .6, gain: loud * (1.15 - .6 * far), rate: rand(.95, 1.06), pan: rand(-.85, .85), dull: ['plop', 'ice', 'rumble', 'windbell'].includes(n) ? 0 : 7500 - far * 4500, send: loud * (.4 + far * .7), bus: bedBus });
         }
       }
       compose(id, !!env.night, (music === null ? ambient : music) && !env.quiet && volume > 0);
@@ -915,7 +976,11 @@
     volcano: { day: [57, MINOR, 66, ['zither', 'piano']], night: [55, MINOR, 56, ['zither', 'glass']] },
     blossom: { day: [69, MAJOR, 66, ['zither', 'harp']], night: [64, DORIAN, 56, ['zither', 'vibes']] },
     swamp: { day: [58, DORIAN, 58, ['zither', 'vibes']], night: [56, MINOR, 52, ['vibes', 'glass']] },
-    cave: { day: [61, LYDIAN, 54, ['glass', 'vibes']], night: [58, DORIAN, 50, ['glass', 'piano']] }
+    cave: { day: [61, LYDIAN, 54, ['glass', 'vibes']], night: [58, DORIAN, 50, ['glass', 'piano']] },
+    oasis: { day: [62, DORIAN, 74, ['zither', 'harp']], night: [57, MINOR, 60, ['zither', 'vibes']] },
+    temple: { day: [64, DORIAN, 60, ['harp', 'glass']], night: [59, MINOR, 54, ['harp', 'glass']] },
+    wreck: { day: [57, DORIAN, 60, ['piano', 'zither']], night: [54, MINOR, 52, ['piano', 'glass']] },
+    cloud: { day: [69, LYDIAN, 64, ['harp', 'glass']], night: [66, LYDIAN, 54, ['glass', 'harp']] }
   };
   const TUNE = { piano: 1, harp: .85, zither: .8, vibes: .95, glass: .75 };
   const RHYTHMS = [[0, 3, 4, 8, 11], [0, 2, 4, 6, 8], [2, 4, 7, 8], [0, 6, 8, 14], [0, 4, 6, 8, 12], [0, 3, 6, 8], [4, 6, 8, 10, 12]];

@@ -138,7 +138,7 @@ const BY_KEY = "on => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 
 const BY_TOUCH = "on => document.getElementById('btnFish').dispatchEvent(new PointerEvent(on ? 'pointerdown' : 'pointerup', { pointerId: 9, pointerType: 'touch', bubbles: true }))";
 const has = (seen, ...phases) => phases.every(p => seen.includes(p));
 
-const PLACES = 10;
+const PLACES = 14;
 let base;
 async function enter(p, nick, room, more = '') {
   await p.send('Page.navigate', { url: base + '?room=' + room + '&hour=10&weather=clear' + more });
@@ -366,7 +366,7 @@ async function online() {
   // 새로 들어와도 차단은 남아 있고, 설정에서 풀면 다시 들린다
   await b.ev('location.reload()').catch(() => {});
   await sleep(1500);
-  await b.until('!!window.__game', 30000);
+  await b.until(`!!window.__game && document.querySelectorAll("#places button").length === ${PLACES}`, 30000);
   await b.ev("__game.go('lake')");
   await b.until('__game.state().online', 20000);
   await sleep(3000);
@@ -492,7 +492,7 @@ async function fish() {
   // ---- 다른 낚시터 ----
   await a.ev("__game.state().save.xp = 1e6; Pages.tab() || document.querySelector('#hudButtons [data-open=gear]').click(); document.querySelector('[data-upgrade=rod]').click()");
   await a.key('Escape');
-  for (const id of ['river', 'reservoir', 'sea', 'blossom', 'glacier', 'reef', 'volcano', 'swamp', 'cave']) {
+  for (const id of ['river', 'reservoir', 'sea', 'blossom', 'glacier', 'reef', 'oasis', 'volcano', 'swamp', 'cave', 'temple', 'wreck', 'cloud']) {
     await a.ev(`__game.go('${id}')`);
     check('이동: ' + id, await a.until(`document.getElementById('hudPlace').textContent === DATA.places.find(p => p.id === '${id}').name`, 8000));
     await sleep(1300);
@@ -501,7 +501,7 @@ async function fish() {
 
   await a.send('Page.reload');
   await sleep(500);
-  await a.until('!!window.__game', 40000);
+  await a.until(`!!window.__game && document.querySelectorAll("#places button").length === ${PLACES}`, 40000);
   const s = await a.state();
   check('새로고침해도 닉네임·코인·장비·강화·도감이 남는다', s.nick === '갑돌이' && s.save.use.rod === 'carbon' && s.gear.rod.plus >= 2 && Object.keys(s.save.dex).length >= 1, s.save);
   check('음악 끄기가 남는다', await a.ev("JSON.parse(localStorage.getItem('week03.settings')).music === false"));
@@ -575,7 +575,7 @@ async function phone() {
   check('PC 를 고르면 터치 버튼이 사라진다', (await m.state()).control === 'pc' && !(await m.ev("document.body.classList.contains('touch')")));
   await m.send('Page.reload');
   await sleep(500);
-  await m.until('!!window.__game', 40000);
+  await m.until(`!!window.__game && document.querySelectorAll("#places button").length === ${PLACES}`, 40000);
   ms = await m.state();
   check('고른 조작법과 화질이 남는다', ms.control === 'pc' && ms.quality === 'high', [ms.control, ms.quality]);
   await m.ev(`document.querySelector('.menu-tools [data-open=settings]').click(); document.querySelector('[data-set="control:auto"]').click(); document.getElementById('panelClose').click()`);

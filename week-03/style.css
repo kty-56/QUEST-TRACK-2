@@ -147,6 +147,12 @@ h1 { font: 400 clamp(40px, calc(4.4 * var(--vw)), 62px)/1.12 var(--head); text-s
 .place.locked .scene { filter: grayscale(.85) brightness(.55); }
 .place.locked .place-text { opacity: .6; }
 .place.locked .place-side { flex-direction: row; align-items: center; justify-content: flex-end; gap: 4px; }
+/* 컴퓨터에서 낚시터가 한 화면에 다 안 들어가면 목록만 민다 */
+@media (min-width: 900px) and (min-height: 560px) {
+  body:not(.compact) #menu:not(.gated, .fresh) #places { --row: clamp(50px, calc((100 * var(--vh) - 360px) / var(--n, 7)), 60px); max-height: calc(100 * var(--vh) - 366px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--ink), .4) transparent; }
+  body:not(.compact) #menu :is(.place, .more-places) { flex: none; }
+  body:not(.compact) #menu .line { bottom: auto; height: calc(var(--row) * var(--n)); }
+}
 /* 낚싯줄과 찌: 고른 낚시터 옆으로 찌가 미끄러진다 */
 .line { position: absolute; left: 13px; top: -14px; bottom: 6px; width: 1px; background: linear-gradient(rgba(220, 240, 236, 0), rgba(220, 240, 236, .5) 14%, rgba(220, 240, 236, .5) 88%, rgba(220, 240, 236, 0)); pointer-events: none; }
 .line svg { position: absolute; left: -17px; top: 14px; width: 34px; height: 34px; transform: translateY(calc(var(--at, 0) * var(--row) + (var(--row) - 34px) / 2)); transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)); }
@@ -728,10 +734,15 @@ dl.keys .mouse { width: 18px; height: 24px; }
 dl.keys .mouse, dl.keys .mouse *, dl.keys .ministick * { animation: none !important; }
 dl.keys .ministick { width: 28px; height: 28px; }
 dl.keys .pad { min-height: 28px; font-size: 13.5px; }
-.crowd { margin-top: 10px; }
-.person { display: grid; grid-template-columns: minmax(80px, auto) 1fr auto; align-items: center; gap: 6px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.person small { color: var(--mist); }
-.person .chips { justify-content: flex-end; }
+.lengths { display: grid; justify-items: end; gap: 6px; }
+.lengths .code { width: 100%; }
+button.bad { color: #ffcbc3; border-color: rgba(255, 125, 107, .7); }
+html.light button.bad { color: #8f2417; }
+.says { display: grid; gap: 8px; }
+.made { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; padding: 6px 0 12px; }
+.made canvas { width: 210px; height: 96px; }
+.made strong { display: block; font: 400 19px/1.4 var(--head); }
+.made small { display: block; color: var(--mist); font-size: 14px; }
 
 @container (max-width: 760px) {
   .atlas { grid-template-columns: minmax(0, 1fr) 224px; }
@@ -743,9 +754,14 @@ dl.keys .pad { min-height: 28px; font-size: 13.5px; }
 @container (max-width: 619px) {
   .atlas { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .chart { border-radius: 7px; }
-  .pin > span { padding: 2px 8px 3px; }
-  .pin strong { font-size: 14px; }
+  /* 좁은 지도에서는 이름만 적고, 고른 곳만 다 적는다 */
+  .pin { gap: 2px; }
+  .pin > span { padding: 1px 6px 2px; }
+  .pin strong { font-size: 13px; }
   .pin small { font-size: 11px; }
+  .pin:not(.on) small { display: none; }
+  .pin:not(.on, .here) > span { padding: 0 4px 1px; background: rgba(7, 22, 28, .6); }
+  .pin.on { z-index: 2; }
   .pin .bob { width: 38px; height: 38px; margin-top: -20px; }
   .dot { width: 16px; height: 16px; box-shadow: 0 0 0 2.5px rgba(7, 24, 31, .75), inset 0 0 0 4px #1f6880; }
   .spot .scene { display: none; }
@@ -786,8 +802,6 @@ dl.keys .pad { min-height: 28px; font-size: 13.5px; }
   .now > button { grid-column: 1 / -1; min-height: 46px; margin-top: 4px; }
   .feats { grid-template-columns: 1fr; }
   .setups { grid-template-columns: minmax(0, 1fr); }
-  .person { grid-template-columns: 1fr auto; }
-  .person .chips { grid-column: 1 / -1; justify-content: flex-start; }
   .seg { flex-wrap: wrap; }
 }
 @container (max-width: 400px) {
@@ -1136,6 +1150,10 @@ body.touch input:not([type=range]) { min-height: 44px; font-size: 16px; } /* 16p
   .compact #panelClose { height: 44px; }
   .compact .atlas { grid-template-columns: auto minmax(0, 1fr); }
   .compact .chart { height: calc(100vh - 66px); }
+  .compact .pin strong { font-size: 13.5px; }
+  .compact .pin:not(.on) small { display: none; }
+  .compact .pin:not(.on, .here) > span { padding: 0 5px 1px; background: rgba(7, 22, 28, .6); }
+  .compact .pin.on { z-index: 2; }
   .compact .spot { gap: 7px; }
   .compact .spot .scene { display: none; }
   .compact .spot-text { display: block; }

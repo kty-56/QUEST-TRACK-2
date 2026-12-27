@@ -33,6 +33,7 @@
   const stat = (id, key, need, text, why, coin, more) => ({ id, text, why, have: s => s.stats[key], need, coin, ...more });
   const tier = r => s => Progress.known(s).filter(k => k.rarity >= r).length;
 
+  const DEX = DATA.all.filter(k => k.rarity < 6).length;
   const GOALS = [
     buy('bait', 'paste', 60, '입질이 훨씬 빨라져'),
     stat('five', 'total', 5, '물고기 5마리 잡기', '찌가 쑥 들어가면 바로 눌러', 100),
@@ -67,13 +68,19 @@
     dex(80, 2500),
     visit('reef', 2500, 'Lv.12 부터 갈 수 있어. 열대어가 산다'),
     stat('mutant', 'mutant', 1, '돌연변이 낚기', '색이 통째로 다른 물고기야. 값이 몇 배로 뛰어', 3000),
+    visit('oasis', 3200, 'Lv.15 부터 갈 수 있어. 모래 바다 한가운데 샘이야'),
     visit('volcano', 4000, 'Lv.18 부터 갈 수 있어. 용암 옆에 사는 고기들이야'),
     dex(120, 6000),
     visit('swamp', 6000, 'Lv.24 부터 갈 수 있어. 반딧불이 뜨는 밤이 좋아'),
-    visit('cave', 9000, 'Lv.30 부터 갈 수 있어. 제일 비싼 고기가 산다'),
+    visit('cave', 9000, 'Lv.30 부터 갈 수 있어. 수정이 빛나는 물속에 눈 없는 고기가 산다'),
     dex(200, 12000),
+    visit('temple', 14000, 'Lv.36 부터 갈 수 있어. 가라앉은 신전 기둥 사이에 던져 봐'),
+    visit('wreck', 18000, 'Lv.42 부터 갈 수 있어. 크라켄이 나온다는 바다야'),
+    visit('cloud', 24000, 'Lv.50 부터 갈 수 있어. 구름 위에 뜬 호수야'),
+    dex(300, 26000),
     { id: 'myths', text: '전설 물고기 5종 모으기', why: '도감에서 언제 나오는지 볼 수 있어', open: 'dex', have: tier(5), need: 5, coin: 4000 },
-    dex(DATA.all.length, 20000)
+    { id: 'mythic', text: '신화 등급 물고기 잡기', why: '이야기에만 나오는 고기야. 아주 가끔 물어', open: 'dex', have: tier(6), need: 1, coin: 40000 },
+    { id: 'dex' + DEX, text: `도감 ${DEX}종 채우기`, why: '신화 등급은 빼고 전부 모으면 돼', open: 'dex', have: s => Progress.known(s).filter(k => k.rarity < 6).length, need: DEX, coin: 50000 }
   ];
   const reached = (g, save) => g.have(save) >= g.need;
 
@@ -105,10 +112,10 @@
   }
 
   // ---- 단추에 찍는 점: 지금 눌러 볼 만한 것이 있을 때만 ----
-  function dots(save) {
+  function dots(save, room = Progress.BAG_MAX) {
     const g = Progress.gear(save), cost = kind => Progress.upgradeCost(kind, g[kind].id, g[kind].plus);
     return {
-      bag: save.bag.length >= Progress.BAG_MAX - 4,
+      bag: save.bag.length >= room - 4,
       shop: Progress.advise(save).filter(a => !a.locked && !a.lack).map(a => a.item.id).join(),
       gear: ['rod', 'reel'].filter(kind => cost(kind) !== null && cost(kind) <= Number(save.coins) * .5).map(kind => kind + g[kind].plus).join()
     };

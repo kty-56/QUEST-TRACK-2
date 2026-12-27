@@ -10,9 +10,13 @@
     { id: 'blossom', name: '벚꽃 연못', desc: '꽃잎 아래 비단잉어가 논다', lv: 5, pay: 1.25, hard: .06 },
     { id: 'glacier', name: '설산 빙호', desc: '비싼 대신 고기가 힘이 세다', lv: 8, pay: 1.6, hard: .1, snow: true },
     { id: 'reef', name: '산호섬', desc: '알록달록한 열대어가 산다', lv: 12, pay: 1.7, hard: .12 },
+    { id: 'oasis', name: '사막 오아시스', desc: '모래 언덕 사이에 숨은 샘이다', lv: 15, pay: 1.8, hard: .13 },
     { id: 'volcano', name: '화산 호수', desc: '용암 옆이라 고기가 사납다', lv: 18, pay: 1.9, hard: .15 },
     { id: 'swamp', name: '반딧불 늪', desc: '탁한 물에 큰 놈이 숨어 있다', lv: 24, pay: 2.05, hard: .17 },
-    { id: 'cave', name: '수정 동굴', desc: '제일 깊고 제일 비싸다', lv: 30, pay: 2.3, hard: .2 }
+    { id: 'cave', name: '수정 동굴', desc: '깊은 데 사는 고기가 많다', lv: 30, pay: 2.3, hard: .2 },
+    { id: 'temple', name: '물에 잠긴 신전', desc: '기둥 사이로 옛날 고기가 다닌다', lv: 36, pay: 2.6, hard: .22 },
+    { id: 'wreck', name: '난파선 바다', desc: '크라켄을 봤다는 사람이 있다', lv: 42, pay: 2.95, hard: .25 },
+    { id: 'cloud', name: '구름 위 호수', desc: '하늘에 떠 있다. 제일 비싸다', lv: 50, pay: 3.4, hard: .28 }
   ];
 
   // 돌연변이: 색이 통째로 다르다. 드문 것부터 뽑는다. art 는 [등색, 배색, 지느러미색], glow 는 스스로 내는 빛
@@ -56,14 +60,15 @@
   // 화면에 부르는 이름: 힘센 황금 붕어
   const title = fish => [fish.shiny && '반짝이', fish.trait && (traitOf(fish.trait) || {}).name, fish.mut && (mutOf(fish.mut) || {}).name, fish.name].filter(Boolean).join(' ');
 
-  // 등급: 0 은 고물. str 은 당기는 힘, pool 은 지칠 때까지 버티는 양
+  // 등급: 0 은 고물, 6 은 전설 속 괴물. str 은 당기는 힘, pool 은 지칠 때까지 버티는 양
   const rarity = [
     { name: '고물', color: '#9aa6a8', price: 4, xp: 0, str: .15, pool: .5 },
     { name: '흔함', color: '#c9d6d2', price: 20, xp: 6, str: .48, pool: 1 },
     { name: '드묾', color: '#6fd39b', price: 48, xp: 9, str: .68, pool: 1.25 },
     { name: '희귀', color: '#5cb0f7', price: 150, xp: 14, str: 1.15, pool: 1.8 },
     { name: '영웅', color: '#c49bf5', price: 460, xp: 28, str: 1.57, pool: 3.1 },
-    { name: '전설', color: '#f5bd4f', price: 1800, xp: 75, str: 1.8, pool: 6 }
+    { name: '전설', color: '#f5bd4f', price: 1800, xp: 75, str: 1.8, pool: 6 },
+    { name: '신화', color: '#ff6f61', price: 7500, xp: 240, str: 2.05, pool: 8 }
   ];
 
   // 크기 등급. min: 그 어종의 가장 작은 것(0)과 큰 것(1) 사이 어디부터인지, mult: 값 배수, chance: 나올 확률
@@ -84,9 +89,9 @@
   };
 
   // weight: 같은 등급 안에서 나오는 정도, when: 나오는 시간대, weather: 나오는 날씨, far: 이만큼은 멀리 던져야, lv: 이 레벨부터 나온다
-  // art: [모양, 등색, 배색, 지느러미색, 무늬]
+  // art: [모양, 등색, 배색, 지느러미색, 무늬]. 물고기가 아닌 모양: squid 오징어, octopus 문어, serpent 바다뱀, turtle 거북, whale 고래, jelly 해파리, ray 가오리. 끝에 tusk(뿔), heads(머리 셋)를 더할 수 있다
   const f = (name, r, minCm, maxCm, weight, style, art, cond) =>
-    Object.assign({ name, rarity: r, minCm, maxCm, weight, style, art: { shape: art[0], back: art[1], belly: art[2], fin: art[3], mark: art[4] || 'none' } }, cond);
+    Object.assign({ name, rarity: r, minCm, maxCm, weight, style, art: { shape: art[0], back: art[1], belly: art[2], fin: art[3], mark: art[4] || 'none', ...(art[5] && { extra: art[5] }) } }, cond);
 
   const fish = {
     lake: [
@@ -120,7 +125,10 @@
       f('황금송어', 5, 35, 75, .55, 'jump', ['oval', '#c98a1c', '#ffd98a', '#e2582c', 'spots'], { when: 'dawn' }),
       f('은붕어', 1, 10, 30, 16, 'steady', ['oval', '#8a948c', '#f0f2ea', '#a4aca0', 'scales']),
       f('호랑무늬송어', 3, 30, 70, 5, 'jump', ['oval', '#6a5a24', '#f0d890', '#c87a3c', 'stripes'], { when: 'dawn' }),
-      f('가죽잉어', 4, 40, 95, 1.8, 'steady', ['oval', '#7aa0a4', '#eef8f6', '#9cc0c0', 'scales'], { weather: 'fog' })
+      f('가죽잉어', 4, 40, 95, 1.8, 'steady', ['oval', '#7aa0a4', '#eef8f6', '#9cc0c0', 'scales'], { weather: 'fog' }),
+      f('산천붕어', 1, 10, 32, 14, 'steady', ['oval', '#4a5c4a', '#cfd4b0', '#6f7a4a', 'scales'], { when: 'dawn' }),
+      f('마블송어', 4, 40, 100, 1.8, 'dive', ['oval', '#5a4a2c', '#e6dcb4', '#b0803c', 'blotch'], { when: 'dusk' }),
+      f('네시', 6, 600, 1500, 1, 'dive', ['serpent', '#2f4a48', '#a8b8a0', '#3c5c56', 'blotch'], { lv: 20, far: .7, weather: 'fog' })
     ],
     river: [
       f('피라미', 1, 6, 16, 45, 'dart', ['slim', '#4f7b80', '#e8eee6', '#d98a4e', 'band']),
@@ -154,7 +162,10 @@
       f('골리앗타이거피시', 5, 70, 150, .5, 'dart', ['oval', '#5a6a6c', '#e9ece6', '#c8432c', 'scales'], { weather: 'cloudy' }),
       f('줄납자루', 1, 5, 11, 16, 'dart', ['deep', '#4c8a80', '#f0e4dc', '#e07a6a', 'band']),
       f('북방쏘가리', 3, 30, 70, 5, 'dive', ['oval', '#6a5a34', '#e8dcb0', '#84703f', 'blotch'], { when: 'dusk' }),
-      f('대서양연어', 4, 50, 105, 1.8, 'jump', ['tuna', '#3c4c74', '#f0f2fa', '#5a6c98', 'spots'], { when: 'night' })
+      f('대서양연어', 4, 50, 105, 1.8, 'jump', ['tuna', '#3c4c74', '#f0f2fa', '#5a6c98', 'spots'], { when: 'night' }),
+      f('새코미꾸리', 1, 8, 18, 14, 'dive', ['long', '#7a5c3a', '#e8cf9c', '#c86a3c', 'blotch']),
+      f('도라도', 4, 50, 120, 1.8, 'jump', ['oval', '#c98a1c', '#ffe28a', '#e2582c', 'scales'], { when: 'day' }),
+      f('교룡', 6, 700, 1800, 1, 'jump', ['serpent', '#2c6a5c', '#d8e8b8', '#d8a83c', 'scales'], { lv: 20, far: .7, weather: 'rain' })
     ],
     reservoir: [
       f('떡붕어', 1, 20, 50, 45, 'steady', ['deep', '#68704d', '#dcdcc0', '#7b8058', 'scales']),
@@ -187,7 +198,10 @@
       f('메콩대왕메기', 5, 150, 300, .5, 'dive', ['catfish', '#6a7278', '#eceae2', '#7c858a'], { weather: 'rain' }),
       f('붉은납자루', 1, 5, 10, 16, 'dart', ['deep', '#a85a4a', '#f8e4d8', '#e2503c', 'band']),
       f('대두어', 3, 40, 90, 5, 'steady', ['oval', '#4a6a3c', '#d8e0b0', '#7a4c78', 'scales'], { when: 'day' }),
-      f('타이거머스키', 4, 70, 140, 1.8, 'dart', ['slim', '#6a7044', '#ece8c0', '#a86a34', 'stripes'], { weather: 'cloudy' })
+      f('타이거머스키', 4, 70, 140, 1.8, 'dart', ['slim', '#6a7044', '#ece8c0', '#a86a34', 'stripes'], { weather: 'cloudy' }),
+      f('밀어', 1, 4, 10, 16, 'dive', ['oval', '#7a6a4c', '#e0d4b4', '#c87a4c', 'blotch']),
+      f('기바통돔', 3, 25, 55, 5, 'steady', ['deep', '#5c6a3c', '#e4d89a', '#c8923c', 'stripes'], { when: 'dusk' }),
+      f('나마즈', 6, 500, 1400, 1, 'dive', ['catfish', '#2c2a34', '#a89a7c', '#4a4454', 'blotch'], { lv: 22, far: .7, when: 'night' })
     ],
     sea: [
       f('전갱이', 1, 15, 35, 40, 'dart', ['slim', '#4e7a83', '#e4ecea', '#c8b060', 'band']),
@@ -230,7 +244,12 @@
       f('귀상어', 5, 180, 400, .4, 'dart', ['tuna', '#7a7264', '#f0ece0', '#6a6254'], { when: 'dusk' }),
       f('보리멸', 1, 12, 28, 18, 'dart', ['slim', '#c0a878', '#fbf4e0', '#d4c090']),
       f('달고기', 3, 25, 60, 5, 'steady', ['deep', '#8a7a44', '#e8dca8', '#6c5e34', 'spots'], { weather: 'fog' }),
-      f('황새치', 5, 200, 420, .4, 'jump', ['sword', '#4c4644', '#d8d4cc', '#3a3634'], { far: .8 })
+      f('황새치', 5, 200, 420, .4, 'jump', ['sword', '#4c4644', '#d8d4cc', '#3a3634'], { far: .8 }),
+      f('쏨뱅이', 1, 10, 28, 16, 'dive', ['deep', '#a8442c', '#f2d0b0', '#c8603c', 'blotch']),
+      f('살오징어', 2, 15, 35, 14, 'dart', ['squid', '#b8604c', '#f6dcd0', '#d88a74', 'spots'], { when: 'night' }),
+      f('참문어', 3, 40, 110, 6, 'dive', ['octopus', '#a8482c', '#f0c8a8', '#8a3420', 'spots']),
+      f('푸른바다거북', 4, 70, 140, 1.8, 'steady', ['turtle', '#4a6a3c', '#e8dcac', '#6a8a5c', 'plates'], { weather: 'clear' }),
+      f('시서펜트', 6, 900, 2600, 1, 'dart', ['serpent', '#1c4a6a', '#a8d8d0', '#2c7a8a', 'stripes'], { lv: 24, far: .7 })
     ],
     glacier: [
       f('버들개', 1, 6, 15, 42, 'dart', ['slim', '#5c6b4c', '#dfe2cf', '#8d9470']),
@@ -256,7 +275,10 @@
       f('그린란드상어', 5, 200, 550, .4, 'steady', ['tuna', '#4c5450', '#8a928c', '#3f4744', 'blotch'], { when: 'night' }),
       f('얼음망둑', 1, 6, 15, 18, 'dive', ['oval', '#6a94a8', '#e4f4f8', '#88b0c0', 'blotch']),
       f('눈꽃송어', 3, 30, 75, 6, 'jump', ['oval', '#94b4c8', '#fafdff', '#b8d0de', 'spots'], { weather: 'rain' }),
-      f('스틸헤드', 4, 60, 120, 1.9, 'jump', ['tuna', '#2c7a6c', '#c8f4e0', '#7a5ac8', 'scales'], { when: 'night' })
+      f('스틸헤드', 4, 60, 120, 1.9, 'jump', ['tuna', '#2c7a6c', '#c8f4e0', '#7a5ac8', 'scales'], { when: 'night' }),
+      f('유리해파리', 1, 8, 24, 16, 'steady', ['jelly', '#9cc8e0', '#f0faff', '#c0e0f0']),
+      f('일각고래', 5, 300, 520, .5, 'dive', ['whale', '#8a98a4', '#f0f4f4', '#6c7a86', 'spots', 'tusk'], { far: .7 }),
+      f('이쿠투르소', 6, 800, 2200, 1, 'dive', ['octopus', '#2c5a7a', '#c8e8f4', '#1c3c5a', 'spots'], { lv: 26, far: .7, when: 'night' })
     ],
     reef: [
       f('흰동가리', 1, 6, 12, 40, 'dart', ['deep', '#f07a1c', '#fff3e4', '#2a1c14', 'patch']),
@@ -278,11 +300,15 @@
       f('무명갈전갱이', 4, 70, 165, 2.4, 'dive', ['deep', '#5a6a70', '#e2e8e6', '#46545a', 'spots']),
       f('나폴레옹피시', 4, 90, 220, 2, 'steady', ['deep', '#1f8a86', '#8fd8b0', '#2c6cb0', 'scales'], { weather: 'clear' }),
       f('흑기흉상어', 4, 90, 180, 1.8, 'dart', ['tuna', '#8a7e6a', '#f6f2e6', '#2a2622'], { weather: 'cloudy' }),
-      f('대왕쥐가오리', 5, 250, 600, .6, 'steady', ['flat', '#1e2a38', '#5a6c80', '#16202c']),
+      f('대왕쥐가오리', 5, 250, 600, .6, 'steady', ['ray', '#1e2a38', '#5a6c80', '#16202c']),
       f('붉평치', 5, 90, 190, .6, 'steady', ['deep', '#4a5aa8', '#f4a48a', '#e2321c', 'spots'], { when: 'dawn' }),
       f('고래상어', 5, 400, 900, .35, 'steady', ['tuna', '#34506a', '#e8eef0', '#2c445a', 'spots'], { far: .8 }),
       f('만다린피시', 1, 4, 8, 18, 'dart', ['oval', '#1c5cd0', '#f08a2c', '#2ca88a', 'stripes']),
-      f('유니콘피시', 3, 30, 70, 5, 'steady', ['deep', '#5a7488', '#c8d8e0', '#3c8ac0'], { when: 'day' })
+      f('유니콘피시', 3, 30, 70, 5, 'steady', ['deep', '#5a7488', '#c8d8e0', '#3c8ac0'], { when: 'day' }),
+      f('푸른고리문어', 3, 10, 20, 5, 'dart', ['octopus', '#c8a03c', '#fff0c0', '#2c6ae0', 'spots'], { when: 'dusk' }),
+      f('상자해파리', 2, 15, 40, 12, 'steady', ['jelly', '#5cb0d8', '#e8fbff', '#8ad0f0']),
+      f('매부리바다거북', 4, 60, 115, 1.8, 'steady', ['turtle', '#9a5c24', '#f8e0a0', '#b8803c', 'plates']),
+      f('자라탄', 6, 1200, 3600, 1, 'steady', ['turtle', '#2c6a4c', '#e0d08c', '#4a8a5c', 'plates'], { lv: 26, far: .7 })
     ],
     volcano: [
       f('재붕어', 1, 12, 38, 40, 'steady', ['oval', '#4c4a4a', '#b8b0a8', '#5e5650', 'scales']),
@@ -305,7 +331,10 @@
       f('주홍잉어', 5, 80, 170, .6, 'jump', ['oval', '#e2381c', '#ffe08a', '#ffa01c', 'scales'], { when: 'dawn' }),
       f('미흑점상어', 5, 220, 600, .4, 'dart', ['tuna', '#1a1214', '#8a2a1c', '#e2521c', 'blotch'], { far: .7 }),
       f('숯불송사리', 1, 3, 7, 20, 'dart', ['slim', '#2a1a18', '#f86a2c', '#c83c1c', 'spots']),
-      f('용암거북복', 3, 20, 50, 5, 'steady', ['deep', '#5a1c10', '#f8a03c', '#c8401c', 'plates'], { when: 'day' })
+      f('용암거북복', 3, 20, 50, 5, 'steady', ['deep', '#5a1c10', '#f8a03c', '#c8401c', 'plates'], { when: 'day' }),
+      f('흑요석거북', 4, 60, 130, 1.8, 'steady', ['turtle', '#1c1a20', '#8a4a34', '#3a2c30', 'plates'], { when: 'day' }),
+      f('용암문어', 3, 40, 110, 5, 'dive', ['octopus', '#6a1c10', '#ffa04c', '#a83018', 'blotch']),
+      f('현무', 6, 900, 2400, 1, 'steady', ['turtle', '#1c2c30', '#7a9a8c', '#c8502c', 'plates'], { lv: 28, far: .7 })
     ],
     blossom: [
       f('금붕어', 1, 5, 18, 42, 'steady', ['deep', '#e8641c', '#ffd9a0', '#ff8a3c', 'scales']),
@@ -332,7 +361,10 @@
       f('실버아로와나', 4, 60, 120, 1.8, 'jump', ['long', '#a8b4bc', '#f8fafa', '#c4ced4', 'scales'], { far: .5 }),
       f('홍룡아로와나', 5, 70, 140, .6, 'jump', ['long', '#b81c1c', '#f8a060', '#e03c24', 'scales'], { when: 'dusk' }),
       f('댕기갈치', 5, 150, 360, .5, 'dart', ['ribbon', '#e87aa0', '#fff0f4', '#ffb0c8', 'band'], { when: 'night' }),
-      f('할배잉어', 5, 100, 200, .45, 'steady', ['oval', '#8a6a24', '#f8e8b0', '#c89a3c', 'scales'], { far: .7 })
+      f('할배잉어', 5, 100, 200, .45, 'steady', ['oval', '#8a6a24', '#f8e8b0', '#c89a3c', 'scales'], { far: .7 }),
+      f('철쭉송사리', 1, 3, 7, 18, 'dart', ['slim', '#d84a8a', '#ffe4f0', '#f07ab0']),
+      f('황금비단잉어', 4, 50, 110, 1.8, 'steady', ['oval', '#d8981c', '#fff0b8', '#f0b83c', 'scales'], { weather: 'clear' }),
+      f('별주부', 6, 200, 480, 1, 'steady', ['turtle', '#3c5c4a', '#f0dca8', '#7a9a5c', 'plates'], { lv: 24, far: .5, when: 'day' })
     ],
     swamp: [
       f('늪붕어', 1, 12, 38, 40, 'steady', ['oval', '#3e4a24', '#a8a868', '#5a6430', 'scales']),
@@ -357,7 +389,10 @@
       f('호랑이가물치', 4, 60, 140, 2.2, 'jump', ['long', '#6a4a14', '#e8c868', '#8a641c', 'stripes']),
       f('도깨비메기', 5, 120, 280, .6, 'dive', ['catfish', '#14281c', '#5ae88a', '#2c8a5a', 'spots'], { when: 'night' }),
       f('자르디니아로와나', 5, 90, 190, .5, 'jump', ['long', '#4c3820', '#b89a58', '#6a5030', 'scales'], { weather: 'rain' }),
-      f('이무기메기', 5, 200, 460, .4, 'dive', ['catfish', '#1a2010', '#5c6838', '#28301a', 'plates'], { far: .7 })
+      f('이무기메기', 5, 200, 460, .4, 'dive', ['catfish', '#1a2010', '#5c6838', '#28301a', 'plates'], { far: .7 }),
+      f('늪자라', 2, 20, 55, 12, 'steady', ['turtle', '#4a4a24', '#c8b878', '#5c5c34', 'plates']),
+      f('초록아나콘다', 5, 250, 600, .5, 'dive', ['serpent', '#3a4a1c', '#c8c078', '#4c5c28', 'spots'], { when: 'day' }),
+      f('이무기', 6, 1000, 2800, 1, 'jump', ['serpent', '#1c3a2c', '#a8b86a', '#c89a3c', 'scales'], { lv: 30, far: .7, weather: 'rain' })
     ],
     cave: [
       f('눈먼동굴고기', 1, 5, 12, 40, 'dart', ['slim', '#e8c8c0', '#fff4f0', '#f4d8d0']),
@@ -382,7 +417,114 @@
       f('청상어', 4, 120, 280, 1.8, 'dart', ['tuna', '#2c4a90', '#dce8fc', '#3c60b0']),
       f('투라치', 5, 220, 520, .55, 'dart', ['ribbon', '#4a90e0', '#e0f8ff', '#b07cf8', 'scales'], { when: 'dawn' }),
       f('실러캔스', 5, 120, 240, .5, 'steady', ['oval', '#1c2450', '#6a7cc8', '#2c387a', 'spots'], { when: 'night' }),
-      f('거대동굴메기', 5, 200, 480, .4, 'dive', ['catfish', '#2a2834', '#8c88a0', '#3a3848', 'blotch'], { far: .7 })
+      f('거대동굴메기', 5, 200, 480, .4, 'dive', ['catfish', '#2a2834', '#8c88a0', '#3a3848', 'blotch'], { far: .7 }),
+      f('동굴물뱀', 2, 40, 100, 11, 'dart', ['serpent', '#4c4460', '#c8c0dc', '#5c5474', 'band']),
+      f('등불해파리', 3, 20, 60, 6, 'steady', ['jelly', '#3c6ae0', '#c8f4ff', '#5cf0e0']),
+      f('요르문간드', 6, 2000, 6000, 1, 'dive', ['serpent', '#1c2c4a', '#7ab8d8', '#3c5c9a', 'plates'], { lv: 34, far: .7 })
+    ],
+    oasis: [
+      f('사막송사리', 1, 3, 7, 40, 'dart', ['slim', '#5a8aa8', '#f4ecd0', '#3c6a9a', 'stripes']),
+      f('모래망둑', 1, 6, 15, 32, 'dive', ['oval', '#c8a468', '#f8ecd0', '#a8844c', 'spots']),
+      f('나일틸라피아', 1, 15, 45, 28, 'steady', ['deep', '#7a7a6a', '#e8e0c4', '#c87a5c', 'stripes']),
+      f('사해송사리', 1, 3, 6, 22, 'dart', ['slim', '#a8b0a0', '#fafaf0', '#d8c88a']),
+      f('야자붕어', 1, 10, 32, 24, 'steady', ['oval', '#7a6a2c', '#ecd890', '#5c8a3c', 'scales']),
+      f('오아시스피라미', 1, 6, 15, 24, 'dart', ['slim', '#3c9a9a', '#f0f8e8', '#e8a03c', 'band']),
+      f('코끼리주둥이고기', 2, 12, 35, 14, 'dart', ['long', '#4c4438', '#b0a48c', '#5c5444']),
+      f('비키르', 2, 25, 70, 14, 'dive', ['long', '#6a6a44', '#e4dcb0', '#7c7c50', 'stripes']),
+      f('걷는메기', 2, 25, 65, 13, 'dive', ['catfish', '#4a4438', '#c8bca0', '#5c5444', 'spots'], { when: 'night' }),
+      f('보석시클리드', 2, 6, 15, 12, 'dart', ['deep', '#a82c1c', '#ff9a5c', '#3cb0d8', 'spots']),
+      f('뱀머리가물치', 2, 25, 60, 11, 'jump', ['long', '#5c5030', '#d8cc94', '#6c6038', 'blotch']),
+      f('파하카복어', 3, 15, 45, 7, 'steady', ['deep', '#8a7a2c', '#f8ecb0', '#d85c2c', 'stripes']),
+      f('사막바브', 3, 40, 95, 6, 'steady', ['oval', '#b08a4c', '#f8e8c0', '#c8703c', 'scales'], { when: 'day' }),
+      f('나일아로와나', 3, 45, 100, 6, 'jump', ['oval', '#5c6458', '#d8dcc8', '#74806c', 'scales'], { when: 'dawn' }),
+      f('클라운나이프피시', 3, 40, 100, 5, 'dart', ['slim', '#8a9098', '#f0f2ee', '#5c646c', 'spots'], { when: 'night' }),
+      f('호랑이줄고기', 4, 50, 120, 2.6, 'dart', ['oval', '#7a8078', '#f4eedc', '#e2502c', 'stripes']),
+      f('분두메기', 4, 80, 180, 2.2, 'dive', ['catfish', '#3c3a34', '#b8ae98', '#4c4840'], { when: 'dusk' }),
+      f('나일가오리', 4, 120, 320, 1.8, 'steady', ['ray', '#8a7448', '#f0e4c0', '#a08a5c'], { far: .5 }),
+      f('나일퍼치', 5, 100, 200, .6, 'dive', ['deep', '#7a848c', '#eef0ea', '#8c969c', 'scales']),
+      f('옥시링쿠스', 5, 80, 170, .5, 'dart', ['sturgeon', '#a87c2c', '#fae8b0', '#2c6a9a', 'plates'], { when: 'dawn' }),
+      f('바실로사우루스', 5, 900, 1800, .35, 'steady', ['whale', '#6a5c48', '#dccfae', '#7c6c54', 'blotch'], { far: .7 }),
+      f('아펩', 6, 1500, 4000, 1, 'dart', ['serpent', '#8a2c1c', '#f0c45c', '#1c4a6a', 'stripes'], { lv: 20, far: .7, when: 'night' })
+    ],
+    temple: [
+      f('대리석붕어', 1, 12, 38, 40, 'steady', ['oval', '#b8b4ac', '#f8f6f0', '#a09c94', 'blotch']),
+      f('기둥망둑', 1, 7, 18, 32, 'dive', ['oval', '#8a8474', '#e4dcc8', '#9c9684', 'stripes']),
+      f('실고기', 1, 10, 30, 26, 'dart', ['long', '#6a8a5c', '#e0e8b8', '#7c9c6c', 'band']),
+      f('모자이크돔', 1, 8, 20, 26, 'dart', ['deep', '#2c7aa8', '#f0d88a', '#d8603c', 'plates']),
+      f('푸른녹붕어', 1, 12, 36, 24, 'steady', ['oval', '#3c8a7a', '#b8dcc0', '#8a6a3c', 'scales']),
+      f('보름달물해파리', 1, 10, 35, 22, 'steady', ['jelly', '#8a9ad8', '#f0f0ff', '#b8c0f0']),
+      f('항아리문어', 2, 15, 45, 15, 'dive', ['octopus', '#a86a4c', '#f0d4b8', '#7c4830', 'blotch']),
+      f('유리오징어', 2, 10, 30, 14, 'dart', ['squid', '#7ac0c8', '#f0fcfa', '#a8e0e0', 'spots']),
+      f('청동잉어', 2, 30, 80, 13, 'steady', ['oval', '#7a5c2c', '#e0bc78', '#4c8a74', 'scales']),
+      f('성벽돔', 2, 20, 50, 12, 'steady', ['deep', '#5c6470', '#d0d4d8', '#747c88', 'plates']),
+      f('은화돔', 2, 12, 30, 12, 'dart', ['deep', '#a8b0b8', '#fafcfc', '#c8d0d8', 'scales']),
+      f('투구물고기', 3, 40, 95, 7, 'dive', ['sturgeon', '#6a4c34', '#d8b88c', '#5c4430', 'plates']),
+      f('바이올렛곰치', 3, 70, 170, 6, 'dive', ['long', '#4c2c6a', '#c8a0d8', '#6a3c8a', 'spots'], { when: 'night' }),
+      f('황금가면돔', 3, 25, 60, 6, 'steady', ['deep', '#c8921c', '#fff0b0', '#2c3c7a', 'patch'], { when: 'day' }),
+      f('자이언트구라미', 3, 35, 80, 6, 'steady', ['deep', '#8a6a4c', '#f0dcb8', '#c89a6c', 'scales']),
+      f('메두사해파리', 3, 40, 120, 5, 'steady', ['jelly', '#a83c6a', '#ffd8e0', '#e87aa0'], { when: 'dusk' }),
+      f('돌거북', 4, 70, 160, 2.4, 'steady', ['turtle', '#7a7668', '#d8d0b8', '#8c8878', 'plates']),
+      f('대왕문어', 4, 150, 420, 2, 'dive', ['octopus', '#8a2c20', '#f0b89c', '#6a1c14', 'spots'], { far: .5 }),
+      f('팔각철갑상어', 4, 110, 250, 1.8, 'dive', ['sturgeon', '#3c5c5c', '#c0d8cc', '#4c7070', 'plates'], { weather: 'fog' }),
+      f('둔클레오스테우스', 5, 300, 700, .5, 'steady', ['deep', '#4a4438', '#b8a888', '#5c5444', 'plates'], { far: .7 }),
+      f('모사사우루스', 5, 700, 1500, .4, 'dart', ['serpent', '#2c4450', '#c8ccb8', '#3c5866', 'blotch'], { when: 'day' }),
+      f('대왕산갈치', 5, 300, 1100, .5, 'dart', ['ribbon', '#8a98a8', '#f4f8fa', '#e23c3c', 'spots'], { when: 'dawn' }),
+      f('히드라', 6, 1200, 3200, 1, 'jump', ['serpent', '#3c5c2c', '#d0d088', '#8a2c3c', 'scales', 'heads'], { lv: 38, far: .6, when: 'night' }),
+      f('카리브디스', 6, 1500, 4200, 1, 'dive', ['jelly', '#1c4a6a', '#9ce0e8', '#2c7a9a'], { lv: 38, far: .7 })
+    ],
+    wreck: [
+      f('돛대멸치', 1, 6, 14, 40, 'dart', ['slim', '#4c6a80', '#eef4f4', '#8aa4b4', 'band']),
+      f('닻망둑', 1, 9, 22, 32, 'dive', ['oval', '#3c444c', '#a8b0b0', '#4c565e', 'blotch']),
+      f('널빤지가자미', 1, 15, 40, 26, 'steady', ['flat', '#7a5c3c', '#e8d8b8', '#8c6c48', 'spots']),
+      f('따개비볼락', 1, 12, 30, 26, 'steady', ['deep', '#4c4444', '#c8bcb0', '#5c5454', 'spots']),
+      f('대서양고등어', 1, 20, 50, 28, 'dart', ['tuna', '#2c6a74', '#f0f4f0', '#3c5c68', 'stripes']),
+      f('작은부레관해파리', 1, 8, 25, 18, 'steady', ['jelly', '#4c5ce0', '#f0d0ff', '#e05cb0']),
+      f('돛오징어', 2, 25, 70, 15, 'dart', ['squid', '#a83c4c', '#f8d4d4', '#c85c6c', 'spots']),
+      f('밧줄장어', 2, 50, 130, 14, 'dive', ['long', '#8a7450', '#e0d0a8', '#9c8660', 'stripes']),
+      f('청어', 2, 20, 45, 14, 'dart', ['slim', '#2c4c7a', '#f4f8fa', '#5c7a9a', 'scales']),
+      f('해적돔', 2, 25, 60, 12, 'steady', ['deep', '#1c1a1c', '#d8d0c0', '#a82c2c', 'stripes']),
+      f('구리병볼락', 2, 20, 48, 12, 'dive', ['deep', '#2c6a4c', '#b8e0c0', '#3c8a60', 'scales']),
+      f('불꽃오징어', 3, 10, 30, 6, 'dart', ['squid', '#c8342c', '#ffd05c', '#7a1c5c', 'blotch'], { when: 'day' }),
+      f('늑대고기', 3, 60, 150, 6, 'dive', ['long', '#4c5c74', '#b0bcc8', '#5c6c84', 'stripes']),
+      f('유령상어', 3, 60, 140, 6, 'dart', ['tuna', '#a8b0b4', '#f4f8f8', '#8c969c'], { weather: 'fog' }),
+      f('만타가오리', 3, 150, 400, 5, 'steady', ['ray', '#1c242c', '#e0e8ec', '#141a20', 'patch']),
+      f('장수거북', 4, 120, 230, 2.4, 'steady', ['turtle', '#1c2a34', '#b0c0c4', '#2c3c48', 'plates']),
+      f('대왕오징어', 4, 400, 1200, 2.2, 'dive', ['squid', '#8a2420', '#f0b8a8', '#a83c34', 'spots'], { when: 'night' }),
+      f('범고래', 4, 400, 850, 1.8, 'jump', ['whale', '#14181c', '#f8fafa', '#0c1014', 'patch'], { when: 'day' }),
+      f('돌묵상어', 4, 400, 1000, 1.6, 'steady', ['tuna', '#5c5448', '#c8beb0', '#4c463c', 'blotch'], { far: .5 }),
+      f('향유고래', 5, 900, 1900, .5, 'dive', ['whale', '#4a4c50', '#a8a8a4', '#3c3e42'], { far: .6 }),
+      f('메갈로돈', 5, 900, 1800, .4, 'dart', ['tuna', '#3c4850', '#e8ece8', '#2c363c'], { when: 'dusk' }),
+      f('유령선장어', 5, 200, 500, .5, 'dive', ['long', '#5c8a8a', '#e0fff4', '#8ad0c0', 'band'], { weather: 'fog' }),
+      f('모비딕', 6, 1800, 3000, 1, 'jump', ['whale', '#d8dcd8', '#fcfcf8', '#b8bcb8', 'spots'], { lv: 44, far: .6, when: 'day' }),
+      f('크라켄', 6, 2500, 8000, 1, 'dive', ['octopus', '#6a1c2c', '#e88a7a', '#3c0c1c', 'blotch'], { lv: 44, far: .7 }),
+      f('레비아탄', 6, 3000, 10000, 1, 'dart', ['serpent', '#143848', '#8ac8c0', '#1c6a7a', 'plates'], { lv: 46, far: .8, weather: 'rain' })
+    ],
+    cloud: [
+      f('솜털송사리', 1, 3, 8, 40, 'dart', ['slim', '#c8d8f0', '#ffffff', '#e0e8f8']),
+      f('뭉게붕어', 1, 12, 38, 34, 'steady', ['oval', '#d8dce8', '#ffffff', '#f0d8e0', 'scales']),
+      f('바람피라미', 1, 7, 18, 28, 'dart', ['slim', '#7ab8d8', '#f8ffff', '#a8d8e8', 'band']),
+      f('새털날치', 1, 15, 40, 26, 'jump', ['slim', '#4c8ad0', '#f8fcff', '#e8f0fa', 'band']),
+      f('이슬해파리', 1, 6, 20, 22, 'steady', ['jelly', '#a8d8e8', '#fafeff', '#d0f0f8']),
+      f('참새망둑', 1, 7, 18, 24, 'dart', ['oval', '#8a6a4c', '#f8ecd8', '#a8845c', 'spots']),
+      f('노을송어', 2, 25, 65, 15, 'jump', ['oval', '#d8705c', '#ffe8c8', '#f0a04c', 'spots'], { when: 'dusk' }),
+      f('소나기메기', 2, 30, 80, 14, 'dive', ['catfish', '#5c6c84', '#d0dce8', '#748498', 'band'], { weather: 'rain' }),
+      f('무지개날치', 2, 20, 48, 13, 'jump', ['slim', '#d85c8a', '#fff4d0', '#5cb8e0', 'band']),
+      f('연꼬리돔', 2, 15, 40, 13, 'dart', ['deep', '#e84c3c', '#fff8e0', '#3c7ad8', 'stripes']),
+      f('안개장어', 2, 45, 120, 12, 'dive', ['long', '#94a4b0', '#eef2f4', '#c4ced4'], { weather: 'fog' }),
+      f('달가오리', 3, 80, 220, 7, 'steady', ['ray', '#d8d0a8', '#fffcec', '#e8e0b8', 'spots'], { when: 'night' }),
+      f('번개메기', 3, 60, 150, 6, 'dart', ['catfish', '#3c4470', '#f8e45c', '#5c68a0', 'stripes'], { weather: 'rain' }),
+      f('학잉어', 3, 50, 110, 6, 'steady', ['oval', '#f0f0ec', '#ffffff', '#d83c34', 'patch']),
+      f('우박복어', 3, 20, 55, 6, 'steady', ['deep', '#8aa8c8', '#fafcff', '#a8c0d8', 'spots']),
+      f('하늘문어', 3, 40, 130, 5, 'dart', ['octopus', '#5c9ad8', '#e8f8ff', '#3c74b0', 'spots'], { when: 'day' }),
+      f('깃발오징어', 4, 100, 300, 2.4, 'dart', ['squid', '#8a6ac8', '#f0e4ff', '#a888e0', 'spots']),
+      f('구름거북', 4, 120, 300, 2.2, 'steady', ['turtle', '#b8c8e0', '#fff8f0', '#d0dcf0', 'plates']),
+      f('태풍돛새치', 4, 180, 380, 1.8, 'jump', ['sword', '#2c4a8a', '#e0ecf8', '#4c6ab8', 'stripes'], { far: .5 }),
+      f('용문잉어', 5, 120, 260, .55, 'jump', ['oval', '#d83c24', '#fff0c0', '#f0b02c', 'scales'], { when: 'dawn' }),
+      f('비행고래', 5, 1200, 2800, .4, 'steady', ['whale', '#4c74a8', '#f0f8fc', '#6c94c4', 'spots'], { far: .7 }),
+      f('바람산갈치', 5, 200, 700, .5, 'jump', ['ribbon', '#e8e0d0', '#ffffff', '#d8b85c', 'plates'], { when: 'day' }),
+      f('곤', 6, 5000, 20000, 1, 'steady', ['whale', '#24406a', '#c8e0f0', '#3c6090', 'spots'], { lv: 52, far: .7 }),
+      f('케찰코아틀', 6, 1500, 4500, 1, 'jump', ['serpent', '#1c8a5c', '#f8e08a', '#d83c4c', 'scales'], { lv: 52, far: .6, when: 'day' }),
+      f('바하무트', 6, 4000, 15000, 1, 'dive', ['oval', '#3c3468', '#d8c8f0', '#e0b04c', 'plates'], { lv: 54, far: .8, when: 'night' })
     ]
   };
 
@@ -529,6 +671,12 @@
     { id: 'volcano', name: '화산도 식후경', desc: '화산 호수에서 물고기를 잡았다', reward: 3000 },
     { id: 'swamp', name: '늪에 발 담그기', desc: '반딧불 늪에서 물고기를 잡았다', reward: 5000 },
     { id: 'cave', name: '동굴 탐험가', desc: '수정 동굴에서 물고기를 잡았다', reward: 8000 },
+    { id: 'oasis', name: '사막에서 낚시', desc: '사막 오아시스에서 물고기를 잡았다', reward: 2500 },
+    { id: 'temple', name: '신전 구경', desc: '물에 잠긴 신전에서 물고기를 잡았다', reward: 10000 },
+    { id: 'wreck', name: '난파선 발견', desc: '난파선 바다에서 물고기를 잡았다', reward: 13000 },
+    { id: 'cloud', name: '구름 위 산책', desc: '구름 위 호수에서 물고기를 잡았다', reward: 18000 },
+    { id: 'mythic', name: '진짜 있었네', desc: '신화 등급을 낚았다', reward: 10000 },
+    { id: 'mythics', name: '괴물 수집가', desc: '신화 등급 7종을 모았다', reward: 60000 },
     { id: 'traits', name: '별별 고기', desc: '특성이 붙은 물고기를 50마리 낚았다', reward: 5000 },
     { id: 'market', name: '어시장 단골', desc: '물고기 100마리를 팔았다', reward: 500 },
     { id: 'markets', name: '어시장 큰손', desc: '물고기 1500마리를 팔았다', reward: 15000 },
@@ -543,24 +691,30 @@
     { id: 'sixty', name: '물고기 박사', desc: '60종을 모았다', reward: 6000 },
     { id: 'hundred', name: '도감 100종', desc: '100종을 모았다', reward: 15000 },
     { id: 'twohundredkinds', name: '도감 200종', desc: '200종을 모았다', reward: 30000 },
-    { id: 'dexlake', name: '호수 박사', desc: '거울 호수 물고기를 모두 모았다', reward: 4000 },
-    { id: 'dexriver', name: '강 박사', desc: '여울 강 물고기를 모두 모았다', reward: 4000 },
-    { id: 'dexreservoir', name: '저수지 박사', desc: '갈대 저수지 물고기를 모두 모았다', reward: 4000 },
-    { id: 'dexsea', name: '바다 박사', desc: '등대 바다 물고기를 모두 모았다', reward: 4000 },
-    { id: 'dexglacier', name: '빙호 박사', desc: '설산 빙호 물고기를 모두 모았다', reward: 5000 },
-    { id: 'dexreef', name: '산호섬 박사', desc: '산호섬 물고기를 모두 모았다', reward: 7000 },
-    { id: 'dexvolcano', name: '화산 박사', desc: '화산 호수 물고기를 모두 모았다', reward: 9000 },
-    { id: 'dexblossom', name: '연못 박사', desc: '벚꽃 연못 물고기를 모두 모았다', reward: 4500 },
-    { id: 'dexswamp', name: '늪 박사', desc: '반딧불 늪 물고기를 모두 모았다', reward: 11000 },
-    { id: 'dexcave', name: '동굴 박사', desc: '수정 동굴 물고기를 모두 모았다', reward: 14000 },
+    { id: 'threehundred', name: '도감 300종', desc: '300종을 모았다', reward: 50000 },
+    { id: 'dexlake', name: '호수 박사', desc: '거울 호수 물고기를 신화 빼고 모두 모았다', reward: 4000 },
+    { id: 'dexriver', name: '강 박사', desc: '여울 강 물고기를 신화 빼고 모두 모았다', reward: 4000 },
+    { id: 'dexreservoir', name: '저수지 박사', desc: '갈대 저수지 물고기를 신화 빼고 모두 모았다', reward: 4000 },
+    { id: 'dexsea', name: '바다 박사', desc: '등대 바다 물고기를 신화 빼고 모두 모았다', reward: 4000 },
+    { id: 'dexglacier', name: '빙호 박사', desc: '설산 빙호 물고기를 신화 빼고 모두 모았다', reward: 5000 },
+    { id: 'dexreef', name: '산호섬 박사', desc: '산호섬 물고기를 신화 빼고 모두 모았다', reward: 7000 },
+    { id: 'dexvolcano', name: '화산 박사', desc: '화산 호수 물고기를 신화 빼고 모두 모았다', reward: 9000 },
+    { id: 'dexblossom', name: '연못 박사', desc: '벚꽃 연못 물고기를 신화 빼고 모두 모았다', reward: 4500 },
+    { id: 'dexswamp', name: '늪 박사', desc: '반딧불 늪 물고기를 신화 빼고 모두 모았다', reward: 11000 },
+    { id: 'dexcave', name: '동굴 박사', desc: '수정 동굴 물고기를 신화 빼고 모두 모았다', reward: 14000 },
+    { id: 'dexoasis', name: '오아시스 박사', desc: '사막 오아시스 물고기를 신화 빼고 모두 모았다', reward: 8000 },
+    { id: 'dextemple', name: '신전 박사', desc: '물에 잠긴 신전 물고기를 신화 빼고 모두 모았다', reward: 17000 },
+    { id: 'dexwreck', name: '난파선 박사', desc: '난파선 바다 물고기를 신화 빼고 모두 모았다', reward: 20000 },
+    { id: 'dexcloud', name: '구름 박사', desc: '구름 위 호수 물고기를 신화 빼고 모두 모았다', reward: 25000 },
     { id: 'all', name: '도감 완성', desc: '모든 물고기를 모았다', reward: 30000 },
     { id: 'winner', name: '대회 우승', desc: '대어 대회에서 1등', reward: 300 }
   ];
 
-  const MAX_PLUS = 10, BAG_MAX = 24; // 강화 끝 단계, 살림망 칸 수
+  const MAX_PLUS = 10, BAG_MAX = 24, BAG_HUGE = 120; // 강화 끝 단계, 살림망 칸 수, 관리자의 살림망
 
   const emotes = ['hi', 'laugh', 'party', 'cry', 'good'], emoteNames = ['안녕', '웃음', '축하', '울음', '최고'];
 
+  for (const b of baits) b.boost[6] = b.boost[5]; // 신화는 전설과 같은 미끼를 좋아한다
   const all = Object.values(fish).flat();
   const byName = new Map(all.map(k => [k.name, k]));
 
@@ -574,7 +728,18 @@
     return g;
   }
 
-  const DATA = { places, muts, mutOf, paint, traits, traitOf, title, rarity, grades, styles, fish, all, junk, rods, charms, reels, baits, hats, floats, achievements, emotes, emoteNames, MAX_PLUS, BAG_MAX, renamed, kindOf: name => byName.get(Object.hasOwn(renamed, name) ? renamed[name] : name), gradeOf };
+  // 물고기 크기. 관리자는 1cm 부터 1000km 까지 마음대로 정한다
+  const CM_MAX = 1e8;
+  const trim = (n, d) => String(Number(n.toFixed(d)));
+  const long = cm => (cm < 1000 ? `${cm}cm` : cm < 100000 ? `${trim(cm / 100, cm < 10000 ? 1 : 0)}m` : `${trim(cm / 100000, cm < 1e7 ? 1 : 0)}km`);
+  // '300', '12m', '3.5km', '3미터' → 센티미터. 못 읽거나 벗어나면 null
+  function readCm(text) {
+    const m = /^([\d,]*\.?\d+)\s*(cm|m|km|센티|센티미터|미터|킬로미터|킬로)?$/i.exec(String(text).trim()), unit = m && (m[2] || 'cm').toLowerCase();
+    const cm = m ? Math.round(Number(m[1].replace(/,/g, '')) * ({ m: 100, 미터: 100, km: 100000, 킬로: 100000, 킬로미터: 100000 }[unit] || 1)) : 0;
+    return cm >= 1 && cm <= CM_MAX ? cm : null;
+  }
+
+  const DATA = { CM_MAX, long, readCm, places, muts, mutOf, paint, traits, traitOf, title, rarity, grades, styles, fish, all, junk, rods, charms, reels, baits, hats, floats, achievements, emotes, emoteNames, MAX_PLUS, BAG_MAX, BAG_HUGE, renamed, kindOf: name => byName.get(Object.hasOwn(renamed, name) ? renamed[name] : name), gradeOf };
   if (typeof module !== 'undefined') module.exports = DATA;
   else root.DATA = DATA;
 })(this);

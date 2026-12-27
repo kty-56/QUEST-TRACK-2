@@ -26,7 +26,7 @@
     if (typeof d.n !== 'string') return null;
     const id = d.id, nick = cleanNick(d.n), seq = Number.isInteger(d.q) ? { seq: d.q } : {};
     if (d.a !== undefined) {
-      const ok = ['mute', 'unmute', 'kick', 'notice', 'clear', 'gift', 'event', 'sky', 'contest', 'crown', 'warp', 'freeze', 'show', 'voice', 'size'].includes(d.a) && [d.to, d.x, d.sig].every(v => typeof v === 'string') && isNum(d.at);
+      const ok = ['mute', 'unmute', 'kick', 'notice', 'clear', 'gift', 'event', 'sky', 'contest', 'crown', 'warp', 'freeze', 'show', 'voice', 'size', 'school'].includes(d.a) && [d.to, d.x, d.sig].every(v => typeof v === 'string') && isNum(d.at);
       // by: 켜져 있는 이벤트를 남이 대신 전해 줄 때 원래 명령한 사람
       const from = typeof d.by === 'string' && /^[a-z0-9]{8,16}$/.test(d.by) ? d.by : id;
       return ok ? { kind: 'admin', id, nick, from, act: d.a, to: d.to, text: d.x, at: d.at, sig: d.sig, ...seq } : null;
@@ -38,13 +38,13 @@
     }
     if (d.f !== undefined) {
       const fish = typeof d.f === 'string' ? cut(tidy(d.f), 16) : '';
-      return fish && within(d.s, 0, 999) && within(d.r, 0, 5) ? { kind: 'catch', id, nick, fish, cm: d.s, rarity: d.r, ...(d.w === 1 ? { shiny: true } : {}), ...(DATA.mutOf(d.m) ? { mut: d.m } : {}), ...seq } : null;
+      return fish && within(d.s, 0, DATA.CM_MAX) && within(d.r, 0, 6) ? { kind: 'catch', id, nick, fish, cm: d.s, rarity: d.r, ...(d.w === 1 ? { shiny: true } : {}), ...(DATA.mutOf(d.m) ? { mut: d.m } : {}), ...seq } : null;
     }
     if (d.e !== undefined) return within(d.e, 0, 9) ? { kind: 'emote', id, nick, emote: d.e, ...seq } : null;
     if (!isNum(d.x) || !isNum(d.z) || !isNum(d.y)) return null;
     const b = d.b;
     return {
-      kind: 'pose', id, nick, x: clamp(d.x, -32, 32), z: clamp(d.z, -36, 16), ...(isNum(d.v) ? { up: clamp(d.v, 0, 25) } : {}), ...(isNum(d.g) ? { size: clamp(d.g, .4, 6) } : {}), ...(isNum(d.o) ? { boat: d.o } : {}), yaw: d.y,
+      kind: 'pose', id, nick, x: clamp(d.x, -70, 70), z: clamp(d.z, -90, 45), ...(isNum(d.v) ? { up: clamp(d.v, 0, 25) } : {}), ...(isNum(d.g) ? { size: clamp(d.g, .1, 30) } : {}), ...(isNum(d.o) ? { boat: d.o } : {}), yaw: d.y,
       level: d.l === -1 ? '∞' : Num.tally(d.l) || 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
       bob: Array.isArray(b) && isNum(b[0]) && isNum(b[1]) ? [clamp(b[0], -40, 40), clamp(b[1], -40, 16)] : null
     };

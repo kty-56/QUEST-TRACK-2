@@ -16,7 +16,7 @@ const Guide = require('../js/guide.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const PLACES = ['lake', 'river', 'reservoir', 'sea', 'blossom', 'glacier', 'reef', 'volcano', 'swamp', 'cave'];
+const PLACES = ['lake', 'river', 'reservoir', 'sea', 'blossom', 'glacier', 'reef', 'oasis', 'volcano', 'swamp', 'cave', 'temple', 'wreck', 'cloud'];
 const Num = require('../js/num.js');
 const rod = (id, plus) => Progress.stats('rod', id, plus);
 const reel = (id, plus) => Progress.stats('reel', id, plus);
@@ -24,20 +24,21 @@ const bait = id => DATA.baits.find(b => b.id === id);
 const ctx = extra => Object.assign({ place: 'lake', band: 'day', weather: 'clear', level: 1, rod: rod('bamboo'), reel: reel('basic'), bait: bait('worm') }, extra);
 
 // ---- 자료 ----
-test('열 곳에 275종, 장소마다 다섯 등급이 모두 있다', () => {
+test('열네 곳에 404종, 장소마다 여섯 등급이 모두 있다', () => {
   assert.deepStrictEqual(DATA.places.map(p => p.id), PLACES);
-  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 5, 8, 12, 18, 24, 30]);
-  assert.strictEqual(DATA.all.length, 275);
-  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 275, '이름이 겹친다');
-  const shapes = ['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon'];
+  assert.deepStrictEqual(DATA.places.map(p => p.lv), [1, 1, 1, 1, 5, 8, 12, 15, 18, 24, 30, 36, 42, 50]);
+  assert.strictEqual(DATA.all.length, 404);
+  assert.strictEqual(new Set(DATA.all.map(f => f.name)).size, 404, '이름이 겹친다');
+  const shapes = ['slim', 'oval', 'deep', 'long', 'flat', 'tuna', 'sword', 'catfish', 'sturgeon', 'ribbon', 'squid', 'octopus', 'serpent', 'turtle', 'whale', 'jelly', 'ray'];
   const marks = ['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'];
   for (const id of PLACES) {
     const always = DATA.fish[id].filter(f => !f.lv);
-    assert.deepStrictEqual([...new Set(always.map(f => f.rarity))].sort(), [1, 2, 3, 4, 5], id);
+    assert.deepStrictEqual([...new Set(DATA.fish[id].map(f => f.rarity))].sort(), [1, 2, 3, 4, 5, 6], id);
+    assert.deepStrictEqual([1, 2, 3, 4, 5].filter(r => !always.some(f => f.rarity === r)), [], id);
     if (DATA.places.find(p => p.id === id).lv === 1) {
       const later = DATA.fish[id].filter(f => f.lv);
-      assert.strictEqual(later.length, 2, id);
-      assert.ok(later.some(f => f.rarity === 5) && later.every(f => f.lv >= 5 && f.lv <= 12), id);
+      assert.strictEqual(later.filter(f => f.rarity < 6).length, 2, id);
+      assert.ok(later.some(f => f.rarity === 5) && later.every(f => f.lv >= 5 && f.lv <= (f.rarity === 6 ? 24 : 12)), id);
     }
     for (const f of DATA.fish[id]) {
       assert.ok(f.maxCm > f.minCm && f.weight > 0, f.name);
@@ -95,14 +96,14 @@ test('대회는 10분마다 3분 동안', () => {
   assert.deepStrictEqual(Env.contest(ten * 5 + 180000), { id: 5, active: false, left: 420 });
 });
 
-test('시세: 8분마다 한 곳, 80분이면 열 곳을 다 돌고 연달아 같은 곳이 없다', () => {
+test('시세: 8분마다 한 곳, 112분이면 열네 곳을 다 돌고 연달아 같은 곳이 없다', () => {
   const slot = 8 * 60 * 1000;
   const at = i => Env.market(i * slot);
   assert.deepStrictEqual(Env.market(slot * 3 + 1000), { place: at(3).place, rate: 1.5, left: 479 });
   assert.strictEqual(Env.market(slot * 4 - 1).place, at(3).place);
   for (let n = 0; n < 400; n++) {
-    assert.strictEqual(new Set(PLACES.map((_, k) => at(n * 10 + k).place)).size, 10);
-    if (n) assert.notStrictEqual(at(n * 10).place, at(n * 10 - 1).place);
+    assert.strictEqual(new Set(PLACES.map((_, k) => at(n * PLACES.length + k).place)).size, PLACES.length);
+    if (n) assert.notStrictEqual(at(n * PLACES.length).place, at(n * PLACES.length - 1).place);
   }
 });
 
@@ -731,14 +732,14 @@ test('이상한 메시지는 버린다', () => {
   for (const raw of ['', '{', 'null', '[]', '{"id":"x"}', pose(A, { x: 'a' }), pose('<script>'), 'x'.repeat(9000)])
     assert.strictEqual(Net.decode(raw), null, raw.slice(0, 30));
   assert.deepStrictEqual(Net.decode(pose(A, { x: 999, z: -999 })),
-    { kind: 'pose', id: A, nick: '철수', x: 32, z: -36, yaw: 0, level: 1, hat: 'none', float: 'red', bob: null });
+    { kind: 'pose', id: A, nick: '철수', x: 70, z: -90, yaw: 0, level: 1, hat: 'none', float: 'red', bob: null });
   assert.deepStrictEqual(Net.decode(pose(A, { l: 7, h: 'straw', c: 'gold', b: [3, -900] })),
     { kind: 'pose', id: A, nick: '철수', x: 1, z: 2, yaw: 0, level: 7, hat: 'straw', float: 'gold', bob: [3, -40] });
   assert.deepStrictEqual(msg({ t: '하이' }), { kind: 'chat', id: A, nick: '철수', text: '하이' });
   assert.deepStrictEqual(msg({ f: '붕어', s: 30, r: 1 }), { kind: 'catch', id: A, nick: '철수', fish: '붕어', cm: 30, rarity: 1 });
   assert.deepStrictEqual(msg({ e: 2 }), { kind: 'emote', id: A, nick: '철수', emote: 2 });
   assert.deepStrictEqual(Net.decode(JSON.stringify({ id: A, bye: 1 })), { kind: 'bye', id: A });
-  for (const o of [{ t: '   ' }, { f: '', s: 3, r: 1 }, { f: '붕어', s: 99999, r: 1 }, { f: '붕어', s: 3, r: 9 }, { e: 99 }])
+  for (const o of [{ t: '   ' }, { f: '', s: 3, r: 1 }, { f: '붕어', s: 1e9, r: 1 }, { f: '붕어', s: 3, r: 9 }, { e: 99 }])
     assert.strictEqual(msg(o), null, JSON.stringify(o));
 });
 
@@ -949,14 +950,14 @@ test('보내는 길이 먹통이던 동안 한 말은 새로 연결한 뒤에 �
 });
 
 test('이벤트 값: 정해진 범위의 정수만 받고, 이상하면 1 배이거나 버린다', () => {
-  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":101,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1 });
+  assert.deepStrictEqual(Boost.parse('event', '{"m":10,"luck":5,"coin":1001,"xp":-2,"bite":1.5}'), { m: 10, luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1 });
   for (const bad of ['', 'x', 'null', '[]', '{}', '{"m":0}', '{"m":9999,"luck":5}']) assert.strictEqual(Boost.parse('event', bad), null, bad);
   assert.deepStrictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"night"}'), { m: 60, weather: 'fog', time: 'night' });
   assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"태풍","time":"night"}'), null);
   assert.strictEqual(Boost.parse('sky', '{"m":60,"weather":"fog","time":"toString"}'), null);
   assert.deepStrictEqual(Boost.parse('gift', '{"coin":5000}'), { coin: 5000 });
   assert.deepStrictEqual(Boost.parse('gift', '{"luck":5,"m":10}'), { luck: 5, m: 10 });
-  for (const bad of ['{"coin":-5}', '{"coin":1e16}', '{"coin":"9a"}', '{"coin":"무한"}', '{"luck":5}', '{"luck":1000,"m":5}']) assert.strictEqual(Boost.parse('gift', bad), null, bad);
+  for (const bad of ['{"coin":-5}', '{"coin":1e16}', '{"coin":"9a"}', '{"coin":"무한"}', '{"luck":5}', '{"luck":1001,"m":5}']) assert.strictEqual(Boost.parse('gift', bad), null, bad);
   assert.strictEqual(Boost.parse('kick', '{"m":5}'), null);
 });
 
@@ -994,9 +995,9 @@ test('켜 둔 이벤트는 정한 시간만 살아 있고, 남은 시간을 알�
   assert.strictEqual(Boost.life({ act: 'kick', text: '{"m":60}', at: 0 }), 0, '내보내기는 오래 살아 있지 않는다');
 });
 
-test('배수는 곱해지고 100 을 안 넘고, 이름표로 읽힌다', () => {
+test('배수는 곱해지고 1000 을 안 넘고, 이름표로 읽힌다', () => {
   assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1, shiny: 1, mutant: 1 });
-  assert.strictEqual(Boost.combine({ luck: 10 }, { luck: 50 }).luck, 100);
+  assert.strictEqual(Boost.combine({ luck: 100 }, { luck: 50 }).luck, 1000);
   assert.strictEqual(Boost.label(Boost.combine({ luck: 5 }, { coin: 2 })), '행운 ×5, 코인 ×2');
   assert.strictEqual(Boost.label(Boost.none()), '');
 });
@@ -1315,13 +1316,13 @@ test('관리자 명령: 서명한 그대로일 때만, 이벤트는 켜져 있�
   assert.ok(!(await Admin.verify(c, '/*', t)), '진짜 열쇠로 서명한 것이 아니면');
 });
 
-test('몸 크기·연출·반짝이: 정한 것만 받고, 크기는 0.4~6 배를 안 벗어난다', () => {
+test('몸 크기·연출·반짝이: 정한 것만 받고, 크기는 0.1~30 배를 안 벗어난다', () => {
   assert.deepStrictEqual(Boost.parse('size', '{"n":6,"m":10}'), { n: 6, m: 10 });
   for (const x of ['{"n":100,"m":10}', '{"n":6}', '{"n":"6","m":10}', '{"m":10}']) assert.strictEqual(Boost.parse('size', x), null, x);
   for (const kind of ['meteor', 'lightning', 'petals']) assert.deepStrictEqual(Boost.parse('show', JSON.stringify({ kind })), { kind });
   assert.strictEqual(Net.decode(pose(A, { g: 2.5 })).size, 2.5);
-  assert.strictEqual(Net.decode(pose(A, { g: 9999 })).size, 6);
-  assert.strictEqual(Net.decode(pose(A, { g: -3 })).size, .4);
+  assert.strictEqual(Net.decode(pose(A, { g: 9999 })).size, 30);
+  assert.strictEqual(Net.decode(pose(A, { g: -3 })).size, .1);
   assert.strictEqual('size' in Net.decode(pose(A, { g: 'x' })), false);
 });
 
@@ -1554,4 +1555,48 @@ test('관리자가 고른 그대로 물고기를 만든다', () => {
   assert.strictEqual(Fishing.craft({ name: '없는고기' }, Math.random), null);
   const g = Fishing.craft({ name: '붕어', mut: 'x', trait: 'y' }, Math.random);
   assert.deepStrictEqual([g.mut, g.trait, g.shiny], ['', '', false]);
+});
+
+test('관리자가 할 수 있는 새 명령: 정한 모양만 받는다', () => {
+  const ok = [['gift', { level: 999 }], ['gift', { all: 1 }], ['gift', { power: 'ghost', m: 10 }], ['gift', { fish: '크라켄', m: 10, cm: 5000 }], ['sky', { m: 60, weather: 'auto', time: 'h0' }], ['sky', { m: 60, weather: 'rain', time: 'h23' }],
+    ...Boost.MONSTERS.map(kind => ['show', { kind }]), ['size', { n: .1, m: 10 }], ['size', { n: 30, m: 10 }]];
+  for (const [act, d] of ok) assert.deepStrictEqual(Boost.parse(act, JSON.stringify(d)), d);
+  assert.strictEqual(String(Boost.parse('gift', '{"money":"123456789012345678901234567890"}').money), '123456789012345678901234567890');
+  for (const [act, bad] of [['gift', '{"level":0}'], ['gift', '{"level":1.5}'], ['gift', '{"all":2}'], ['gift', '{"power":"admin","m":10}'], ['gift', '{"power":"fly"}'], ['gift', '{"money":"무한"}'], ['sky', '{"m":60,"weather":"auto","time":"h24"}'], ['sky', '{"m":60,"weather":"auto","time":"h1x"}'], ['size', '{"n":31,"m":1}']]) assert.strictEqual(Boost.parse(act, bad), null, bad);
+  for (const cm of [0, -5, 1.5, 1e9, '"50"']) assert.strictEqual('cm' in Boost.parse('gift', `{"make":"붕어","cm":${cm}}`), false, String(cm));
+  assert.strictEqual(Boost.hourOf('h21'), 21);
+  assert.ok(Boost.hourOf('h0') > 0 && Boost.hourOf('h0') < .1, '0시도 정한 시각이다');
+  assert.strictEqual(Boost.hourOf('auto'), null);
+  assert.strictEqual(Boost.words(Boost.parse('event', '{"m":10,"luck":5,"fish":"크라켄"}')), '행운 ×5, 크라켄만 물어');
+  assert.strictEqual(Boost.words(Boost.parse('event', '{"m":10}')), '', '아무것도 안 고르면 이벤트가 아니다');
+});
+
+test('물고기 크기: 쓴 글을 읽고, 정한 크기 그대로 물고, 아무리 커도 값과 싸움이 멀쩡하다', () => {
+  for (const [t, cm] of [['45', 45], ['45cm', 45], ['12m', 1200], ['1.5m', 150], ['3.5km', 350000], ['1000km', 1e8]]) assert.strictEqual(DATA.readCm(t), cm, t);
+  for (const t of ['', '0', '-3', '크게', '1001km', 'm']) assert.ok(!DATA.readCm(t), t);
+  assert.deepStrictEqual([45, 1500, 350000].map(DATA.long), ['45cm', '15m', '3.5km']);
+  const rand = seeded(5);
+  for (const cm of [1, 777, 1e8]) {
+    const f = Fishing.pick(ctx({ fate: { cm } }), .5, false, rand);
+    assert.strictEqual(f.cm, cm);
+    const v = Progress.value(f);
+    assert.ok(Number.isSafeInteger(v.worth) && v.worth > 0 && Number.isSafeInteger(v.xp), JSON.stringify(v));
+    assert.ok(f.str > 0 && f.str < 4, String(f.str));
+    assert.strictEqual(msg({ f: f.name, s: cm, r: f.rarity }).cm, cm);
+  }
+  assert.strictEqual(Fishing.craft({ name: '크라켄', cm: 12345 }, rand).cm, 12345);
+  for (let i = 0; i < 50; i++) assert.strictEqual(Fishing.pick(ctx({ place: 'wreck', level: 60, fate: { tier: 6 } }), .1, false, rand).rarity, 6);
+});
+
+test('신화 등급은 천 번에 한두 번 문다', () => {
+  const rand = seeded(3), c = ctx({ place: 'sea', level: 60 });
+  let n = 0;
+  for (let i = 0; i < 20000; i++) if (Fishing.pick(c, 1, false, rand).rarity === 6) n++;
+  assert.ok(n > 5 && n < 60, String(n));
+});
+
+test('할 일: 새로 생긴 낚시터와 신화까지 이어지고, 사라진 할 일을 하던 사람도 이어서 한다', () => {
+  for (const p of DATA.places) if (!['lake', 'reservoir'].includes(p.id)) assert.ok(Guide.GOALS.some(g => g.id === p.id), p.id);
+  assert.ok(Guide.GOALS.some(g => g.id === 'mythic'));
+  assert.strictEqual(Guide.GOALS.some(g => g.id === 'dex275'), false);
 });

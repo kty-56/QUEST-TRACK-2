@@ -40,8 +40,8 @@
     const kind = kindOf(fish.name), r = DATA.rarity[fish.rarity], ratio = (fish.cm - kind.minCm) / (kind.maxCm - kind.minCm);
     const mut = DATA.mutOf(fish.mut), trait = DATA.traitOf(fish.trait);
     const pay = info.place ? placeOf(info.place).pay : 1;
-    const worth = .76 * r.price * pay * (kind.lv ? 1.25 : 1) * (.85 + .3 * ratio) * DATA.grades[fish.grade].mult * (info.perfect ? 1.15 : 1) * (fish.shiny ? 4 : 1) * (mut ? mut.mult : 1) * (trait ? trait.mult : 1) * coin;
-    return { worth: Math.round(worth), xp: Math.round(.93 * r.xp * (pay > 1.2 ? 1.25 : 1) * (fish.grade >= 3 ? 1.5 : 1) * (fish.shiny ? 2 : 1) * (mut ? 2 : 1) * (trait ? trait.xp : 1)) * xp };
+    const worth = .755 * r.price * pay * (kind.lv ? 1.25 : 1) * Math.max(.4, .85 + .3 * ratio) * DATA.grades[fish.grade].mult * (info.perfect ? 1.15 : 1) * (fish.shiny ? 4 : 1) * (mut ? mut.mult : 1) * (trait ? trait.mult : 1) * coin;
+    return { worth: Math.round(worth), xp: Math.round(.915 * r.xp * (pay > 1.2 ? 1.25 : 1) * (fish.grade >= 3 ? 1.5 : 1) * (fish.shiny ? 2 : 1) * (mut ? 2 : 1) * (trait ? trait.xp : 1)) * xp };
   }
 
   // ---- 장비 ----
@@ -121,7 +121,7 @@
     const out = DATA.places.filter(p => p.lv === lv).map(p => `${p.name} 열림`);
     for (const [kind, list] of Object.entries(SHOP)) for (const x of DATA[list]) if (x.lv === lv) out.push(`상점에 ${x.name} 추가`);
     for (const p of DATA.places) for (const k of DATA.fish[p.id]) {
-      if (k.lv === lv) out.push(k.rarity === 5 ? `${p.name}에 전설 물고기 등장` : `${p.name}에 ${DATA.rarity[k.rarity].name} 물고기 추가`);
+      if (k.lv === lv) out.push(k.rarity >= 5 ? `${p.name}에 ${DATA.rarity[k.rarity].name} 물고기 등장` : `${p.name}에 ${DATA.rarity[k.rarity].name} 물고기 추가`);
     }
     return out;
   }
@@ -173,7 +173,7 @@
       case 'any': return `물고기 ${q.need}마리 잡기`;
       case 'place': return `${place}에서 물고기 ${q.need}마리`;
       case 'fish': return `${q.name} ${q.need}마리 (${place})`;
-      case 'size': return `${q.cm}cm 넘는 물고기 잡기`;
+      case 'size': return `${DATA.long(q.cm)} 넘는 물고기 잡기`;
       case 'rare': return '희귀 등급 이상 잡기';
       case 'perfect': return `완벽한 챔질로 ${q.need}마리`;
       case 'night': return `밤에 물고기 ${q.need}마리`;
@@ -221,7 +221,7 @@
 
   // ---- 업적 ----
   const known = save => all().filter(k => save.dex[k.name]);
-  const found = (save, place) => DATA.fish[place].filter(k => save.dex[k.name]).length;
+  const found = (save, place, upTo = 6) => DATA.fish[place].filter(k => k.rarity <= upTo && save.dex[k.name]).length;
   const mutsSeen = save => new Set(Object.values(save.dex).flatMap(d => d.muts || []));
   const topPlus = save => Math.max(0, ...Object.values(save.plus));
   const count = key => s => s.stats[key], species = s => known(s).length, tier = r => s => known(s).filter(k => k.rarity >= r).length, lv = s => level(s.xp).level;
@@ -257,8 +257,15 @@
     blossom: [s => found(s, 'blossom'), 1],
     swamp: [s => found(s, 'swamp'), 1],
     cave: [s => found(s, 'cave'), 1],
+    oasis: [s => found(s, 'oasis'), 1],
+    temple: [s => found(s, 'temple'), 1],
+    wreck: [s => found(s, 'wreck'), 1],
+    cloud: [s => found(s, 'cloud'), 1],
+    mythic: [tier(6), 1],
+    mythics: [tier(6), 7],
     traits: [count('trait'), 50],
     twohundredkinds: [species, 200],
+    threehundred: [species, 300],
     market: [count('sold'), 100],
     markets: [count('sold'), 1500],
     forge: [topPlus, 5],
@@ -271,7 +278,7 @@
     forty: [species, 40],
     sixty: [species, 60],
     hundred: [species, 100],
-    ...Object.fromEntries(DATA.places.map(p => ['dex' + p.id, [s => found(s, p.id), DATA.fish[p.id].length]])),
+    ...Object.fromEntries(DATA.places.map(p => ['dex' + p.id, [s => found(s, p.id, 5), DATA.fish[p.id].filter(k => k.rarity < 6).length]])),
     all: [species, all().length],
     winner: [count('wins'), 1]
   };
@@ -321,7 +328,7 @@
   }
 
   // 낚아 올린 것을 저장에 반영하고, 화면에 알릴 것을 돌려준다.
-  // info = { place, band, weather, perfect, boost(이벤트 배수), market(살림망이 넘쳐 팔 때 쓸 시세, 없으면 제값) }
+  // info = { place, band, weather, perfect, boost(이벤트 배수), market(살림망이 넘쳐 팔 때 쓸 시세, 없으면 제값), room(살림망 칸 수) }
   function record(save, fish, info, rand = Math.random) {
     const { worth, xp: base } = value(fish, info);
     if (fish.junk) {
@@ -351,7 +358,7 @@
 
     save.bag.push({ u: ++save.lastU, name: fish.name, cm: fish.cm, rarity: fish.rarity, grade: fish.grade, shiny: !!fish.shiny, mut: fish.mut || '', trait: fish.trait || '', perfect: !!info.perfect, place: info.place, worth, lock: false });
     let sold = null;
-    if (save.bag.length > BAG_MAX) {
+    if (save.bag.length > (info.room || BAG_MAX)) {
       const cheap = save.bag.filter(b => !b.lock).reduce((a, b) => (price(b, info.market) < price(a, info.market) ? b : a));
       sold = { name: cheap.name, cm: cheap.cm, coins: out(save, cheap, info.market) };
     }

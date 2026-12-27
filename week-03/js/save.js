@@ -70,7 +70,7 @@
         if (within(raw.plus[`${kind}:${id}`], 1, DATA.MAX_PLUS)) s.plus[`${kind}:${id}`] = raw.plus[`${kind}:${id}`];
     }
     if (Array.isArray(raw.bag)) {
-      for (const b of raw.bag.map(bagItem)) if (b && s.bag.length < DATA.BAG_MAX && !s.bag.some(x => x.u === b.u)) s.bag.push(b);
+      for (const b of raw.bag.map(bagItem)) if (b && s.bag.length < DATA.BAG_HUGE && !s.bag.some(x => x.u === b.u)) s.bag.push(b);
     }
     s.lastU = Math.max(Math.floor(count(raw.lastU)), ...s.bag.map(b => b.u), 0);
     if (Array.isArray(raw.quests)) s.quests = raw.quests.filter(questOk).slice(0, 3).map(q => (q.name ? { ...q, name: DATA.kindOf(q.name).name } : q));

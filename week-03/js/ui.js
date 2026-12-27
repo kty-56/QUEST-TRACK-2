@@ -49,15 +49,15 @@
   }
 
   // ---- 지갑: 코인이 굴러 올라간다 ----
-  let coins = null, coinRoll = 0, rolled = 0, power = { free: false, endless: false }; // 무한 코인, 무한 레벨
+  let coins = null, coinRoll = 0, rolled = 0, power = { free: false, endless: false, room: Progress.BAG_MAX }; // 무한 코인, 무한 레벨
   const putCoins = n => { rolled = n; for (const id of ['coins', 'menuCoins', 'panelCoins']) text(id, n === Infinity ? '∞' : short(n)); };
   function wallet(save, now = power) {
     power = now;
     const l = Progress.level(save.xp), from = coins, to = now.free ? Infinity : save.coins;
     for (const id of ['level', 'menuLevel', 'panelLevel']) text(id, `Lv.${now.endless ? '∞' : short(l.exact)}`);
     $('xpFill').style.transform = `scaleX(${now.endless ? 1 : l.have / l.need})`;
-    text('bagCount', `${save.bag.length}/${Progress.BAG_MAX}`);
-    $('bagBox').classList.toggle('full', save.bag.length >= Progress.BAG_MAX - 4);
+    text('bagCount', `${save.bag.length}/${now.room}`);
+    $('bagBox').classList.toggle('full', save.bag.length >= now.room - 4);
     if (from === to) return;
     coins = to;
     cancelAnimationFrame(coinRoll);
@@ -295,12 +295,12 @@
   let catchTimer, cmRoll;
   function ruler([from, to], cm) {
     const per = (to - from) / cm, top = 1 / per; // 1cm 의 폭, 화면 폭이 몇 cm 인지
-    const big = [1, 2, 5, 10, 20, 50, 100].find(n => top / n <= (document.body.classList.contains('compact') ? 5 : 8)) || 200, small = big / 5, x = n => ((from + n * per) * 1000).toFixed(1);
+    const big = Array.from({ length: 9 }, (_, e) => [1, 2, 5].map(n => n * 10 ** e)).flat().find(n => top / n <= (document.body.classList.contains('compact') ? 5 : 8)) || 1e9, small = big / 5, x = n => ((from + n * per) * 1000).toFixed(1);
     let ticks = '', marks = '';
     for (let i = 0; from + i * small * per <= .995; i++) {
       const n = i * small, main = i % 5 === 0;
       ticks += `M${x(n)} 0v${main ? 14 : 8}`;
-      if (main && from + n * per < .97) marks += `<span style="left:${((from + n * per) * 100).toFixed(2)}%">${n}</span>`;
+      if (main && from + n * per < .97) marks += `<span style="left:${((from + n * per) * 100).toFixed(2)}%">${cm < 1000 ? n : n ? DATA.long(n) : 0}</span>`;
     }
     return `<svg viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true"><path d="${ticks}"/></svg>${marks}<i class="edge" style="--from:${(from * 100).toFixed(2)}%;--to:${(to * 100).toFixed(2)}%"></i>`;
   }
@@ -354,11 +354,11 @@
   }
   function count(cm) {
     cancelAnimationFrame(cmRoll);
-    if (!cm || document.hidden) return text('catchCm', cm ? `${cm}cm` : '');
+    if (!cm || document.hidden) return text('catchCm', cm ? DATA.long(cm) : '');
     const start = performance.now();
     (function roll(now) {
       const k = Math.min(1, Math.max(0, now - start - 120) / 620);
-      text('catchCm', `${Math.round(cm * (1 - Math.pow(1 - k, 3)))}cm`);
+      text('catchCm', DATA.long(Math.max(1, Math.round(cm * (1 - Math.pow(1 - k, 3))))));
       if (k < 1) cmRoll = requestAnimationFrame(roll);
     })(start);
   }

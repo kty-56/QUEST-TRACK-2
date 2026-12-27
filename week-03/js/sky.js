@@ -243,7 +243,7 @@
       if (stars > 0.0 && d.y > 0.02) {
         vec3 g = d * 92.0, cell = floor(g);
         float h = hash(cell);
-        if (h > 0.972) {
+        if (h > 0.985 - 0.013 * stars) {
           vec3 spot = cell + 0.3 + 0.4 * vec3(hash(cell + 3.7), hash(cell + 9.1), hash(cell + 5.3));
           float big = hash(cell + 21.0); big = big * big * big;
           float m = smoothstep(0.11 + big * 0.13, 0.0, length(cross(spot, d)));
@@ -311,6 +311,7 @@
       else { const k = 1 - Math.exp(-Math.max(0, time - was) * .5); for (let i = 0; i < want.length; i++) now[i] += (want[i] - now[i]) * k; }
       let [cover, thick, mix, sunK, near, far, bright, murk, rain, flakes] = now;
       if (mood && mood.fog) { near = Math.min(near, mood.fog[0]); far = Math.min(far, mood.fog[1]); murk = Math.max(murk, mood.fog[2]); }
+      if (mood && mood.cloud) { cover = Math.max(cover, mood.cloud[0]); thick = Math.max(thick, mood.cloud[1]); mix = Math.max(mix, mood.cloud[2]); sunK = Math.min(sunK, 1 - mood.cloud[2] * .7); } // 늘 구름 낀 곳
       const [, zenith, middle, horizon, away, sun, sunInt, hemiSky, hemiGround, hemiInt, stars] = at(hour);
       const night = hour >= 20.2 || hour < 5;
       if (mood) for (const [c, k] of [[zenith, 'zenith'], [middle, 'middle'], [horizon, 'horizon'], [away, 'away'], [hemiSky, 'shade']]) if (mood[k]) tinge(c, mood[k], night);
@@ -337,7 +338,7 @@
       u.dim.value = Math.min(1, murk);
       u.sunColor.value.copy(sun);
       u.sunDir.value.copy(state.disc);
-      u.stars.value = stars * (1 - mix);
+      u.stars.value = stars * (1 - mix) * ((mood && mood.stars) || 1);
       u.moon.value = night ? Math.min(1, hour >= 20.2 ? (hour - 20.2) * 2 : (5 - hour) * 2) * (1 - mix * .7) : 0;
       u.blaze.value = (night ? .25 : 1) * sunK * sunK;
       u.time.value = time;

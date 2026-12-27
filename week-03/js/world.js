@@ -105,6 +105,49 @@
       water: { deep: '#0c4a78', shallow: '#2ed4cf', amp: .01, flow: [0, 0], clear: -27, wood: '#5f7fd8', tall: 9 },
       grass: ['#3a3f55', '#30354a', '#454b63'], sand: '#5d6277', bed: '#3f6f8a', stone: .72,
       pines: [['#2b2f45', '#343a55', '#3e4666']], dead: true, barren: true, cave: true, far: {}, reeds: 0, lilies: 0, trees: -1, boat: '#4a5f8a', mist: .16, block: [[-15.5, -20, 4.4], [19, -25, 5.4], [-30.5, -12, 5.2], [31, -13, 5.4], [-25, -37, 6.6], [-28, -28.5, 1.8], [-17, -2.2, 2.8], [16, -2.2, 3], [26, -2.2, 3]], shoal: ['#9ff2ff', '#5a86ff', '#c58bff']
+    },
+    oasis: {
+      water: { deep: '#0b6f80', shallow: '#62d6c0', amp: .012, flow: [.02, 0], clear: -19 },
+      grass: ['#8a9a48', '#76883c', '#a8a85a'], tuft: ['#9aa050', '#b8ac68', '#7f8f42'], sand: '#e6c48a', bed: '#cdb98a', stone: 1.12, hue: [1.18, .94, .68], pebble: '#b89468',
+      pines: [['#6f8a3c', '#86a048', '#98b054']], palms: [['#6f9238', '#8aa846'], ['#5f8236', '#7c9a40'], ['#86903e', '#a4a852']], leaves: [['#7f8f42', '#9aa050']], tall: 1.3,
+      grove: [[-10.8, -1.7, 1.45, 1.9], [-17.2, 2.4, 1.75, 2.6], [11.4, -1.3, 1.5, 1], [17.6, .6, 1.8, .2], [-9, 7, 1.5, 3.4], [-19, -23.6, 1.15, .8], [-11.2, -27.6, 1.25, 2.4], [-10, -23, .95, 4.6], [-17.8, -28.2, 1.05, 3.4]],
+      far: {
+        shore: 106, hills: [1, 7], belt: [168, 384], low: 0, sand: '#dcaa6c', rock: '#ad5c36', snow: 999, line: -999, seed: 17,
+        dunes: [[-30, 292, 66, 46], [-20, 318, 48, 40], [39, 300, 74, 44], [52, 310, 60, 60], [-62, 290, 70, 60], [2, 336, 38, 30], [150, 300, 70, 70]], peaks: []
+      },
+      reeds: 70, lilies: 24, trees: 150, boat: '#b8623a', desert: true, wonder: 'oasis', isle: [-14.5, -24.5, 7.4], shoal: ['#ffd98a', '#d9743a', '#3f9aa8'],
+      mood: { zenith: ['#2f7fd8', .35, .05], middle: ['#8cc4e8', .3, .05], horizon: ['#ffe0b0', .42, .1], away: ['#f8d8b0', .4, .1], shade: ['#e8d0a8', .2, 0], stars: 1.75 }
+    },
+    temple: {
+      water: { deep: '#0c5560', shallow: '#4cc4b0', amp: .012, flow: [.02, .02], clear: -20 },
+      grass: ['#5f8a44', '#4c7638', '#7c9c50'], sand: '#cfc6a8', bed: '#8fb0a0', stone: 1.3, pebble: '#a8a496',
+      pines: [['#2f5f3c', '#3b7048', '#4a8054']], pineShare: .08, leaves: [['#3f7a3c', '#5a944a'], ['#34683a', '#4c8446'], ['#5c8c40', '#78a452']], tall: 1.25,
+      grove: [[-17.4, -.8, 1.5, 1], [-20, 4, 1.8, 3], [17.6, .8, 1.6, 2], [-9.6, 8, 1.5, 4]],
+      far: {
+        shore: 118, hills: [8, 26], gap: [-2, 12], belt: [200, 376], low: 30, rock: '#8b938a', snow: 999, line: 108, seed: 52,
+        peaks: [[-24, 280, 118, 44], [-34, 296, 92, 40], [21, 286, 126, 46], [31, 306, 98, 44], [44, 290, 112, 48], [-50, 290, 100, 50], [2, 330, 74, 60], [70, 300, 90, 60], [160, 300, 90, 80]]
+      },
+      reeds: 60, lilies: 70, trees: 330, boat: '#6f8a80', wonder: 'temple', mist: .3, shoal: ['#c9f2e4', '#2f8f86', '#e8c25a'],
+      block: [[-13, -13.5, 1], [15, -14, 1], [-13.4, -21.5, 1.05], [15.6, -22.5, 1.05], [-20, -27, 2.2], [22.5, -28.5, 2.2], [-14, -31, 1.1], [16.4, -32.5, 1.1]],
+      mood: { zenith: ['#3f8ea0', .4, .15], middle: ['#9ad0c8', .4, .15], horizon: ['#f6ecc4', .45, .2], away: ['#cfe6cc', .42, .2], shade: ['#bfe0cc', .3, .15], fog: [60, 330, .1] }
+    },
+    wreck: {
+      water: { deep: '#0c2830', shallow: '#3c6c6a', amp: .21, flow: [.16, .42] },
+      grass: ['#6c7450', '#5a6344', '#828660'], tuft: ['#8a8460', '#76724e', '#9c946c'], sand: '#8d8470', bed: '#3f4a46', stone: .52,
+      pines: [['#33483c', '#3e5546', '#4a6150']], pineShare: 1, leaves: [['#5a6a48', '#6c7a54']],
+      far: { belt: [150, 378], low: 0, rock: '#4a5054', snow: 999, line: -999, seed: 77, peaks: [[-44, 262, 58, 46], [30, 300, 74, 40], [38, 280, 46, 34], [58, 260, 66, 50], [6, 340, 40, 40]] },
+      stacks: [[24, 78, 17, 8, 1.7], [30, 96, 26, 11, 4.6], [-37, 72, 14, 8, 2.9], [11, 128, 20, 12, 6.1], [-6, 150, 15, 13, 3.3]], crag: '#50565a',
+      reeds: 0, lilies: 0, trees: 34, boat: '#7a4a34', beach: true, wonder: 'wreck', jetsam: true, thunder: true, mist: .34, shoal: ['#a8b8b4', '#4a5c60', '#c8a05a'],
+      block: [[24.4, -25.6, 2], [21.6, -24, 2.3], [18.8, -22.4, 2.4], [16, -20.9, 2.2], [13.4, -19.4, 1.4]],
+      mood: { zenith: ['#46585f', .62, .3], middle: ['#7d8f90', .62, .35], horizon: ['#c2c4a8', .6, .35], away: ['#94a39e', .62, .35], shade: ['#9fb0ac', .45, .25], dim: .92, fog: [34, 270, .24], cloud: [.82, 1.4, .4] }
+    },
+    cloud: {
+      water: { deep: '#3f8fc0', shallow: '#b4e6ee', amp: .01, flow: [.02, .01], clear: -22 },
+      grass: ['#9cc070', '#86ac5e', '#b8d088'], sand: '#d0cbd8', bed: '#c4dcea', stone: 1.75, hue: [1, .98, 1.04], pebble: '#a8a4b4',
+      pines: [['#6fa080', '#86b494', '#a0c8aa']], pineShare: .3, leaves: [['#a8cc8a', '#c4dea4'], ['#c8b4ec', '#e2d2f8'], ['#92bc80', '#b0d29a']], tall: 1.05,
+      grove: [[-18.4, 1.6, 1.4, 1], [19, 3, 1.5, 3], [-9.4, 7.4, 1.3, 4]],
+      far: { hills: [0, 0] }, reeds: 40, lilies: 60, trees: 90, boat: '#f0ece2', wonder: 'heaven', wonderSky: true, mist: .5, shoal: ['#ffffff', '#8ab8f0', '#f6c8e0'],
+      mood: { zenith: ['#5a9cf0', .5, .05], middle: ['#b4dcfa', .5, .1], horizon: ['#ffeedd', .6, .2], away: ['#e8f0ff', .6, .2], shade: ['#e6ecfa', .3, .1], fog: [54, 190, .16], stars: 1.4 }
     }
   };
 
@@ -136,6 +179,7 @@
     let rise = Math.max(0, z - 20) * .2 + Math.max(0, Math.abs(x) - 23) * .11;
     if (far > 0) rise = far * .16;
     else if (out > 0) rise = Math.min(rise, Math.max(0, side) * .28);
+    if (cfg.wonderSky) rise *= .14;
     return LAND + Math.min(rise, 13) * wave(x, z) + (rise > .2 ? wave(x * 3, z * 3) * Math.min(1, rise) * .5 : 0);
   }
 
@@ -180,20 +224,24 @@
   function ride(dt, s) {
     const c = camera.position, { fwd, side } = s.move, sin = Math.sin(yaw), cos = Math.cos(yaw), out = s.fishing && ['waiting', 'bite'].includes(s.fishing.phase);
     const push = hop || out ? 0 : 1, pace = Math.hypot(boat.vx, boat.vz);
-    const hit = Controls.sail(boat, (-sin * fwd + cos * side) * push, (-cos * fwd - sin * side) * push, dt, solidAt, Math.min(2, (s.god && s.god.speed) || 1));
+    const god = s.god || {}, fast = clamp(god.speed || 1, .1, 10), parts = Math.ceil(fast * dt / .06); // 빠를수록 잘게 나눠 가야 바위를 뚫지 않는다
+    let hit = 0;
+    // 유령: 어디든 막힌 곳이라고 하면 sail 은 '갇혔으니 빠져나가게' 두고 아무 데서도 막지 않는다
+    for (let i = 0; i < parts; i++) hit = Math.max(hit, Controls.sail(boat, (-sin * fwd + cos * side) * push, (-cos * fwd - sin * side) * push, dt / parts, god.ghost ? () => true : solidAt, fast));
     if (hit > 1.2) { shake = Math.max(shake, Math.min(.5, hit * .1)); splash(boat.x - sin * 1.8, boat.z - cos * 1.8, .4); }
     boat.push = push && (fwd || side) ? 1 : 0;
-    settleBoat(boat.mesh, boat.x, boat.z, boat.yaw, clamp(boat.turn * .1, -.12, .12), pace * .012);
+    settleBoat(boat.mesh, boat.x, boat.z, boat.yaw, clamp(boat.turn * .1, -.12, .12), Math.min(.12, pace * .012));
+    if (god.ghost) boat.mesh.position.y = Math.max(boat.mesh.position.y, height(boat.x, boat.z) + .3); // 뭍 위로도 간다
     // 지나간 자리에 물살이 남는다
     boat.wake += pace * dt;
     if (boat.wake > .8) {
       boat.wake = 0;
       const bx = Math.sin(boat.yaw), bz = Math.cos(boat.yaw), x = boat.x + bx * 1.9, z = boat.z + bz * 1.9;
       water.ripple(x, z, Math.min(.7, .15 + pace * .1));
-      if (pace > 1.6) { ring(x, z, .5 + pace * .08, .55); spray(x, .06, z, quality === 'low' ? 5 : 10, 1 + pace * .12, .7, .04); for (const e of [-1, 1]) spray(boat.x - bx * 1.7 + bz * .4 * e, .06, boat.z - bz * 1.7 - bx * .4 * e, quality === 'low' ? 2 : 4, .9, .5, .03); }
+      if (pace > 1.6) { ring(x, z, Math.min(1.8, .5 + pace * .08), .55); spray(x, .06, z, quality === 'low' ? 5 : 10, Math.min(3.4, 1 + pace * .12), .7, .04); for (const e of [-1, 1]) spray(boat.x - bx * 1.7 + bz * .4 * e, .06, boat.z - bz * 1.7 - bx * .4 * e, quality === 'low' ? 2 : 4, .9, .5, .03); }
     }
     const m = boat.mesh, back = .5; // 뒤쪽 자리에 앉는다
-    A.set(boat.x + Math.sin(boat.yaw) * back, m.position.y + SEAT * (s.size || 1) + Math.sin(clock * 1.4) * .005, boat.z + Math.cos(boat.yaw) * back);
+    A.set(boat.x + Math.sin(boat.yaw) * back, m.position.y + SEAT * bulk(s) + Math.sin(clock * 1.4) * .005, boat.z + Math.cos(boat.yaw) * back);
     if (!hop) return c.copy(A);
     stepHop(dt, A);
   }
@@ -260,7 +308,9 @@
     if (cfg.snow) icescape(rnd);
     if (cfg.coral) tropics(rnd);
     papers = halos = null;
-    if (cfg.isle) garden(rnd);
+    if (cfg.pond) garden(rnd);
+    if (land.wonder) halos = [halo(land.wonder.lights, land.wonder.tint, cfg.wonder === 'heaven' ? 2.2 : 3.4)];
+    if (cfg.jetsam) flotsam(rnd);
     if (land.cave) halos = [0, 1].map(k => halo(land.cave.halos.filter(o => (o.ink.r > .45) === !!k).map(o => [o.p.x, o.p.y, o.p.z]), k ? 0x7a3ad8 : 0x1f7fd0, 9));
     beam = null;
     if (cfg.lighthouse) {
@@ -360,6 +410,17 @@
     papers = P.scatter(P.paperShade(), new THREE.MeshBasicMaterial({ vertexColors: true }), list, false);
     scene.add(papers, P.scatter(P.paperLamp(), P.lit(), list.slice(0, hung).map(o => Object.assign({}, o, { c: null })), false));
     halos = [halo(at, 0xff9a4a, 2.6)];
+  }
+
+  // 난파선에서 흘러나온 통과 궤짝과 널빤지. 물결을 따라 일렁인다
+  function flotsam(rnd) {
+    const P = Props, make = [P.barrel, P.crate, P.planks];
+    [[-7.5, -9.5, 0], [-11.8, -14, 2], [-5.2, -17.5, 1], [2.2, -20.5, 0], [11.6, -12.8, 2], [-19, -11.5, 0], [-22, -21, 1], [8.4, -26, 2], [-12.5, -27, 0], [1.5, -33, 1], [25, -14, 0], [-2, -40, 0], [9, -44, 2]].forEach(([x, z, k], i) => {
+      const o = P.solid(make[k](), {}, k === 0), tub = new THREE.Group();
+      o.rotation.set(k ? 0 : PI / 2 + .1, 0, k ? .06 : .3 + i); tub.rotation.y = rnd() * 7; tub.position.set(x, 0, z); tub.scale.setScalar(.85 + rnd() * .3); tub.add(o); scene.add(tub);
+      floaters.push({ o: tub, y: k === 2 ? .02 : -.06, roll: .09 + rnd() * .06, k: 1 + rnd() * .5, at: i * 1.7 });
+      if (k < 2) rocky.push([x, z, .15]);
+    });
   }
 
   // 산호 위를 도는 색색의 작은 물고기들
@@ -567,9 +628,13 @@
     volcano: { kind: 'seed', n: 90, size: .03, colors: ['#ff8a34', '#ff5a1e', '#ffc05e', '#8d8480'], fall: -.42, wind: [.5, .12], glow: true },
     blossom: { kind: 'petal', n: 300, size: .1, colors: ['#f9cbd9', '#f4aec5', '#fde8ee'], fall: .5, wind: [.7, .2] },
     swamp: { kind: 'seed', n: 50, size: .028, colors: ['#e6e3b4', '#c9d29a'], fall: .03, wind: [.12, .06], day: true },
-    cave: { kind: 'seed', n: 110, size: .026, colors: ['#8fe6ff', '#b59bff', '#7ff0df'], fall: -.05, wind: [.08, .05], glow: true }
+    cave: { kind: 'seed', n: 110, size: .026, colors: ['#8fe6ff', '#b59bff', '#7ff0df'], fall: -.05, wind: [.08, .05], glow: true },
+    oasis: { kind: 'seed', n: 70, size: .022, colors: ['#f0d6a0', '#e0b878'], fall: .06, wind: [1.5, .35], day: true },
+    temple: { kind: 'leaf', n: 34, size: .1, colors: ['#5f8f45', '#88a850', '#c0b058'], fall: .35, wind: [.35, .1] },
+    wreck: { kind: 'seed', n: 90, size: .03, colors: ['#dfe8e8', '#b8c8c8'], fall: .25, wind: [3.2, .9] },
+    cloud: { kind: 'seed', n: 90, size: .05, colors: ['#ffffff', '#fff4d8', '#e8e4ff'], fall: -.06, wind: [.35, .1], glow: true }
   };
-  const BUTTERFLIES = { blossom: ['#fbf3d8', '#c98a9c'], lake: ['#f4d35e', '#33302a'], river: ['#e8833a', '#2c211b'], reservoir: ['#f3f0ff', '#6d5b86'] };
+  const BUTTERFLIES = { temple: ['#5fd0e0', '#16303a'], cloud: ['#ffffff', '#b8c4f0'], blossom: ['#fbf3d8', '#c98a9c'], lake: ['#f4d35e', '#33302a'], river: ['#e8833a', '#2c211b'], reservoir: ['#f3f0ff', '#6d5b86'] };
 
   function atmosphere(rnd) {
     const low = quality === 'low';
@@ -609,21 +674,29 @@
       const x = (rnd() < .5 ? -1 : 1) * (cfg.flies ? 1 + rnd() * 24 : 4 + rnd() * 18), z = cfg.flies ? 7 - rnd() * 42 : -7 + rnd() * 16;
       return { x, y: .5 + rnd() * 1.8, z, k: rnd() * 9 };
     });
-    // 물이 튈 때 솟는 물막. 앞의 넷은 왕관, 뒤의 둘은 큰 물기둥
-    crowns = Array.from({ length: 6 }, (_, i) => {
+    // 물이 튈 때 솟는 물막. 앞의 넷은 왕관, 뒤의 다섯은 큰 물기둥
+    crowns = Array.from({ length: 9 }, (_, i) => {
       const tall = i > 3, mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, tall ? .5 : .62, 1, 28, 1, true), new THREE.MeshBasicMaterial({ map: ART.film(), color: 0xeefaff, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       mesh.visible = false;
       mesh.renderOrder = 3;
       scene.add(mesh);
       return { mesh, tall, t: 1, power: 0 };
     });
-    rings = Array.from({ length: 10 }, () => {
+    rings = Array.from({ length: 16 }, () => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: ART.foam(), transparent: true, depthWrite: false }));
       mesh.rotation.x = -PI / 2;
       mesh.visible = false;
       mesh.renderOrder = 2;
       scene.add(mesh);
       return { mesh, t: 1, size: 1 };
+    });
+    // 큰 것이 물을 가를 때 피어오르는 물안개
+    gusts = Array.from({ length: quality !== 'low' ? 16 : 7 }, () => {
+      const mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: ART.puff(), transparent: true, depthWrite: false }));
+      mesh.visible = false;
+      mesh.renderOrder = 3;
+      scene.add(mesh);
+      return { mesh, t: 1 };
     });
     // 새벽과 밤, 물 위에 낮게 깔리는 안개
     mist = Array.from({ length: quality !== 'low' ? 12 : 5 }, () => {
@@ -753,7 +826,7 @@
     water.ripple(x, z, Math.min(1.4, power));
     if (power >= .5) {
       const c = crowns.find(c => !c.tall && c.t >= 1) || crowns[0];
-      Object.assign(c, { t: 0, power, x, z, wide: 1 });
+      Object.assign(c, { t: 0, power, x, z, slow: 1 });
       ring(x, z, .8 * power);
     }
     spray(x, .05, z, Math.round((quality !== 'low' ? 40 : 22) * power), 1.6 + 2.2 * power, 1.15 * power, .035 + .025 * power);
@@ -762,7 +835,7 @@
   // 큰 고기가 솟을 때의 물기둥
   function column(x, z, high) {
     const c = crowns.find(c => c.tall && c.t >= 1) || crowns[4];
-    Object.assign(c, { t: 0, power: high, x, z, wide: .55 });
+    Object.assign(c, { t: 0, power: high, x, z, slow: 1 });
     ring(x, z, .75 * high); ring(x, z, 1.25 * high, .6);
     water.ripple(x, z, 1.4);
     spray(x, .1, z, quality !== 'low' ? 130 : 60, 3.4 * high, 1.1 * high, .06);
@@ -783,6 +856,7 @@
   const hand = Object.assign({}, rest), want = Object.assign({}, rest), flex = { x: 0, z: .05, vx: 0, vz: 0, tx: 0, tz: 0, kick: 0 };
   const sway = { x: 0, y: 0, yaw: 0, pitch: 0 }, rope = new Float32Array(LINE * 3), ropeWas = new Float32Array(LINE * 3), laid = new Float32Array((LINE + 9) * 3);
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), Q = new THREE.Quaternion(), tipAt = new THREE.Vector3(), mouth = new THREE.Vector3();
+  const grip = new THREE.Group(); // 손에 든 것. 몸이 아주 작아지면 같이 작아져야 땅에 안 박힌다
   let gearKey = '', ropeLen = .5, ropeMode = 'hang', ropeFresh = true, crankTurn = 0, crankSpeed = 0, leftGrip = 0, bobAt = { y: 0, v: 0, tx: 0, tz: 0, back: 0, sink: 0 };
 
   function tackle(s) {
@@ -792,7 +866,8 @@
     if (gear) { Props.dispose(gear.group); Props.dispose(cradle); }
     gear = Props.rig({ rod: { id: r.id, color: r.color, plus: r.plus || 0 }, reel: l, snow: cfg.snow });
     cradle = Props.palm(cfg.snow);
-    camera.add(gear.group, cradle);
+    grip.add(gear.group);
+    camera.add(grip, cradle);
     gear.group.rotation.order = 'YXZ';
   }
 
@@ -1180,7 +1255,7 @@
       b.set(toward(b.x, A.x, 16, dt), toward(b.y, Math.max(A.y, top), 16, dt), toward(b.z, A.z, 16, dt));
       tiltX = .6; tiltZ = clamp((tipAt.x - b.x) * -.12, -.9, .9);
       end = mouth; slack = Math.max(0, .34 - f.tension) * .035;
-    } else if (phase === 'caught' && trophy) {
+    } else if (phase === 'caught' && trophy && !trophy.huge) {
       show = false;
       end = trophy.hook; slack = .006;
       if (trophy.held) ropeMode = 'out';
@@ -1204,7 +1279,7 @@
     bobber.visible = show && !s.showcase;
     line.visible = !s.showcase;
     const near = camera.position.distanceTo(b), inWaterNow = phase === 'waiting' || phase === 'bite';
-    bobber.scale.setScalar(ropeMode === 'hang' ? .62 : phase === 'reeling' ? .62 + Math.max(0, near - 5) * .03 : .8 + Math.max(0, near - 4) * .085);
+    bobber.scale.setScalar(ropeMode === 'hang' ? .62 * grip.scale.x : phase === 'reeling' ? .62 + Math.max(0, near - 5) * .03 : .8 + Math.max(0, near - 4) * .085);
     bobber.rotation.set(toward(bobber.rotation.x, tiltX, 14, dt), 0, toward(bobber.rotation.z, tiltZ, 14, dt));
     bobberTop.emissiveIntensity = .22 + night * (inWaterNow ? 1.5 : .5); // 밤에는 전자찌처럼 끝이 빛난다
     alarm.visible = phase === 'bite';
@@ -1243,10 +1318,368 @@
     } else if (name === 'slip' || name === 'missed') { splash(b.x, b.z, .4); flex.kick = -.7; }
   }
 
+  // ---- 큰 연출 ----
+  // acts: 잠깐 나왔다가 스스로 치워지는 것들. step 이 false 를 돌려주면 끝난다
+  let acts = [], gusts = [];
+  function act(step, more) { acts.push(Object.assign({ t: 0, step }, more)); }
+  const later = (wait, fn) => act(a => a.t < wait || fn());
+  function runActs(dt) {
+    const now = acts;
+    acts = [];
+    for (const a of now) { a.t += dt; if (a.step(a, dt)) acts.push(a); else if (a.g) Props.dispose(a.g); }
+    for (const p of gusts) {
+      if (p.t >= 1) continue;
+      p.t += dt / p.time;
+      const k = Math.min(1, p.t), s = p.mesh;
+      s.visible = p.t < 1;
+      s.position.set(p.x + p.vx * k, p.y + p.up * Math.sqrt(k) - p.up * .45 * k * k, p.z + p.vz * k);
+      s.scale.setScalar(p.size * (.35 + Math.sqrt(k) * .9));
+      s.material.opacity = Math.min(1, k * 9) * Math.pow(1 - k, 1.3) * p.thick;
+      s.material.color.setRGB(.9, .96, 1).multiplyScalar(.3 + dayLight * .72);
+    }
+  }
+  // 물안개 한 덩이
+  function gust(x, y, z, size, up, thick = .5, out = size * .5) {
+    const p = gusts.find(p => p.t >= 1);
+    if (!p) return;
+    const a = Math.random() * 7;
+    Object.assign(p, { t: 0, x, y, z, size, up, thick, time: 1.3 + Math.sqrt(size) * .28, vx: Math.cos(a) * out, vz: Math.sin(a) * out });
+    p.mesh.material.rotation = a;
+  }
+  // 집채만 한 것이 물을 가를 때. p 는 물기둥 높이의 절반쯤(m)
+  function gush(x, z, p) {
+    const n = quality === 'low' ? 50 : 150, away = Math.hypot(x - camera.position.x, z - camera.position.z), c = crowns.find(c => c.tall && c.t >= 1) || crowns[4];
+    water.ripple(x, z, 1.4);
+    Object.assign(c, { t: 0, power: p, x, z, slow: 1 / Math.sqrt(Math.max(1, p * .7)) });
+    ring(x, z, p * 1.1, .7 / Math.sqrt(p)); ring(x, z, p * 2, .45 / Math.sqrt(p));
+    WATER_DROP.setRGB(.88, .96, 1).multiplyScalar(.35 + dayLight * .65);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 7, h = p * (.3 + Math.random() * 2.3), v = Math.sqrt(19.6 * h), out = Math.sqrt(p) * (.4 + Math.random() * 1.5);
+      drops.add(x + Math.cos(a) * p * .3, .1, z + Math.sin(a) * p * .3, Math.cos(a) * out, v, Math.sin(a) * out, WATER_DROP, (.05 + p * .055) * (.5 + Math.random()), 3.4, 9.8, .08, -.1);
+    }
+    for (let i = 0; i < (quality === 'low' ? 3 : 5); i++) gust(x + (Math.random() - .5) * p, p * .2, z + (Math.random() - .5) * p, p * (1.5 + Math.random()), p * (.6 + Math.random() * .9), .8);
+    shake = Math.max(shake, clamp(p * 2.2 / (6 + away), 0, .8));
+  }
+
+  // 빛기둥. 위아래 끝이 사라지고 가장자리가 옅다
+  function lightShaft(color, top, bottom, high) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, high, 40, 1, true), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { color: { value: new THREE.Color(color) }, power: { value: 0 }, time: { value: 0 }, down: { value: 0 }, soft: { value: 1.4 } },
+      vertexShader: 'varying vec2 vUv; varying float vEdge; void main() { vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); vEdge = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
+      fragmentShader: `uniform vec3 color; uniform float power, time, down, soft; varying vec2 vUv; varying float vEdge;
+        void main() {
+          float y = mix(vUv.y, 1.0 - vUv.y, down), fade = pow(1.0 - y, soft) * smoothstep(0.0, 0.03, y);
+          float streak = 0.72 + 0.16 * sin(vUv.x * 113.0 + time * 1.7) + 0.12 * sin(vUv.x * 57.0 - time * 1.1), run = 0.88 + 0.12 * sin(vUv.y * 26.0 - time * 7.0);
+          gl_FragColor = vec4(color * pow(vEdge, 1.6) * fade * streak * run * power, 1.0);
+        }`
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    return mesh;
+  }
+  function pillar(x, z, color, high, wide, life) {
+    const g = lightShaft(color, wide * .8, wide, high), u = g.material.uniforms;
+    g.position.set(x, high / 2 - .1, z);
+    scene.add(g);
+    act(a => {
+      const k = a.t / life;
+      u.time.value = clock; u.power.value = Math.min(1, a.t * 5) * Math.pow(Math.max(0, 1 - k), 1.2) * (.55 + dayLight * .25);
+      g.scale.set(.5 + Math.sqrt(Math.min(1, k * 3)) * .6, 1, .5 + Math.sqrt(Math.min(1, k * 3)) * .6);
+      return k < 1;
+    }, { g });
+  }
+
+  // 이 물에 들일 수 있는 크기와 가장 먼 곳
+  const room = () => (cfg.cave ? { far: -29, len: 15 } : cfg.pond ? { far: -27, len: 17 } : cfg.farBank ? { far: -30, len: 21 } : { far: -74, len: 60 });
+  // 진짜 크기대로 보이다가 24m 를 넘으면 천천히 커져서 60m 에서 멈춘다
+  function hugeLength(cm) { const m = cm / 100; return Math.min(room().len, m <= 24 ? m : 24 + 7.8 * Math.log10(m / 24)); }
+  // 보는 쪽 먼 물에서 바위·섬·부두와 안 겹치는 자리. turn 은 화면 가운데에서 비켜 설 만큼(라디안)
+  function openWater(len, turn = 0) {
+    const c = camera.position, far = room().far, away = 9 + len * (camera.aspect < 1 ? 1.15 : .92) + Math.max(0, c.y - 3) * .9, look = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    let best = null;
+    for (const a of [0, .3, -.3, .6, -.6, .95, -.95, 1.4, -1.4]) {
+      const way = clamp(look, -1.25, 1.25) + turn + a, z = clamp(c.z - Math.cos(way) * away, far, -9 - len * .25), side = Math.max(6, coast(z) - len * .4), x = clamp(c.x - Math.sin(way) * away, -side, side);
+      let bad = Math.abs(a) + Math.max(0, 5 + len * .5 - Math.hypot(x - c.x, z - c.z)) * .3 + Math.max(0, 4 + len * .3 - Math.hypot(x - Controls.DOCK.x, z - Controls.DOCK.end)) * .2;
+      for (const [rx, rz, r] of rocky.concat(cfg.isle ? [cfg.isle] : [])) if (Math.abs(rz - z) < r + 2 + len * .1 && Math.abs(rx - x) < r + len * .42) bad += 1.2;
+      if (!best || bad < best.bad) best = { x, z, bad };
+    }
+    return best;
+  }
+
+  // 거대한 몸이 물을 뚫고 솟아 옆으로 넘어가며 떨어진다. u 는 0~1
+  const leapTime = len => 1.7 + len * .045;
+  function leapAt(o, at, side) {
+    const c = camera.position, right = Math.atan2(-(at.x - c.x), -(at.z - c.z));
+    Object.assign(o, { at, side, right, u: 0, out: false, back: false, drip: 0, warn: .7, yaw: right + (side < 0 ? PI : 0) + side * .22 });
+    o.g.visible = false;
+  }
+  function leapStep(o, dt) {
+    const { g, len, at, side } = o, cos = Math.cos(o.right), sin = Math.sin(o.right), power = len * .1 + .5, along = v => [at.x + cos * v * side, at.z - sin * v * side];
+    if (o.warn > 0) { // 솟기 전에 물이 끓어오른다
+      o.warn -= dt;
+      const [x, z] = along(-len * .3);
+      if (Math.random() < dt * 26) { const r = Math.random() * len * .16, a = Math.random() * 7; spray(x + Math.cos(a) * r, .05, z + Math.sin(a) * r, 3, 1.5 + power * .5, .6, .05 + power * .03); ring(x + Math.cos(a) * r, z + Math.sin(a) * r, .6 + power * .5, .8); }
+      return true;
+    }
+    o.u += dt / leapTime(len);
+    const u = Math.min(1, o.u), rise = 4 * u * (1 - u), [x, z] = along((u - .5) * len * .72);
+    g.visible = true;
+    g.position.set(x, -len * .52 + rise * len * .86, z);
+    g.rotation.set(Math.sin(u * PI) * .5 * side + Math.sin(u * 9) * .05, o.yaw, 1.2 - ease(u) * 2.25);
+    wag(g, -clock * (3.2 + 30 / (len + 6)), .8, Math.sin(u * PI) * .22);
+    if (g.userData.skin) g.userData.skin.uRim.value.setScalar(.16 + dayLight * .34);
+    if (!o.out && u > .07) { o.out = true; const [a, b] = along(-len * .28); gush(a, b, power); later(.16, () => gush(a + power * .4, b, power * .6)); }
+    if (!o.back && u > .8) { o.back = true; const [a, b] = along(len * .3); gush(a, b, power * 1.15); later(.2, () => gush(a - power * .7 * cos * side, b + power * .7 * sin * side, power * .85)); }
+    // 몸에서 쏟아지는 물
+    if (u > .1 && u < .85 && (o.drip += dt * (quality === 'low' ? 26 : 80)) > 1) {
+      WATER_DROP.setRGB(.88, .96, 1).multiplyScalar(.35 + dayLight * .65);
+      for (; o.drip > 1; o.drip--) { A.set(Math.random() - .5, -.06, (Math.random() - .5) * .12).applyMatrix4(g.matrixWorld); if (A.y > .2) drops.add(A.x, A.y, A.z, Math.random() - .5, -.5, Math.random() - .5, WATER_DROP, .04 + len * .006, 2.2, 9.8, .05, -.1); }
+    }
+    if (o.u >= 1) g.visible = false;
+    return o.u < 1;
+  }
+
+  // ---- 바다 괴물 ----
+  const LIFE = { kraken: 11, leviathan: 10, whale: 9, tornado: 11, ufo: 10.5 };
+  const BEAST = {
+    kraken() {
+      const k = clamp(room().len / 34, .45, 1), at = openWater(26 * k), g = new THREE.Group(), art = artOf({ name: '크라켄' }) || { shape: 'octopus', back: '#6a1c2c', belly: '#e88a7a' }, low = quality === 'low';
+      const head = Props.fish3d(art, 23 * k), legs = [];
+      head.rotation.order = 'YXZ';
+      // 이쪽을 노려보는 눈
+      for (const e of [-1, 1]) {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(.027, 18, 12), new THREE.MeshBasicMaterial({ color: '#ffc23c', fog: false })), slit = new THREE.Mesh(new THREE.SphereGeometry(.0125, 12, 8), new THREE.MeshBasicMaterial({ color: '#160406' })), lid = new THREE.Mesh(new THREE.SphereGeometry(.031, 18, 10, 0, PI * 2, 0, PI * .5), new THREE.MeshPhongMaterial({ color: '#5a1826', shininess: 60, specular: '#5a6a70' }));
+        ball.position.set(.112, .078, e * .074);
+        slit.position.set(.112, .1, e * .081); slit.scale.set(.55, .5, 1.5);
+        lid.position.copy(ball.position); lid.rotation.set(e * .5, 0, -1.05);
+        head.add(ball, slit, lid);
+      }
+      g.position.set(at.x, 0, at.z);
+      g.add(head);
+      const n = low ? 6 : 8, facing = Math.atan2(camera.position.x - at.x, camera.position.z - at.z);
+      for (let i = 0; i < n; i++) {
+        const a = .86 + i / (n - 1) * (PI * 2 - 1.72), body = Props.bendy('sucker', '#6a1c2c', '#e09080', { segs: low ? 22 : 34, sides: low ? 8 : 12, repeat: 7 });
+        legs.push({ body, a: a + facing, high: k * (13 + (i * 5 % 4) * 1.7), r: k * (6.6 + (i % 2) * 1.3), at: i * 1.7, wet: 0, hit: i === 0 || i === n - 1 }); // 앞쪽 둘은 물을 내리친다
+        g.add(body.group);
+      }
+      gush(at.x, at.z, 3.4 * k);
+      return { g, step(t, dt, left) {
+        const up = ease(clamp(t / 2, 0, 1)) * ease(clamp(left / 1.8, 0, 1));
+        head.position.set(0, -13 * k + up * 13 * k + Math.sin(clock * 1.1) * .4 * k, 0);
+        head.rotation.set(Math.sin(clock * .8) * .06 - .1, facing + PI / 2, PI / 2 + Math.sin(clock * .6) * .05);
+        wag(head, -clock * 2, .8, 0);
+        if (head.userData.skin) head.userData.skin.uRim.value.setScalar(.14 + dayLight * .55);
+        for (const o of legs) {
+          const mine = clamp((up - .04 * (o.at % 1)) * 1.05, 0, 1), slam = o.hit ? Math.pow(Math.max(0, Math.sin((t - 3.4) * 1.5 + (o.at ? .7 : 0))), 3) * clamp((t - 3) * 2, 0, 1) * clamp(left - 2, 0, 1) : 0;
+          const { spine, segs } = o.body, step = o.high / segs, sway = Math.sin(clock * 1.1 + o.at) * .22;
+          let r = o.r, y = -o.high * (1 - mine) - 1.2 * k, a = o.a, bend = -.24;
+          for (let i = 0; i <= segs; i++) {
+            const u = i / segs;
+            spine[i * 3] = Math.sin(a) * r; spine[i * 3 + 1] = y; spine[i * 3 + 2] = Math.cos(a) * r;
+            // 밖으로 벌어졌다가 끝에서 말린다. 내리칠 때는 바깥으로 눕는다
+            bend = -.24 + u * .55 + Math.sin(clock * 1.5 + o.at - u * 4.2) * .34 * u + slam * u * 2.1 + (1 - slam) * Math.pow(Math.max(0, u - .5) * 2, 2) * (2.4 + Math.sin(clock * 1.3 + o.at) * .9);
+            r += Math.sin(bend) * step; y += Math.cos(bend) * step; a += sway * u * .06;
+          }
+          A.set(-Math.sin(o.a), 0, -Math.cos(o.a));
+          o.body.lay(u => k * (1.12 * Math.pow(1 - u, .8) + .07), A, .86);
+          const tip = segs * 3, down = spine[tip + 1] < 1.2 && slam > .5;
+          if (down && !o.wet) { gush(at.x + spine[tip], at.z + spine[tip + 2], 2.3 * k); o.wet = 1; } else if (!down && slam < .2) o.wet = 0;
+          if (Math.random() < dt * 2.4) { const x = at.x + Math.sin(o.a) * o.r, z = at.z + Math.cos(o.a) * o.r; ring(x, z, 1.5 * k, .8); spray(x, .1, z, 5, 2, 1, .08); }
+        }
+        if (left < 1.2 && !g.userData.gone) { g.userData.gone = 1; gush(at.x, at.z, 3 * k); }
+      } };
+    },
+    leviathan() {
+      const k = clamp(room().len / 48, .38, 1), at = openWater(40 * k), low = quality === 'low', side = Math.random() < .5 ? -1 : 1, right = Math.atan2(-(at.x - camera.position.x), -(at.z - camera.position.z));
+      const crest = u => k * 2 * Math.pow(Math.sin(Math.min(1, u * 1.03) * PI), .6) * (u < .05 ? u / .05 : 1), body = Props.bendy('scale', '#175060', '#a8d8c8', { segs: low ? 46 : 84, sides: low ? 10 : 16, repeat: 24, crest, crestColor: '#2f9aa0' });
+      const g = new THREE.Group(), skull = seaHead(k);
+      g.add(body.group, skull);
+      // 지나갈 길: 큰 활 하나와 작은 활 하나. 길이로 다시 나눠 두고 몸이 그 위를 미끄러진다
+      const way = [], N = 260;
+      for (let i = 0; i <= N; i++) { const p = i / N, x = -34 + p * 74, y = x < -20 ? -4 - (-20 - x) * .6 : x < 13 ? Math.sin((x + 20) / 33 * PI) * 15.5 - 4 : x < 31 ? Math.sin((x - 13) / 18 * PI) * 8 - 4 : -4 - (x - 31) * .9; way.push([x * k, y * k, 0]); }
+      for (let i = 1; i <= N; i++) way[i][2] = way[i - 1][2] + Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
+      const all = way[N][2], long = 60 * k, spot = (d, v) => { let i = 0, j = N; while (j - i > 1) { const m = (i + j) >> 1; if (way[m][2] < d) i = m; else j = m; } const t = (d - way[i][2]) / Math.max(1e-6, way[j][2] - way[i][2]); return v.set(way[i][0] + (way[j][0] - way[i][0]) * t, way[i][1] + (way[j][1] - way[i][1]) * t, Math.sin(d * .11 / k) * 1.6 * k); };
+      g.position.set(at.x, 0, at.z);
+      g.rotation.y = right + (side < 0 ? PI : 0);
+      let was = -9;
+      const thick = u => k * (u < .1 ? 1.15 + u * 5 : 1.65 * Math.pow(1 - (u - .1) / .9, .62) + .05), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), V = new THREE.Vector3();
+      return { g, step(t, dt, left) {
+        const head = t / LIFE.leviathan * (all + long);
+        for (let i = 0; i <= body.segs; i++) { spot(clamp(head - i / body.segs * long, 0, all - .01), P); P.toArray(body.spine, i * 3); }
+        body.group.visible = head > 1;
+        body.lay(thick, up.set(-.5, 1, 0));
+        // 머리는 몸 앞에 붙어 가는 쪽을 본다
+        spot(clamp(head, 0, all - .02), P); spot(clamp(head - 2 * k, 0, all - .03), V);
+        const face = Math.atan2(P.y - V.y, P.x - V.x);
+        skull.position.copy(P); skull.rotation.set(0, 0, face); skull.visible = head < all - 1;
+        skull.userData.jaw.rotation.z = -.16 - Math.max(0, Math.sin(clock * 1.7)) * .32;
+        // 몸이 물을 가르는 곳마다 물보라
+        for (const [x, big] of [[-17.4, 1], [10.4, 1], [15.6, .7], [28.4, .7]]) {
+          V.set(x * k, 0, 0).applyAxisAngle(WORLD_UP, g.rotation.y);
+          const near = way.reduce((b, w) => (Math.abs(w[0] - x * k) < Math.abs(b[0] - x * k) ? w : b))[2];
+          if (was < near && head >= near) gush(at.x + V.x, at.z + V.z, 3.2 * k * big);
+          else if (head > near && head - long < near && Math.random() < dt * 9) { const a = at.x + V.x, b = at.z + V.z; spray(a, .1, b, 8, 4 * k + 1, 2.2 * k + .5, .12); ring(a, b, 2.4 * k, .7); if (Math.random() < .4) gust(a, .5, b, 3.4 * k, 2 * k, .4); }
+        }
+        was = head;
+      } };
+    },
+    whale() {
+      const len = Math.min(room().len, 24), art = artOf({ name: '비행고래' }) || artOf({ name: '향유고래' }), g = Props.fish3d(art, len), side = Math.random() < .5 ? -1 : 1, o = { g, len };
+      g.rotation.order = 'YZX';
+      leapAt(o, openWater(len), side);
+      let leaps = 1, rest = 0;
+      return { g, step(t, dt) {
+        if (rest > 0) { if ((rest -= dt) <= 0 && leaps++ < 2) leapAt(o, openWater(len, side * .3), -side); return; }
+        if (o.u < 1 && !leapStep(o, dt)) rest = .9;
+      } };
+    },
+    tornado() {
+      const k = clamp(room().len / 34, .5, 1), at = openWater(36 * k), high = 30 * k, g = new THREE.Group(), side = Math.random() < .5 ? -1 : 1, low = quality === 'low', skins = [], puffs = [];
+      for (let i = 0; i < (low ? 2 : 3); i++) {
+        const geo = new THREE.CylinderGeometry(1, 1, 1, low ? 26 : 44, low ? 18 : 40, true), mat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, side: THREE.DoubleSide,
+          uniforms: { time: { value: 0 }, grow: { value: 0 }, high: { value: high }, wide: { value: k * (1.3 + i * .55) }, thick: { value: [1, .72, .4][i] }, spin: { value: [2.6, 2, 1.5][i] }, light: { value: new THREE.Color() }, haze: { value: new THREE.Color() } },
+          vertexShader: `uniform float time, high, wide; varying vec2 vUv; varying float vEdge, vY;
+            void main() {
+              float y = position.y + 0.5, a = atan(position.z, position.x), r = wide * (0.75 + 5.2 * pow(y, 2.4) + 1.3 * pow(1.0 - y, 9.0)) * (1.0 + 0.05 * sin(a * 3.0 + y * 14.0 - time * 5.0));
+              vec3 n = vec3(cos(a), 0.0, sin(a)), p = n * r;
+              p.x += sin(y * 3.4 + time * 0.9) * wide * 1.7 * y; p.z += cos(y * 2.7 + time * 0.7) * wide * 1.2 * y; p.y = y * high;
+              vUv = vec2(a / 6.28318, y); vY = y;
+              vec4 v = modelViewMatrix * vec4(p, 1.0);
+              vEdge = abs(dot(normalize(normalMatrix * n), normalize(-v.xyz)));
+              gl_Position = projectionMatrix * v;
+            }`,
+          fragmentShader: `uniform float time, grow, thick, spin; uniform vec3 light, haze; varying vec2 vUv; varying float vEdge, vY;
+            float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float n(vec2 p, float w) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = mod(i.x, w), b = mod(i.x + 1.0, w); return mix(mix(h(vec2(a, i.y)), h(vec2(b, i.y)), f.x), mix(h(vec2(a, i.y + 1.0)), h(vec2(b, i.y + 1.0)), f.x), f.y); }
+            void main() {
+              float x = vUv.x + vY * 1.6 - time * spin * 0.16, y = vY * 9.0 - time * 1.4;
+              float m = n(vec2(x * 8.0, y), 8.0) * 0.55 + n(vec2(x * 20.0, y * 1.7), 20.0) * 0.45;
+              float a = smoothstep(0.0, 0.42, vEdge) * mix(0.42, 1.0, smoothstep(0.3, 0.62, m)) * thick * smoothstep(1.0 - grow, 1.06 - grow, vY + 0.05) * smoothstep(1.0, 0.8, vY);
+              vec3 c = mix(light * (0.3 + m * 0.95), haze, 0.06 + vY * 0.2);
+              gl_FragColor = vec4(c, a);
+            }`
+        }), mesh = new THREE.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 3;
+        skins.push(mat);
+        g.add(mesh);
+      }
+      // 꼭대기의 먹구름
+      for (let i = 0; i < (low ? 7 : 13); i++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ART.ash(), transparent: true, depthWrite: false, opacity: 0 }));
+        s.userData = { a: i * 2.4, r: k * (1 + Math.sqrt(i) * 3.4), y: high * (.97 + (i % 3) * .03) };
+        s.scale.set(k * 15, k * 9, 1); s.material.rotation = Math.sin(i) * .4;
+        puffs.push(s); g.add(s);
+      }
+      scene.add(g);
+      return { g, step(t, dt, left) {
+        const on = ease(clamp(t / 1.8, 0, 1)) * ease(clamp(left / 1.6, 0, 1)), x = at.x + side * (t / LIFE.tornado - .5) * 20 * k, z = at.z + Math.sin(t * .9) * 2.2 * k;
+        g.position.set(x, -.1, z);
+        for (const m of skins) { m.uniforms.time.value = clock; m.uniforms.grow.value = on; m.uniforms.light.value.setRGB(.62, .72, .78).multiplyScalar(.28 + dayLight * .75); if (skyState) m.uniforms.haze.value.copy(skyState.horizon); }
+        for (const s of puffs) { const u = s.userData, a = u.a + clock * .7; s.position.set(Math.cos(a) * u.r, u.y, Math.sin(a) * u.r); s.material.opacity = on * .85; s.material.color.setScalar(.22 + dayLight * .5); }
+        if (on < .6) return;
+        WATER_DROP.setRGB(.88, .96, 1).multiplyScalar(.35 + dayLight * .65);
+        for (let i = 0; i < (low ? 2 : 6); i++) { // 밑동에서 돌며 튀는 물
+          const a = Math.random() * 7, r = k * (1.4 + Math.random() * 2.2);
+          drops.add(x + Math.cos(a) * r, .2, z + Math.sin(a) * r, -Math.sin(a) * 8 * k, 3 + Math.random() * 6, Math.cos(a) * 8 * k, WATER_DROP, .1 + Math.random() * .1, 1.5, 7, .3, -.1);
+        }
+        if (Math.random() < dt * 7) { gust(x, .4, z, k * (4 + Math.random() * 3), 2.4 * k, .5); ring(x, z, 3.4 * k, .9); }
+        const away = Math.hypot(x - camera.position.x, z - camera.position.z);
+        shake = Math.max(shake, clamp(5 / away, 0, .3));
+      } };
+    },
+    ufo() {
+      const k = clamp(room().len / 34, .55, 1), at = openWater(20 * k), g = new THREE.Group(), ship = new THREE.Group(), side = Math.random() < .5 ? -1 : 1, hover = 13.5 * k;
+      const metal = new THREE.MeshPhongMaterial({ color: '#9aa6b2', shininess: 120, specular: '#dff0ff' }), dark = new THREE.MeshPhongMaterial({ color: '#4c5662', shininess: 60, specular: '#8898a8' });
+      const lathe = (list, m) => { const o = new THREE.Mesh(new THREE.LatheGeometry(list.map(([x, y]) => new THREE.Vector2(x, y)), 48), m); ship.add(o); return o; };
+      lathe([[0, -.95], [1.2, -.95], [1.5, -.8], [2.2, -.74]], dark);
+      lathe([[2.2, -.74], [4.2, -.42], [5.5, -.08], [5.62, .06], [5.4, .2], [4, .62], [2.5, .98], [2, 1.06]], metal);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(2.05, 32, 14, 0, PI * 2, 0, PI / 2), new THREE.MeshPhongMaterial({ color: '#8fe8d8', emissive: '#2a7a70', transparent: true, opacity: .62, shininess: 160, specular: '#ffffff' }));
+      dome.position.y = 1; dome.scale.y = .85; ship.add(dome);
+      const bulbs = [], low = quality === 'low';
+      for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false })); b.position.set(Math.cos(a) * 4.85, -.3, Math.sin(a) * 4.85); bulbs.push(b); ship.add(b); }
+      const eye = new THREE.Mesh(new THREE.CircleGeometry(1.35, 32), new THREE.MeshBasicMaterial({ color: '#d8fff2', fog: false })); eye.rotation.x = PI / 2; eye.position.y = -.97; ship.add(eye);
+      const beam = lightShaft('#8dffd8', 1.3 * k, 5 * k, hover - .6 * k), glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ART.puff(), color: '#8dffd8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      beam.material.uniforms.down.value = 1; beam.material.uniforms.soft.value = .45; beam.position.y = (hover - .6 * k) / 2; glow.rotation.x = -PI / 2; glow.scale.setScalar(17 * k); glow.position.y = .3; glow.renderOrder = 3;
+      ship.scale.setScalar(k);
+      g.add(ship, beam, glow);
+      g.position.set(at.x, 0, at.z);
+      // 빛기둥에 끌려 올라가는 물고기
+      const kinds = (DATA.fish[place] || DATA.fish.lake).filter(f => f.rarity < 4), lifted = Array.from({ length: low ? 3 : 6 }, (_, i) => { const long = k * (1.3 + (i % 3) * .5), m = Props.fish3d(DATA.paint(kinds[i * 3 % kinds.length].art), long); m.visible = false; g.add(m); return { m, long, at: i * 1.13, a: i * 2.4 }; });
+      return { g, step(t, dt, left) {
+        const come = ease(clamp(t / 1.6, 0, 1)), leave = Math.pow(clamp((1.3 - left) / 1.3, 0, 1), 2), on = clamp((t - 1.9) * 2, 0, 1) * clamp((left - 1.5) * 2.5, 0, 1);
+        ship.position.set(side * (1 - come) * 70 - side * leave * 90, hover + (1 - come) * 26 + leave * 60 + Math.sin(clock * 1.6) * .3, -(1 - come) * 40);
+        ship.rotation.set(Math.sin(clock * 1.3) * .05, clock * 1.1, side * (1 - come) * .5 + Math.cos(clock * 1.1) * .05 - side * leave * .4);
+        bulbs.forEach((b, i) => b.material.color.set(['#ffd76a', '#ff7a6a', '#7affc8'][(i + Math.floor(clock * 6)) % 3]).multiplyScalar(.8 + .3 * Math.sin(clock * 9 + i)));
+        const u = beam.material.uniforms;
+        u.time.value = clock; u.power.value = on * (.75 + .1 * Math.sin(clock * 13)) * (.8 + dayLight * .25); beam.visible = on > .01;
+        glow.material.opacity = on * (.5 + Math.sin(clock * 5) * .08); glow.visible = on > .01;
+        for (const o of lifted) {
+          const p = (t - 2.2 - o.at) / 2.6;
+          o.m.visible = p > 0 && p < 1 && on > .2;
+          if (!o.m.visible) { if (p > 0 && !o.up) o.up = 1; continue; }
+          if (!o.up) { o.up = 1; splash(at.x + Math.cos(o.a) * 2 * k, at.z + Math.sin(o.a) * 2 * k, 1.3); }
+          const r = (1 - p) * 2.6 * k, a = o.a + p * 5;
+          o.m.position.set(Math.cos(a) * r, p * p * (hover - 2 * k) + .2, Math.sin(a) * r); o.m.rotation.set(p * 4 + o.a, a, Math.sin(p * 9) * .8); o.m.scale.setScalar(o.long * Math.min(1, (1 - p) * 4)); wag(o.m, -clock * 16, 1.4, 0);
+        }
+        if (on > .3) { if (Math.random() < dt * 5) { ring(at.x, at.z, 3.4 * k, .8); water.ripple(at.x + Math.random() * 3 - 1.5, at.z + Math.random() * 3 - 1.5, 1); } if (Math.random() < dt * 40) shimmer(A.set(at.x, .6, at.z), 1, '#a8ffe4', 5 * k, 3.4, .16, 1.6); }
+      } };
+    }
+  };
+  const WORLD_UP = new THREE.Vector3(0, 1, 0);
+  // 바다뱀의 머리: +x 가 앞. 두개골, 턱, 뒤로 뻗은 뿔, 이빨, 빛나는 눈
+  function seaHead(k) {
+    const g = new THREE.Group(), jaw = new THREE.Group(), hide = new THREE.MeshPhongMaterial({ color: '#175060', shininess: 60, specular: '#5a8a90' }), pale = new THREE.MeshPhongMaterial({ color: '#a8d8c8', shininess: 40 }), bone = new THREE.MeshPhongMaterial({ color: '#e8e4cc', shininess: 70 }), fin = new THREE.MeshPhongMaterial({ color: '#2f9aa0', side: THREE.DoubleSide, flatShading: true });
+    const put = (to, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); to.add(o); return o; };
+    // 옆에서 본 윤곽을 따라 고리를 이어 만든다: [앞뒤, 가운데 높이, 반높이, 반너비]
+    const loft = (rows, m, to) => {
+      const n = 18, at = [], index = [];
+      rows.forEach(([x, y, h, w], i) => { for (let j = 0; j <= n; j++) { const a = j / n * PI * 2; at.push(x, y + Math.cos(a) * h, Math.sin(a) * w); if (i && j < n) { const p = (i - 1) * (n + 1) + j, q = p + n + 1; index.push(p, p + 1, q, p + 1, q + 1, q); } } });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); geo.setIndex(index); geo.computeVertexNormals();
+      put(to, geo, m, 0, 0, 0);
+    };
+    loft([[-1.6, 0, 1.15, 1.15], [-.6, .15, 1.45, 1.55], [.4, .3, 1.35, 1.5], [1.4, .3, .95, 1.1], [2.6, .22, .62, .82], [3.6, .18, .55, .78], [4.3, .12, .4, .6], [4.6, .05, .02, .02]], hide, g);
+    loft([[-.4, -.1, .5, 1.2], [.9, -.2, .36, 1], [2.4, -.16, .26, .72], [3.6, -.08, .22, .62], [4.1, 0, .02, .02]], pale, jaw);
+    jaw.position.set(0, -.55, 0);
+    for (const e of [-1, 1]) {
+      const eye = put(g, new THREE.SphereGeometry(.3, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffd85a', fog: false }), 1.05, .78, e * 1.02); eye.scale.set(1.15, .8, .6);
+      put(g, new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: '#0a1412' }), 1.18, .78, e * 1.17).scale.set(.5, 1.5, .6);
+      put(g, new THREE.ConeGeometry(.34, 1.5, 6), hide, .75, 1.25, e * .85, 0, 0, 1.15); // 눈두덩
+      put(g, new THREE.ConeGeometry(.3, 3.2, 10), bone, -1.7, 1.75, e * .85, e * .25, 0, 1.05);
+      put(g, new THREE.ConeGeometry(.2, 1.9, 8), bone, -1.5, .85, e * 1.45, e * .6, 0, 1.3);
+      // 아가미 옆 지느러미
+      const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute([0, .5, 0, -2.4, 1.5, e * 1.5, -1.9, .4, e * 1.8, 0, 0, 0, -1.9, .4, e * 1.8, -2.5, -.5, e * 1.6, 0, -.5, 0, -2.5, -.5, e * 1.6, -1.8, -1.3, e * 1], 3)); f.computeVertexNormals();
+      put(g, f, fin, -.7, 0, e * 1.35);
+      for (let i = 0; i < 6; i++) { put(g, new THREE.ConeGeometry(.1, .5, 6), bone, 1.7 + i * .48, -.32, e * (.86 - i * .07), PI); if (i < 5) put(jaw, new THREE.ConeGeometry(.09, .42, 6), bone, 1.5 + i * .5, .2, e * (.78 - i * .06)); }
+    }
+    g.add(jaw);
+    g.scale.setScalar(k * 1.12);
+    g.userData.jaw = jaw;
+    return g;
+  }
+
+  // 모두에게 보이는 바다 괴물. 낚시터가 아니거나 모르는 이름이면 조용히 넘어간다
+  function monster(kind) {
+    if (!scene || !gear || !gear.group.visible || !BEAST[kind]) return false;
+    // 한꺼번에 둘까지. 더 부르면 먼저 온 것을 서둘러 보낸다
+    const now = acts.filter(a => a.beast);
+    if (now.some(a => a.kind === kind && a.t < 2)) return false;
+    if (now.length > 1) now[0].t = Math.max(now[0].t, now[0].life - 1.4);
+    if (now.length > 3) return false;
+    const o = BEAST[kind]();
+    if (!o.g.parent) scene.add(o.g);
+    act((a, dt) => { o.step(a.t, dt, a.life - a.t); return a.t < a.life; }, { g: o.g, beast: true, kind, life: LIFE[kind] });
+    if (root.Sound) Sound.play('monster', kind);
+    return true;
+  }
+
   // ---- 잡은 순간 ----
-  // 0 고물, 1 흔한 고기, 2 희귀·영웅, 3 전설·반짝이·괴물
-  const tierOf = fish => (fish.junk || !artOf(fish) ? 0 : fish.rarity >= 5 || fish.shiny || fish.mut || fish.grade >= 4 ? 3 : fish.rarity >= 3 ? 2 : 1);
-  const HERO = [{ rise: .5, show: .75 }, { rise: .56, show: .9 }, { rise: .72, show: 1.25 }, { rise: 1.3, show: 2.1 }];
+  // 0 고물, 1 흔한 고기, 2 희귀·영웅, 3 전설·반짝이·괴물, 4 신화
+  const tierOf = fish => (fish.junk || !artOf(fish) ? 0 : fish.rarity >= 6 ? 4 : fish.rarity >= 5 || fish.shiny || fish.mut || fish.grade >= 4 ? 3 : fish.rarity >= 3 ? 2 : 1);
+  const HERO = [{ rise: .5, show: .75 }, { rise: .56, show: .9 }, { rise: .72, show: 1.25 }, { rise: 1.3, show: 2.1 }, { rise: 1.75, show: 2.8 }];
+  const HUGE = 800, realCm = fish => clamp(Number(fish && fish.cm) || 40, .5, 1e8), colorOf = fish => (DATA.rarity[clamp(Math.round(fish.rarity) || 0, 0, DATA.rarity.length - 1)] || DATA.rarity[0]).color;
 
   // 물에서 솟아 눈앞에 온전히 보인다. 카드를 띄우기 좋은 때(초)를 돌려준다
   function caught(fish) {
@@ -1254,21 +1687,73 @@
     const tier = tierOf(fish), from = foe ? new THREE.Vector3(foe.x, -.2, foe.z) : bobber.position.clone();
     release(false);
     trail.clear();
-    const cm = fish.cm || 40, big = !fish.junk && cm > 105, color = DATA.rarity[fish.rarity || 0].color;
+    const cm = realCm(fish), big = !fish.junk && cm > 105, color = colorOf(fish);
+    if (tier === 4) myth(from, color);
+    if (tier && cm > HUGE) return caughtHuge(fish, tier, cm, color, from);
     // 물고기 크기 차이가 느껴지되 화면을 넘지 않게
     const view = 2 * Math.tan(baseFov * PI / 360) * camera.aspect, far = big ? 2.35 : 1.02;
-    const len = Math.min(big ? 1.35 + Math.min(1, (cm - 105) / 200) * 1.25 : .3 + .4 * Math.sqrt(cm / 105), view * far * (camera.aspect < 1 ? .74 : .5));
+    const len = Math.min(big ? 1.35 + Math.min(1, (cm - 105) / 200) * 1.25 : .3 * Math.min(1, .4 + cm / 24) + .4 * Math.sqrt(cm / 105), view * far * (camera.aspect < 1 ? .74 : .5));
     const g = modelOf(fish, len);
     g.rotation.order = 'YZX';
     scene.add(g);
     trophy = { g, tier, fish, big, len, far, color, from, t: 0, sway: 0, hook: new THREE.Vector3().copy(from), held: false, out: 0, dust: 0, spin: Math.random() < .5 ? -1 : 1 };
     lurker.seen = 0;
     splash(from.x, from.z, 1 + tier * .2);
-    if (tier >= 2) column(from.x, from.z, tier === 3 ? 1.5 : 1.05);
-    if (tier >= 1) shimmer(A.copy(from).setY(.4), [0, 10, 46, 110][tier], tier === 3 && fish.shiny ? '#fff0b8' : color, 1.1 + tier * .3, 1.4 + tier * .8, .05 + tier * .012, 1.4 + tier * .4);
+    if (tier >= 2) column(from.x, from.z, tier >= 3 ? 1.5 : 1.05);
+    if (tier >= 1) shimmer(A.copy(from).setY(.4), [0, 10, 46, 110, 200][tier], tier === 3 && fish.shiny ? '#fff0b8' : color, 1.1 + tier * .3, 1.4 + tier * .8, .05 + tier * .012, 1.4 + tier * .4);
     if (tier >= 2) shake = Math.max(shake, .3);
-    if (tier === 3) flash.set(color).multiplyScalar(.5);
+    if (tier >= 3) flash.set(color).multiplyScalar(tier === 4 ? .75 : .5);
     return HERO[tier].show;
+  }
+
+  // 신화: 낚은 자리에서 빛기둥이 서고 물기둥이 둘레를 따라 차례로 솟는다
+  function myth(from, color) {
+    const { x, z } = from, n = quality === 'low' ? 4 : 7;
+    pillar(x, z, color, 46, 2.6, 4.6);
+    pillar(x, z, '#fff6dc', 46, .9, 3.4);
+    for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + .4, r = 3.4 + (i % 2) * .8; later(.15 + i * .11, () => { column(x + Math.cos(a) * r, Math.min(-5.4, z + Math.sin(a) * r), 1.5); shake = Math.max(shake, .25); }); }
+    for (let i = 0; i < 3; i++) later(.2 + i * .45, () => { ring(x, z, 2.6 + i * 1.7, .5); shimmer(A.set(x, .8, z), quality === 'low' ? 14 : 44, i % 2 ? '#fff0b8' : color, 4.5, 6, .13, 2.4); });
+    later(1.5, () => { flash.set(color).multiplyScalar(.4); });
+    shake = Math.max(shake, .6);
+  }
+
+  // 손에 들 수 없는 크기: 저 앞 물에서 진짜 크기로 솟았다가 떨어진다
+  function caughtHuge(fish, tier, cm, color, from) {
+    const len = hugeLength(cm), g = modelOf(fish, len);
+    g.rotation.order = 'YZX';
+    scene.add(g);
+    trophy = { g, tier, fish, len, color, huge: true, t: 0, out: 0, rest: 0, side: Math.random() < .5 ? -1 : 1, hook: new THREE.Vector3().copy(from), held: false };
+    leapAt(trophy, openWater(len), trophy.side);
+    lurker.seen = 0;
+    ropeMode = 'hang'; ropeFresh = true; ropeLen = .45;
+    splash(from.x, from.z, 1.3);
+    if (tier >= 3) flash.set(color).multiplyScalar(.5);
+    return trophy.warn + leapTime(len) * .66;
+  }
+  function showHuge(o, dt, now, walking) {
+    o.t += dt;
+    if (now !== 'caught' || walking || o.t > 60) o.out = 1;
+    if (o.out && o.warn > 0) return endTrophy();
+    aura.intensity = 0;
+    if (o.rest > 0) {
+      burst.visible = false;
+      if (o.out) return endTrophy();
+      // 카드가 떠 있는 동안 비켜난 자리에서 가끔 다시 뛴다
+      if ((o.rest -= dt) <= 0) leapAt(o, openWater(o.len, spot && camera.aspect >= 1 ? -Math.atan(spot.x * Math.tan(camera.fov * PI / 360) * camera.aspect) * .8 : 0), o.side = -o.side);
+      return;
+    }
+    if (!leapStep(o, dt)) { o.rest = 2.6; if (o.out) return endTrophy(); }
+    const p = o.g.position, lit = o.g.visible ? Math.sin(Math.min(1, o.u) * PI) : 0;
+    burst.visible = o.tier >= 2 && lit > .05;
+    if (!burst.visible) return;
+    A.copy(p).sub(camera.position).normalize();
+    const s = o.len * (o.tier === 4 ? 2.6 : o.tier === 3 ? 2 : 1.5);
+    burst.position.copy(p).addScaledVector(A, o.len * .3); burst.position.y = Math.max(o.len * .1, burst.position.y);
+    burst.quaternion.copy(camera.quaternion);
+    burst.rotateZ(clock * .1);
+    burst.scale.set(s, s, 1);
+    burst.material.color.set(o.color).multiplyScalar(lit * (o.tier >= 3 ? .5 : .28) * (.45 + dayLight * .55));
+    if (o.tier >= 3 && Math.random() < dt * 30) shimmer(p, 1, o.color, o.len * .5, 1, .1 + o.len * .008, 1.6);
   }
 
   const putAway = () => { if (trophy && !trophy.out) trophy.out = .001; };
@@ -1283,7 +1768,8 @@
   function showTrophy(dt, now, walking) {
     const o = trophy;
     if (!o) return;
-    const { rise, show } = HERO[o.tier], special = o.tier === 3;
+    if (o.huge) return showHuge(o, dt, now, walking);
+    const { rise, show } = HERO[o.tier], special = o.tier >= 3, godly = o.tier === 4;
     o.t += dt;
     if (now !== 'caught' || walking || o.t > (special ? 14 : 10)) putAway();
     if (o.out) o.out += dt / .28;
@@ -1310,7 +1796,7 @@
     const flap = Math.exp(-o.t * .55) * .9 + (Math.sin(o.t * 1.7) > .86 ? .7 : .1);
     wag(o.g, clock * -(7 + flap * 11), flap, Math.sin(clock * 1.3) * .12);
     const skin = o.g.userData.skin;
-    if (skin) skin.uRim.value.set(o.color).lerp(WHITE, o.tier < 2 ? .7 : .25).multiplyScalar([.2, .3, .6, .85][o.tier] * (.45 + dayLight * .55));
+    if (skin) skin.uRim.value.set(o.color).lerp(WHITE, o.tier < 2 ? .7 : .25).multiplyScalar([.2, .3, .6, .85, 1.1][o.tier] * (.45 + dayLight * .55));
     // 입에 걸린 줄
     A.set(o.g.userData.skin ? .485 : 0, o.g.userData.skin ? 0 : .3, 0).applyMatrix4(o.g.matrixWorld);
     o.hook.copy(A);
@@ -1335,15 +1821,15 @@
     aura.position.copy(p).add(A); aura.position.y += .5;
     burst.visible = o.tier >= 2;
     if (burst.visible) {
-      const s = o.far * (special ? 2.3 : 1.35) * (.5 + .5 * ease(u));
+      const s = o.far * (godly ? 3.3 : special ? 2.3 : 1.35) * (.5 + .5 * ease(u));
       burst.position.copy(p).addScaledVector(A, -.45);
       burst.quaternion.copy(camera.quaternion);
       burst.rotateZ(clock * (special ? .16 : .1));
       burst.scale.set(s, s, 1);
-      burst.material.color.set(o.color).multiplyScalar(shine * (special ? .62 : .3) * (.4 + dayLight * .6) * k);
+      burst.material.color.set(o.color).multiplyScalar(shine * (godly ? .8 : special ? .62 : .3) * (.4 + dayLight * .6) * k);
     }
     if (special) sky.wash.set(o.color).multiplyScalar((.32 - dayLight * .2) * Math.min(1, o.t) * shrink * (1 - beside * .5));
-    if ((o.dust += dt * [0, 3, 14, 34][o.tier] * (1 - beside * .6)) > 1 && !o.out) {
+    if ((o.dust += dt * [0, 3, 14, 34, 70][o.tier] * (1 - beside * .6)) > 1 && !o.out) {
       const n = Math.floor(o.dust);
       o.dust -= n;
       shimmer(p, n, o.fish.shiny ? ['#fff2b0', '#b8f5ff', '#ffc4ee'][Math.floor(Math.random() * 3)] : o.color, o.len * .9 + .1, .32, .013 * o.far + .008, 1.3);
@@ -1382,7 +1868,7 @@
       // 찌가 움직이면 감고 있는 것이다
       if (p.bob && o.bob && o.cast > 1.2 && Math.hypot(p.bob[0] - o.goal.x, p.bob[1] - o.goal.z) > .12) o.reel = clock + .9;
       if (p.bob) o.goal.set(p.bob[0], 0, p.bob[1]);
-      Object.assign(o, { x: p.x, z: p.z, boat: p.boat, up: p.up || 0, size: p.size || 1, yaw: p.yaw, bob: p.bob, floatColor: (DATA.floats.find(f => f.id === p.float) || DATA.floats[0]).color });
+      Object.assign(o, { x: p.x, z: p.z, boat: p.boat, up: p.up || 0, size: clamp(Number(p.size) || 1, .1, 30), yaw: p.yaw, bob: p.bob, floatColor: (DATA.floats.find(f => f.id === p.float) || DATA.floats[0]).color });
       const label = p.nick + '|' + p.level;
       if (o.label !== label) {
         if (o.tag) Props.dispose(o.tag);
@@ -1438,24 +1924,36 @@
   function peerCatch(id, fish) {
     const o = peers.get(id), art = fish && artOf({ name: fish.fish, mut: fish.mut });
     if (!o || !art) return;
-    if (o.prize) Props.dispose(o.prize);
-    o.prize = Props.fish3d(art, clamp(.4 + (fish.cm || 30) / 100 * .75, .45, 1.9), fish.shiny);
+    if (o.prize) { Props.dispose(o.prize); o.prize = null; }
+    const cm = realCm(fish), special = fish.rarity >= 5 || fish.shiny || !!fish.mut;
+    if (cm > HUGE && acts.filter(a => a.huge).length < 2) { // 들 수 없는 크기는 먼 물에서 뛴다
+      const len = hugeLength(cm), g = Props.fish3d(art, len, fish.shiny), leap = { g, len };
+      g.rotation.order = 'YZX';
+      scene.add(g);
+      leapAt(leap, openWater(len, clamp((o.x - camera.position.x) * -.03, -.35, .35)), Math.random() < .5 ? -1 : 1);
+      act((a, dt) => leapStep(leap, dt), { g, huge: true });
+      if (fish.rarity >= 6) later(leap.warn, () => pillar(leap.at.x, leap.at.z, colorOf(fish), 60, 2 + len * .08, 4.5));
+      return;
+    }
+    o.prize = Props.fish3d(art, clamp(.4 * Math.min(1, .4 + cm / 24) + cm / 100 * .75, .2, 1.9), fish.shiny);
     o.prize.rotation.order = 'YZX';
     if (o.prize.userData.skin) o.prize.userData.skin.uRim.value.setScalar(.16 + dayLight * .5); // 하늘을 등져도 무늬가 보이게
     scene.add(o.prize);
     o.show = clock;
     o.from = o.float ? o.float.position.clone() : new THREE.Vector3(o.goal.x || o.x, 0, o.goal.z || o.z - 5);
     if (!o.float && !o.bob) o.from.set(o.x - Math.sin(o.yaw) * 6, 0, Math.min(-5, o.z - Math.cos(o.yaw) * 6));
-    const special = fish.rarity >= 5 || fish.shiny || !!fish.mut;
     splash(o.from.x, o.from.z, .9);
     if (special) column(o.from.x, o.from.z, 1);
-    o.prizeColor = fish.mut ? DATA.mutOf(fish.mut).color : fish.rarity >= 3 || fish.shiny ? DATA.rarity[clamp(fish.rarity || 1, 0, 5)].color : null;
+    if (fish.rarity >= 6) pillar(o.from.x, o.from.z, colorOf(fish), 40, 1.8, 4);
+    o.prizeColor = fish.mut ? DATA.mutOf(fish.mut).color : fish.rarity >= 3 || fish.shiny ? colorOf(fish) : null;
     o.prizeLast = special ? 5.5 : 3.6;
     if (o.prizeColor) shimmer(o.from, special ? 60 : 24, o.prizeColor, 1.2, 1.8);
   }
 
   let tall = EYE; // 지금 내 눈높이
+  const bulk = s => clamp(Number(s.size) || 1, .1, 30);
   const groundY = (x, z) => (Controls.onDock({ x, z }) ? DECK : z < -3.4 ? .06 : LAND); // 물 위를 걷는 관리자도 있다
+  const floorY = (c, god) => (god.ghost ? Math.max(groundY(c.x, c.z), height(c.x, c.z)) : groundY(c.x, c.z)); // 유령은 언덕 위로도 오른다
 
   function posePeer(o, dt, walking) {
     let arm = -.72, pole = .5, off = -.12, lean = 0, rate = 8;
@@ -1477,19 +1975,24 @@
 
   // 바로 옆 사람의 몸과 낚싯대는 비쳐 보이게. 이름표와 말풍선은 그대로 둔다
   function clearView(o, dt) {
-    const c = camera.position, p = o.group.position, away = Math.hypot(p.x - c.x, p.z - c.z), show = (list, k) => { for (const m of list) { m.visible = k > .04; m.material.transparent = k < .99; m.material.opacity = k; } };
+    const c = camera.position, p = o.group.position, big = Math.max(1, Math.pow(o.big || 1, .6)), away = Math.hypot(p.x - c.x, p.z - c.z) / big, show = (list, k) => { for (const m of list) { m.visible = k > .04; m.material.transparent = k < .99; m.material.opacity = k; } };
     let body = 1, rod = 1;
     if (away < 6) {
       body = .05 + .95 * ease(clamp((away - 1) / 1.3, 0, 1));
       o.group.updateMatrixWorld();
       o.rod.localToWorld(A.set(0, 0, 0)); o.rod.localToWorld(B.set(0, Props.PEER_ROD, 0)).sub(A);
       const t = clamp(C.copy(c).sub(A).dot(B) / B.lengthSq(), 0, 1); // 낚싯대에서 내 눈에 가장 가까운 곳
-      rod = Math.min(body, .05 + .95 * ease(clamp((A.addScaledVector(B, t).distanceTo(c) - .7) / 1.3, 0, 1)));
+      rod = Math.min(body, .05 + .95 * ease(clamp((A.addScaledVector(B, t).distanceTo(c) / big - .7) / 1.3, 0, 1)));
     }
     o.seen = toward(o.seen, body, 8, dt); o.poleSeen = toward(o.poleSeen, rod, 8, dt);
     show(o.skin, o.seen); show(o.pole_, o.poleSeen);
   }
 
+  // 이름표·말풍선은 몸이 아주 작거나 커도 읽히게: 작은 몸에서는 그대로, 큰 몸에서는 몸보다 천천히 커진다
+  function fitTag(o, tag, k = 1) {
+    if (!tag.userData.own) tag.userData.own = tag.scale.clone();
+    tag.scale.copy(tag.userData.own).multiplyScalar(k * o.sign);
+  }
   function movePeers(dt) {
     const k = Math.min(1, dt * 9);
     for (const o of peers.values()) {
@@ -1503,18 +2006,20 @@
       o.high = (o.high || 0) + ((o.up || 0) - (o.high || 0)) * k; // 날고 있는 관리자
       o.big = toward(o.big || 1, o.size, 3, dt);
       if (Math.abs(o.group.scale.x - o.big) > .001) o.group.scale.setScalar(o.big);
-      p.y = (row ? o.hull.position.y - .2 : groundY(p.x, p.z)) + o.high + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012);
+      p.y = (row ? o.hull.position.y - .2 : groundY(p.x, p.z)) + o.high + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012) - Math.max(0, o.big - 1) * .09;
       o.group.rotation.y = o.yaw + PI;
+      o.sign = Math.max(1, Math.pow(o.big, .62)) / o.big;
       posePeer(o, dt, walking);
       clearView(o, dt);
       if (o.bubble && clock > o.until) { Props.dispose(o.bubble); o.bubble = null; }
       if (o.emote) {
         const left = o.emoteUntil - clock;
-        o.emote.position.y = 2.9 + (2.4 - left) * .35 + (o.bubble ? .9 : 0);
-        o.emote.scale.setScalar(Math.min(1, (2.4 - left) * 5) * .95);
+        o.emote.position.y = 2.1 + (.8 + (2.4 - left) * .35 + (o.bubble ? .9 : 0)) * o.sign;
+        fitTag(o, o.emote, Math.min(1, (2.4 - left) * 5) * .9);
         if (left <= 0) { Props.dispose(o.emote); o.emote = null; }
       }
-      if (o.tag) o.tag.position.y = toward(o.tag.position.y, o.prize ? 3.35 : 2.75, 8, dt);
+      if (o.tag) { o.tag.position.y = toward(o.tag.position.y, 2.1 + (o.prize ? 1.25 : .65) * o.sign, 8, dt); fitTag(o, o.tag); }
+      if (o.bubble) { o.bubble.position.y = 2.1 + o.sign; fitTag(o, o.bubble); }
       if (o.prize) showPrize(o, dt);
       // 남의 찌와 낚싯줄: 휘두른 뒤에 날아가 떨어진다
       if (o.bob && !o.line && o.cast > .42) {
@@ -1556,7 +2061,7 @@
 
   function showPrize(o, dt) {
     const t = clock - o.show, k = ease(clamp(t / .75, 0, 1)), g = o.prize;
-    A.set(o.group.position.x, o.group.position.y + 2.42 + Math.min(.35, g.scale.x * .12), o.group.position.z);
+    A.set(o.group.position.x, o.group.position.y + 2.42 * (o.big || 1) + Math.min(.35, g.scale.x * .12), o.group.position.z);
     g.position.lerpVectors(o.from, A, k);
     g.position.y += Math.sin(k * PI) * 1.5;
     g.rotation.set((1 - k) * 2, o.yaw + PI / 2 * (1 - k) + Math.sin(clock * 1.2) * .25 * k, (1 - k) * 1.1);
@@ -1614,6 +2119,8 @@
     called = { school: null, beacon: null };
     thrown = false;
     trophy = foe = null;
+    acts = [];
+    nextBolt = bolt = 0;
     nextLeap = clock + 2;
     frames = 0; // 새 해의 그림자 지도를 첫 장면부터 그린다
 
@@ -1630,7 +2137,7 @@
     aura = new THREE.PointLight(0xffffff, 0, 5, 1.6);
     scene.add(hemi, sunLight, sunLight.target, aura);
 
-    water = Water.create(Object.assign({ sky, wood: cfg.far.shore && !cfg.dam ? cfg.pines[0][0] : cfg.dam ? '#8a8272' : null, tall: cfg.far.shore ? .06 + cfg.far.hills[1] / cfg.far.shore : 0, mirror: quality === 'low' ? 0 : quality === 'best' ? .85 : .44 }, cfg.water));
+    water = Water.create(Object.assign({ sky, wood: cfg.desert ? '#a8885a' : cfg.far.shore && !cfg.dam ? cfg.pines[0][0] : cfg.dam ? '#8a8272' : null, tall: cfg.far.shore ? .06 + cfg.far.hills[1] / cfg.far.shore : 0, mirror: quality === 'low' ? 0 : quality === 'best' ? .85 : .44 }, cfg.water));
     scene.add(water.mesh);
     const rnd = seeded(id.length * 7919 + id.charCodeAt(0) * 131);
     smokeAt = [];
@@ -1713,7 +2220,7 @@
     drops.update(dt);
     sparks.update(dt);
     for (const c of crowns) {
-      c.t += dt * (c.tall ? 1.25 : 2.3);
+      c.t += dt * (c.tall ? 1.25 : 2.3) * (c.slow || 1);
       c.mesh.visible = c.t < 1;
       if (c.t >= 1) continue;
       const r = c.tall ? (.2 + Math.sqrt(c.t) * .34) * c.power : (.16 + Math.sqrt(c.t) * .5) * c.power, up = Math.sin(Math.min(1, Math.pow(c.t, c.tall ? .55 : .8) * 1.08) * PI);
@@ -1797,6 +2304,9 @@
       f.o.rotation.z = Math.sin(clock * f.k * .8 + 1 + (f.at || 0)) * f.roll;
     }
     if (crewAt) { crewAt.o.rotation.y = crewAt.yaw + Math.sin(clock * .35) * .25; crewAt.o.rotation.x = Math.max(0, Math.sin(clock * .21) - .9) * 5; }
+    // 난파선 바다: 먼 구름 속이 가끔 번쩍인다
+    if (cfg.thunder && clock > nextBolt) { if (nextBolt && !still.matches) { bolt = 1; nextBolt = clock + (Math.random() < .35 ? .22 : 7 + Math.random() * 15); } else nextBolt = clock + 5; }
+    if (bolt > 0) { bolt = Math.max(0, bolt - dt * 3.2); sky.wash.setRGB(.55, .66, .8).multiplyScalar(bolt * (.16 + (1 - dayLight) * .34)); }
     if (clock > nextLeap) { nextLeap = clock + 4 + Math.random() * 6; jump(); }
     for (let i = leapers.length - 1; i >= 0; i--) {
       const o = leapers[i];
@@ -1814,6 +2324,7 @@
     }
   }
   const DUMMY = new THREE.Object3D();
+  let nextBolt = 0, bolt = 0;
 
   // s = { move: {fwd, side}, hour, weather, fishing, holding, rod, reel, floatColor, showcase, god: 관리자의 { fly, water, speed }, size: 내 몸 크기 }
   function update(dt, s) {
@@ -1838,7 +2349,9 @@
     } else {
       gear.group.visible = true;
       const { fwd, side } = s.move;
-      tall = EYE * (s.size || 1);
+      tall = EYE * bulk(s);
+      const hold = clamp(bulk(s) / .45, .3, 1);
+      if (Math.abs(grip.scale.x - hold) > .001) { grip.scale.setScalar(hold); camera.near = .08 * hold; camera.updateProjectionMatrix(); }
       if (boat.on) ride(dt, s);
       else {
         boat.push = 0;
@@ -1847,16 +2360,20 @@
         settleBoat(boat.mesh, boat.x, boat.z, boat.yaw);
         if (hop) stepHop(dt, hop.to);
       }
+      const god = s.god || {};
       walking = !boat.on && !hop && !!(fwd || side);
       if (walking) {
-        const god = s.god || {}, step = 4.6 * dt * (god.speed || 1), c = camera.position;
-        if (god.fly) c.y = Math.max(groundY(c.x, c.z) + tall, Math.min(26, c.y + Math.sin(pitch) * fwd * step));
-        const to = (god.fly || god.water || !(Controls.onDock(c) || c.z >= -3.4) ? Controls.roam : Controls.walk)({ x: c.x, z: c.z }, (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * step, (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * step);
-        c.x = to.x;
-        c.z = to.z;
+        const step = 4.6 * dt * clamp(god.speed || 1, .1, 10), c = camera.position, parts = Math.ceil(step / .25), dx = (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * step / parts, dz = (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * step / parts;
+        if (god.fly) c.y = Math.max(floorY(c, god) + tall, Math.min(Math.max(26, tall + 26), c.y + Math.sin(pitch) * fwd * step));
+        for (let i = 0; i < parts; i++) {
+          const free = god.fly || god.water || !(Controls.onDock(c) || c.z >= -3.4) || Controls.walk(c, 0, 1e-6).z === c.z; // 유령이 풀려 못 걷는 곳에 남았어도 돌아올 수 있게
+          const to = god.ghost ? { x: clamp(c.x + dx, -70, 70), z: clamp(c.z + dz, -90, 45) } : (free ? Controls.roam : Controls.walk)({ x: c.x, z: c.z }, dx, dz);
+          c.x = to.x;
+          c.z = to.z;
+        }
       }
-      const y = groundY(camera.position.x, camera.position.z) + tall + (walking ? Math.abs(Math.sin(clock * 8.5)) * .05 : Math.sin(clock * 1.4) * .006);
-      if (!boat.on && !hop && (!(s.god && s.god.fly) || camera.position.y < y)) camera.position.y += (y - camera.position.y) * Math.min(1, dt * 14);
+      const y = floorY(camera.position, god) + tall + (walking ? Math.abs(Math.sin(clock * 8.5)) * .05 : Math.sin(clock * 1.4) * .006);
+      if (!boat.on && !hop && (!god.fly || camera.position.y < y)) camera.position.y += (y - camera.position.y) * Math.min(1, dt * 14);
     }
     s.walking = walking;
     const f = s.fishing, fighting = f && f.phase === 'reeling', calm = still.matches;
@@ -1890,10 +2407,11 @@
     water.update(clock, env);
     movePeers(dt);
     showTrophy(dt, f ? f.phase : 'idle', walking);
+    runActs(dt);
     placeBobber(s, dt);
     animate(dt, env);
     if (post) {
-      post.focus.value = toward(post.focus.value, fighting ? .55 + (f.strain || 0) * .5 : trophy ? .4 : 0, 4, dt);
+      post.focus.value = toward(post.focus.value, fighting ? .55 + (f.strain || 0) * .5 : trophy && !trophy.huge ? .4 : 0, 4, dt);
       post.flash.copy(flash);
     }
   }
@@ -1921,6 +2439,7 @@
     for (const r of rings) hidden.push(r.mesh);
     for (const s of shadows) hidden.push(s.mesh);
     for (const m of mist) hidden.push(m);
+    for (const p of gusts) hidden.push(p.mesh);
     if (trophy && trophy.held) hidden.push(trophy.g);
     // 비친 풍경은 흐려서 구름과 땅의 잔결을 덜 그려도 티가 안 난다
     if (!turn || all) {
@@ -1940,7 +2459,7 @@
   const SEEN = new THREE.Vector3(), seenAt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, ahead: false }));
   let seenNext = 0;
   root.World = {
-    init, load, update, render, look: turn, event, caught, peerCatch, setPeers, bubble, emote,
+    init, load, update, render, look: turn, event, caught, peerCatch, monster, setPeers, bubble, emote,
     setQuality(q) {
       quality = q;
       if (!scene) return;
