@@ -49,10 +49,14 @@
     };
   }
 
-  function createRoom(selfId) {
-    const peers = new Map(), muted = new Set();
+  // 아이디 앞쪽은 접속할 때마다 바뀌고 끝 네 글자는 그 사람 것으로 남는다. 차단은 이걸로 기억한다
+  const faceOf = id => id.slice(-4);
+
+  function createRoom(selfId, blocked = []) {
+    const peers = new Map(), muted = new Set(blocked);
     function receive(m, now) {
-      if (!m || m.id === selfId || muted.has(m.id)) return null;
+      if (!m || m.id === selfId) return null;
+      if (muted.has(faceOf(m.id)) && m.kind !== 'admin') return null; // 관리자를 차단해서 내보내기를 피할 수는 없다
       if (m.kind === 'bye') peers.delete(m.id);
       if (m.kind === 'pose') {
         if (!peers.has(m.id) && peers.size >= PEER_MAX) return null;
@@ -65,7 +69,8 @@
       receive,
       list: () => Array.from(peers.values()),
       prune: now => { for (const p of peers.values()) if (now - p.seen > GONE_MS) peers.delete(p.id); },
-      mute: id => { muted.add(id); peers.delete(id); },
+      mute: id => { muted.add(faceOf(id)); for (const key of peers.keys()) if (faceOf(key) === faceOf(id)) peers.delete(key); },
+      unmute: face => muted.delete(face),
       clear: () => peers.clear()
     };
   }
@@ -200,7 +205,7 @@
     };
   }
 
-  const Net = { cleanNick, cleanText, decode, createRoom, link };
+  const Net = { cleanNick, cleanText, decode, faceOf, createRoom, link };
   if (typeof module !== 'undefined') module.exports = Net;
   else root.Net = Net;
 })(this);

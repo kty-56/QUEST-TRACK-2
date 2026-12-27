@@ -15,7 +15,8 @@
     own: { rod: ['bamboo'], reel: ['basic'], bait: ['worm'], hat: ['none'], float: ['red'] },
     use: { rod: 'bamboo', reel: 'basic', bait: 'worm', hat: 'none', float: 'red' },
     plus: {}, bag: [], lastU: 0, quests: [], lastQuest: '', ach: [],
-    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0 }, daily: ''
+    stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0, quests: 0 }, daily: '',
+    guide: { learned: false, goal: '' } // 첫 낚시 안내를 마쳤는지, 지금 할 일이 무엇인지 (guide.js)
   });
   const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
   const count = x => (Number.isFinite(x) && x >= 0 ? x : 0);
@@ -71,6 +72,9 @@
     if (Array.isArray(raw.ach)) s.ach = [...new Set(raw.ach)].filter(id => DATA.achievements.some(a => a.id === id));
     if (isObj(raw.stats)) for (const k of Object.keys(s.stats)) s.stats[k] = count(raw.stats[k]);
     if (typeof raw.daily === 'string') s.daily = raw.daily;
+    // 안내가 생기기 전부터 하던 사람은 이미 할 줄 안다
+    s.guide.learned = isObj(raw.guide) ? !!raw.guide.learned : s.stats.total > 0;
+    if (isObj(raw.guide) && typeof raw.guide.goal === 'string') s.guide.goal = raw.guide.goal;
     return s;
   }
 

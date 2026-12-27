@@ -4,8 +4,8 @@
   const { $, show, text } = UI;
   const BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const ROOT_TOPIC = 'fishchat-7f3k9q/v1';
-  const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place';
-  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', GOD_SLOT = 'week03.god', KICK_SLOT = 'week03.kicked', LOOK_SLOT = 'week03.look';
+  const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place', FRESH_SLOT = 'week03.fresh';
+  const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', GOD_SLOT = 'week03.god', KICK_SLOT = 'week03.kicked', LOOK_SLOT = 'week03.look', BLOCK_SLOT = 'week03.blocked';
 
   let storage;
   try { storage = window.localStorage; storage.getItem(NICK_SLOT); }
@@ -34,25 +34,40 @@
   // 뒤 네 글자가 옷·머리 색을 정한다. 다시 들어와도 같은 모습이게 적어 둔다
   if (!/^[a-z0-9]{4}$/.test(storage.getItem(LOOK_SLOT) || '')) storage.setItem(LOOK_SLOT, letters(4));
   const myId = letters(6) + storage.getItem(LOOK_SLOT);
-  const room = Net.createRoom(myId);
+  // 차단한 사람: [{ face, nick }]. 다음에 들어와도 그대로다
+  const readBlocked = () => {
+    try { return JSON.parse(storage.getItem(BLOCK_SLOT)).filter(b => b && /^[a-z0-9]{4}$/.test(b.face) && typeof b.nick === 'string'); } catch (e) { return []; }
+  };
+  let blocked = readBlocked();
+  const room = Net.createRoom(myId, blocked.map(b => b.face));
 
   const save = Save.load(storage);
   const fishing = Fishing.create();
   const keys = {};
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-  const settings = { control: storage.getItem(CONTROL_SLOT) || 'auto', quality: 'auto', volume: .7, ambient: true, music: true, sens: 1 };
+  const settings = { control: storage.getItem(CONTROL_SLOT) || 'auto', quality: 'auto', volume: .7, ambient: true, music: true, sens: 1, scale: 1, shake: 'auto' };
   try {
     const kept = JSON.parse(storage.getItem(SETTINGS_SLOT)) || {};
-    for (const k of ['quality', 'volume', 'ambient', 'music', 'sens']) if (typeof kept[k] === typeof settings[k]) settings[k] = kept[k];
+    for (const k of ['quality', 'volume', 'ambient', 'music', 'sens', 'scale', 'shake']) if (typeof kept[k] === typeof settings[k]) settings[k] = kept[k];
   } catch (e) { /* 처음이거나 깨진 설정 */ }
+
+  // 화면 흔들림: '자동' 이면 기기의 '움직임 줄이기'를 따른다
+  const lessMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const steady = () => document.documentElement.classList.toggle('calm', settings.shake === 'auto' ? lessMotion.matches : settings.shake === 'off');
+  if (lessMotion.addEventListener) lessMotion.addEventListener('change', steady);
+  steady();
 
   let nick = account.me || Net.cleanNick(storage.getItem(NICK_SLOT) || '낚시꾼' + Math.floor(1000 + Math.random() * 9000));
   let mode = 'menu', place = null, online = false, link = null, last = performance.now();
-  let control = Controls.resolve(settings.control, coarse);
-  let mouseDown = false, fishHeld = false, dragging = false, noLock = false;
+  let fingers = coarse, control = Controls.resolve(settings.control, fingers); // fingers: 마지막에 쓴 것이 손가락인지
+  let mouseDown = false, fishHeld = false, dragging = false;
+  // noLock: 마우스를 못 잡는 환경, tamed: 한 번이라도 잡혔는지, freed: Q 로 풀어 둔 상태
+  let noLock = false, tamed = false, freed = false;
   let sentPose = '', sentAt = 0, stick = { fwd: 0, side: 0 }, stickId = null, lookId = null, lookX = 0, lookY = 0;
   let contest = Env.contest(Date.now()), board = new Map(), best = new Map(), buzzTick = 0, slowSince = 0, lowered = false, dailyBonus = 0;
   let trip = 0, restUntil = 0, cardTimer = 0, market = Env.market(Date.now()), skipped = false;
+  let lesson = null, note = null, slips = 0, fresh = null, swarm = null; // 첫 낚시 안내, 방금 놓친 까닭, 잇달아 놓친 수, 카드에 뜬 고기, 물고기 떼
+  const noLesson = testing && !params.has('lesson');
 
   let admin = null;
   const muted = new Map(); // id → 언제까지 말 막힘
@@ -83,7 +98,7 @@
     boost = Boost.combine(...on);
     boostLeft = on.length ? Math.min(...on.map(b => b.left)) : 0;
     skySet = live('sky');
-    if (auto.active && !surprised && mode === 'field') { UI.toast(`깜짝 이벤트! 5분 동안 ${Boost.label(auto)}`, 'gold'); Sound.play('horn'); }
+    if (auto.active && !surprised && mode === 'field' && !lesson) { UI.toast(`깜짝 이벤트! 5분 동안 ${Boost.label(auto)}`, 'gold'); Sound.play('horn'); }
     surprised = auto.active;
   }
 
@@ -126,7 +141,7 @@
   }
 
   const typing = () => document.activeElement === $('chatLine');
-  const panelOpen = () => !!UI.tab();
+  const panelOpen = () => !!Pages.tab();
   const frozen = () => frozenUntil > Date.now();
   const move = () => frozen() ? { fwd: 0, side: 0 } : (stick.fwd || stick.side ? stick : Controls.keys(keys));
   const quality = () => params.get('quality') || (settings.quality === 'auto' ? (coarse || lowered ? 'low' : 'high') : settings.quality);
@@ -141,9 +156,10 @@
   let gear = Progress.gear(save), level = Progress.level(save.xp).level;
   const power = () => ({ free: !!admin && free, endless: !!admin && god.endless });
   const ctx = () => {
-    const s = sky();
-    return { place: place.id, band: Env.band(s.hour), weather: s.weather, level, rod: gear.rod, reel: { ...gear.reel, speed: gear.reel.speed * gear.rod.haul }, bait: gear.bait,
-      boost: Boost.combine(boost, gear.rod.boost, admin && god.instant && { bite: 100 }), fate: admin ? god : null, want: (admin && want) || (given.until > Date.now() ? given.fish : '') };
+    const s = sky(), there = Env.inSchool(swarm, World.target()) ? { bite: 1.6, luck: 1.35 } : null;
+    return { place: place.id, band: Env.band(s.hour), weather: s.weather, level, rod: lesson ? { ...gear.rod, tough: true } : gear.rod, reel: { ...gear.reel, speed: gear.reel.speed * gear.rod.haul }, bait: gear.bait,
+      boost: Boost.combine(boost, gear.rod.boost, there, admin && god.instant && { bite: 100 }), fate: admin ? god : null, lesson: !!lesson,
+      want: lesson ? '붕어' : (admin && want) || (given.until > Date.now() ? given.fish : '') };
   };
   const vibrate = pattern => { if (control === 'touch' && navigator.vibrate) navigator.vibrate(pattern); };
   const keep = () => {
@@ -151,8 +167,18 @@
     level = power().endless ? Infinity : Progress.level(save.xp).level;
     Save.write(storage, save);
     UI.wallet(save, power());
-    UI.tracker(save.quests);
+    point();
   };
+
+  // 할 일 카드와 단추의 점. 점은 그 창을 한 번 열어 보면 값이 바뀔 때까지 꺼진다
+  const looked = {};
+  function point() {
+    const now = Guide.dots(save), tab = Pages.tab();
+    if (tab in now) looked[tab] = now[tab];
+    UI.goal(lesson ? null : Guide.goal(save), save.quests);
+    UI.dots(Object.fromEntries(Object.entries(now).map(([k, v]) => [k, !!v && v !== looked[k]])));
+    for (const k of Object.keys(looked)) if (!now[k]) delete looked[k];
+  }
 
   // ---- 온라인 ----
   function sendPose(force) {
@@ -174,11 +200,13 @@
 
   const where = () => roomName + '/' + place.id;
 
-  // 다 찬 과제와 새 업적을 챙겨 주고 알린다
+  // 다 찬 과제와 새 업적, 이룬 할 일을 챙겨 주고 알린다
   function settle() {
-    const { quests, achievements } = Progress.settle(save);
+    const { quests, achievements } = Progress.settle(save), goals = Guide.settle(save);
     for (const q of quests) UI.toast(`과제 완료: ${Progress.questText(q)} +${won(q.reward)}`, 'gold');
     for (const a of achievements) UI.toast(`업적: ${a.name} +${won(a.reward)}`, 'gold');
+    for (const g of goals) UI.toast(`할 일 완료: ${g.text} +${won(g.coin)}`, 'gold');
+    if (goals.length) Sound.play('level');
   }
   const won = n => n.toLocaleString('ko-KR');
   // 받침을 보고 토씨를 고른다. 한글로 안 끝나면 받침이 없는 것으로 본다
@@ -296,7 +324,7 @@
     c.sig = await admin.sign(c, wide ? everywhere : where());
     if (!link || !link.admin(nick, c, wide)) return UI.toast('채팅이 아직 연결 안 됐어');
     obey(c);
-    if (UI.tab() === 'admin') openPanel('admin');
+    if (Pages.tab() === 'admin') openPanel('admin');
   }
 
   function setAdmin(who) {
@@ -305,7 +333,7 @@
     if (!who) { free = robot = robotHold = false; want = ''; storage.removeItem(FREE_SLOT); }
     if (!who) { Object.assign(god, mortal); storage.removeItem(GOD_SLOT); }
     keep();
-    if (mode === 'menu') UI.menu(save, go, { level, market });
+    if (mode === 'menu') menu();
   }
 
   async function useCode(code) {
@@ -315,7 +343,7 @@
     setAdmin(got);
     UI.toast('관리자 권한을 받았어', 'gold');
     Sound.play('level');
-    if (UI.tab() === 'settings') openPanel('admin');
+    if (Pages.tab() === 'settings') openPanel('admin');
   }
 
   function onMessage(m) {
@@ -342,7 +370,7 @@
     if (m.kind === 'chat') {
       UI.chat(m.nick, m.text);
       World.bubble(m.id, m.text);
-      Sound.play('chat');
+      if (!lesson) Sound.play('chat');
     }
     if (m.kind === 'catch' && m.rarity > 0) {
       World.peerCatch(m.id, m);
@@ -372,7 +400,7 @@
     if (was.active && (!now.active || was.id !== now.id)) finishContest();
     if (now.active && (!was.active || was.id !== now.id)) {
       board = new Map();
-      if (mode === 'field') { UI.toast('대어 대회 시작! 3분 안에 제일 큰 고기', 'gold'); Sound.play('horn'); }
+      if (mode === 'field' && !lesson) { UI.toast('대어 대회 시작! 3분 안에 제일 큰 고기', 'gold'); Sound.play('horn'); }
     }
   }
 
@@ -388,53 +416,89 @@
     Sound.play('level');
   }
 
+  let second = 0;
   function sync() {
-    const left = contest.left, sale = market.place;
     refreshBoost();
     tell();
     contestTick();
     refreshAdmin();
     market = Env.market(Date.now());
-    if (UI.tab() === 'rank' && contest.left !== left) openPanel('rank'); // 남은 시간이 바뀔 때만
-    if (UI.tab() === 'bag' && market.place !== sale) openPanel('bag');
+    // 남은 시간이 보이는 창은 1초에 한 번
+    const now = Math.floor(Date.now() / 1000), tab = Pages.tab();
+    if (now !== second && (tab === 'rank' || tab === 'map' || tab === 'bag')) openPanel(tab);
+    second = now;
     if (mode !== 'field') return;
     sendPose(false);
     room.prune(Date.now());
     World.setPeers(folk());
-    UI.people(folk(), block, admin && { muted: isMuted, run: command });
     text('hudNet', netLabel());
-    UI.market(market);
     const s = sky(), h = Math.floor(s.hour), min = String(Math.floor((s.hour % 1) * 6) * 10).padStart(2, '0');
-    text('hudTime', `${String(h).padStart(2, '0')}:${min} ${{ clear: '맑음', cloudy: '흐림', rain: place.snow ? '눈' : '비', fog: '안개' }[s.weather] || ''}`);
+    text('hudTime', `${String(h).padStart(2, '0')}:${min} ${skyWord(s)}`);
+    const sale = market.place === place.id;
+    show('hudSale', sale);
+    if (sale) text('hudSale', `오늘 고기 값 +${Math.round((market.rate - 1) * 100)}%`);
     const what = Boost.label(boost);
     show('eventBar', !!what);
     if (what) text('eventBar', what + (boostLeft <= 7200 ? ` ${clock(boostLeft)}` : ''));
     const top = ranked(board)[0];
     show('banner', contest.active);
     if (contest.active) text('banner', `대어 대회 ${clock(contest.left)}` + (top ? `, 1등 ${top.nick} ${top.cm}cm` : ''));
+    const was = swarm;
+    swarm = lesson ? null : Env.school(Date.now(), place.id);
+    if (!swarm !== !was || (swarm && swarm.x !== was.x)) {
+      World.school(swarm);
+      if (swarm && was !== undefined) UI.chat('', '물고기 떼가 나타났어. 그 자리에 던지면 금방 물어');
+    }
   }
 
+  const skyWord = s => ({ clear: '맑음', cloudy: '흐림', rain: place.snow ? '눈' : '비', fog: '안개' }[s.weather] || '');
   const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const crowd = () => room.list().map(p => ({ id: p.id, nick: p.nick, level: p.level, muted: isMuted(p.id) }));
 
   // 관리자 창은 사람이 드나들거나 이벤트가 바뀔 때만, 글을 쓰는 중이 아닐 때 다시 그린다
   let adminSign = '';
   function refreshAdmin() {
-    if (UI.tab() !== 'admin' || document.activeElement.nodeName === 'SELECT') return;
+    if (Pages.tab() !== 'admin' || document.activeElement.nodeName === 'SELECT') return;
     const sign = JSON.stringify([crowd().map(p => [p.id, p.nick, p.muted]), Boost.label(live('event') || {}), contest.active]);
     if (sign !== adminSign) { adminSign = sign; openPanel('admin'); }
   }
 
   function block(id, name) {
+    const face = Net.faceOf(id);
     room.mute(id);
-    UI.chat('', `${name} 님을 차단했어`);
+    blocked = [...blocked.filter(b => b.face !== face), { face, nick: name }];
+    storage.setItem(BLOCK_SLOT, JSON.stringify(blocked));
+    UI.toast(`${name} 님을 차단했어. 설정에서 다시 풀 수 있어`);
     sync();
+    if (Pages.tab() === 'rank') openPanel('rank');
+  }
+
+  function unblock(face) {
+    const who = blocked.find(b => b.face === face);
+    if (!who) return;
+    room.unmute(face);
+    blocked = blocked.filter(b => b !== who);
+    storage.setItem(BLOCK_SLOT, JSON.stringify(blocked));
+    UI.toast(`${who.nick} 님 차단을 풀었어`, 'good');
+    if (Pages.tab() === 'settings') openPanel('settings');
+  }
+
+  // 같은 곳으로 오는 주소. 휴대폰은 보내기 창을 띄우고, 컴퓨터는 복사해 준다
+  async function invite() {
+    const url = location.origin + location.pathname + (roomName ? '?room=' + roomName : '');
+    try {
+      if (control === 'touch' && navigator.share) return await navigator.share({ title: '온라인 낚시터', text: `${place.name}에서 같이 낚시하자`, url });
+      await navigator.clipboard.writeText(url);
+      UI.toast('주소를 복사했어. 친구한테 붙여 넣어 줘');
+    } catch (e) { if (e.name !== 'AbortError') UI.toast(url); } // 복사가 막힌 브라우저에서는 주소를 보여 준다
   }
 
   // ---- 채팅 · 감정표현 ----
   function openChat() {
+    if (lesson) return;
     letGo();
     show('chatEntry', true);
+    UI.wake();
     $('chatLine').focus();
   }
 
@@ -463,8 +527,10 @@
     Sound.play('emote');
     clearTimeout(emote.timer);
     emote.timer = setTimeout(() => show('selfEmote', false), 1600);
-    show('emotes', control === 'pc');
+    faces();
   }
+  // 감정 단추는 마우스가 풀려 있을 때만. 잡혀 있을 때는 숫자 자판이 있다
+  const faces = () => show('emotes', control === 'pc' && !document.pointerLockElement);
 
   // ---- 이동 ----
   function letGo() {
@@ -482,13 +548,19 @@
   }
 
   function applyControl() {
-    control = Controls.resolve(settings.control, coarse);
+    control = Controls.resolve(settings.control, fingers);
     document.body.classList.toggle('touch', control === 'touch');
-    for (const b of $('controlRow').querySelectorAll('button')) b.classList.toggle('selected', b.dataset.control === settings.control);
-    show('emotes', control === 'pc');
     letGo();
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (control !== 'pc') freeMouse();
+    faces();
   }
+  // '자동' 이면 마지막에 쓴 것을 따른다. 손가락과 마우스가 다 되는 노트북에서도 헷갈리지 않게
+  document.addEventListener('pointerdown', e => {
+    const now = e.pointerType === 'touch';
+    if (settings.control !== 'auto' || !(now || e.pointerType === 'mouse') || now === fingers) return; // 펜이나 종류를 모르는 입력으로는 안 바꾼다
+    fingers = now;
+    applyControl();
+  }, true);
 
   function set(key, value, quiet) {
     const before = quality();
@@ -498,6 +570,8 @@
     if (key === 'volume') Sound.setVolume(value);
     if (key === 'ambient') Sound.setAmbient(value);
     if (key === 'music') Sound.setMusic(value);
+    if (key === 'scale') UI.setScale(value);
+    if (key === 'shake') steady();
     if (key === 'quality') { if (value === 'best') UI.toast('렉 걸리면 높음으로 바꿔'); lowered = false; if (quality() !== before) World.setQuality(quality()); }
     if (!quiet) openPanel('settings');
   }
@@ -533,7 +607,7 @@
     show('nickEdit', !!account.me && !editing);
     show('nickSave', editing);
     show('nickCancel', editing);
-    show('logout', !!account.me && !editing);
+    show('logout', !!account.me);
     text('nickNote', note);
     show('nickNote', !!note);
   }
@@ -554,15 +628,23 @@
 
   // ---- 창 ----
   function openPanel(tab) {
-    if (document.pointerLockElement) document.exitPointerLock();
-    if (!UI.tab()) { letGo(); Sound.play('open'); }
+    if (gated) return;
+    freeMouse();
+    if (!panelOpen()) { letGo(); Sound.play('open'); }
     Progress.quests(save);
-    UI.panel(tab, {
+    const task = lesson ? null : Guide.goal(save);
+    Pages.open(tab, {
       look: { seed: parseInt(myId.slice(-4), 36) || 1, hat: save.use.hat, level: level === Infinity ? 99 : level },
-      save, gear, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
+      save, gear, level: admin ? Infinity : level, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
+      goal: task, aim: lesson ? 'sell:all' : task ? task.at : '', lesson: !!lesson,
+      touch: control === 'touch', canScale: !document.body.classList.contains('compact'), nick,
+      inField: mode === 'field', place: mode === 'field' ? place.id : '', school: id => Env.school(Date.now(), id),
+      onPlace: id => go(id), onResume: closePanel, onHome: toMenu, onBlock: block, blocked, onUnblock: unblock,
+      onLesson() { closePanel(); if (mode === 'field') startLesson(); else { lessonNext = true; go('lake'); } },
       account: account.me, onLogout: logout,
-      async onRename(value) { UI.toast('닉네임 확인 중'); const error = await rename(value); if (error) return UI.toast(error, 'bad'); nickRow(false); if (UI.tab() === 'settings') openPanel('settings'); },
+      async onRename(value) { UI.toast('닉네임 확인 중'); const error = await rename(value); if (error) return UI.toast(error, 'bad'); nickRow(false); if (Pages.tab() === 'settings') openPanel('settings'); },
       admin, surprise: Boost.surprise(Date.now()), onCode: useCode, onAdmin: command, onOpen: openPanel,
+      canShare: control === 'touch' && !!navigator.share, onInvite: invite,
       people: crowd(), event: live('event'), sky: skySet, myLuck: myLuck.until > Date.now() ? myLuck.luck : 1,
       onEvent: spec => command('event', '', JSON.stringify(spec || Object.assign(Boost.none(), { m: 1440 })), true),
       onSky: spec => command('sky', '', JSON.stringify(Object.assign({ m: 60 }, spec)), true),
@@ -570,7 +652,7 @@
       onNotice: (value, wide) => command('notice', '', value, wide),
       onGift: (to, gift, wide) => command('gift', to, JSON.stringify(gift), wide),
       god: { ...god, all: !!mighty() }, crown: !!crowned(),
-      onGod(key, value) { setGod({ [key]: value }); openPanel(UI.tab()); },
+      onGod(key, value) { setGod({ [key]: value }); openPanel(Pages.tab()); },
       onGodMode() {
         const on = !mighty();
         free = on;
@@ -581,7 +663,7 @@
         keep();
         UI.toast(on ? '신 모드 켜짐' : '신 모드 꺼짐', 'gold');
         Sound.play('level');
-        openPanel(UI.tab());
+        openPanel(Pages.tab());
       },
       onUnlock() {
         if (!admin) return;
@@ -654,9 +736,10 @@
         if (result === 'poor') return UI.toast('코인이 모자라', 'bad');
         if (result === 'locked') return UI.toast('아직 레벨이 모자라', 'bad');
         Sound.play(result === 'bought' ? 'buy' : 'click');
+        settle();
         keep();
         sendPose(true);
-        openPanel(UI.tab());
+        openPanel(Pages.tab());
       },
       onUpgrade(kind, id) {
         const result = Progress.upgrade(save, kind, id, { free: power().free });
@@ -667,18 +750,10 @@
         keep();
         openPanel('gear');
       },
-      onSell(what) {
-        const got = Progress.sell(save, what, market);
-        if (!got.count) return UI.toast('팔 물고기가 없어');
-        Sound.play('sell');
-        UI.toast(`${got.count}마리 팔아서 +${got.coins.toLocaleString('ko-KR')} 코인`, 'gold');
-        settle();
-        keep();
-        openPanel('bag');
-      },
+      onSell: sell,
       onLock(u) { Progress.lock(save, u); keep(); openPanel('bag'); },
       free: !!admin && free, robot, want, charms,
-      onFree() { if (!admin) return; free = !free; storage.setItem(FREE_SLOT, free ? '1' : '0'); keep(); openPanel(UI.tab()); },
+      onFree() { if (!admin) return; free = !free; storage.setItem(FREE_SLOT, free ? '1' : '0'); keep(); openPanel(Pages.tab()); },
       onRobot() { if (!admin) return; robot = !robot; robotHold = false; UI.toast(robot ? '자동 낚시 켜짐' : '자동 낚시 꺼짐'); openPanel('admin'); },
       onWant(name) { if (!admin) return; want = name; UI.toast(name ? `이제 ${name}만 물어` : '아무거나 물어'); },
       onCharm(id) {
@@ -696,9 +771,27 @@
     });
   }
 
-  const closePanel = () => { if (UI.tab()) { UI.closePanel(); Sound.play('close'); } };
+  // 창을 닫으면 바로 다시 낚시한다. 마우스도 스스로 잡는다
+  function closePanel() {
+    if (!panelOpen()) return;
+    Pages.close();
+    Sound.play('close');
+    point();
+    catchMouse();
+  }
 
-  // ---- 지도 ----
+  function sell(what) {
+    const got = Progress.sell(save, what, market);
+    if (!got.count) return UI.toast('팔 물고기가 없어');
+    Sound.play('sell');
+    if (!lesson) UI.toast(`${got.count}마리 팔아서 +${won(got.coins)} 코인`, 'gold');
+    settle();
+    keep();
+    if (lesson) lesson.sold = true;
+    if (Pages.tab() === 'bag') openPanel('bag');
+  }
+
+  // ---- 낚시터 옮기기 ----
   // force: 관리자가 부르면 레벨이 모자라도 간다
   function go(id, force) {
     if (gated) return;
@@ -728,22 +821,35 @@
     Object.assign(fishing, Fishing.create());
     UI.clearChat();
     UI.hideCard();
-    UI.closePanel();
+    Pages.close();
     closeChat();
     if (link) link.join(id);
     show('menu', false);
     show('hud', true);
     text('hudPlace', place.name);
-    UI.toast(place.name);
-    if (dailyBonus) { UI.toast(`출석 보너스 +${dailyBonus} 코인`, 'gold'); dailyBonus = 0; }
     if (document.activeElement) document.activeElement.blur();
-    UI.tracker(save.quests);
     Sound.play('place');
+    swarm = undefined;
+    note = fresh = null;
+    freed = false;
+    point();
     sync();
     sendPose(true);
+    UI.arrive(place.name, [skyWord(sky()), market.place === id && `오늘 고기 값 +${Math.round((market.rate - 1) * 100)}%`].filter(Boolean).join(', '));
+    if (lessonNext || (!save.guide.learned && !noLesson)) startLesson();
+    lessonNext = false;
+    greet();
+    catchMouse();
+  }
+  // 안내가 끝난 다음에 말한다. 처음 온 사람에게 한꺼번에 쏟지 않게
+  function greet() {
+    if (!dailyBonus || lesson) return;
+    UI.toast(`출석 보너스 +${dailyBonus} 코인`, 'gold');
+    dailyBonus = 0;
   }
 
-  function toMap() {
+  // 처음 화면으로
+  function toMenu() {
     const mine = ++trip;
     return UI.fade(() => { if (mine === trip) leave(); });
   }
@@ -751,42 +857,100 @@
   function leave() {
     trip++;
     mode = 'menu';
+    lesson = null;
+    UI.lesson(-1);
+    World.beacon(null);
+    World.school(swarm = null);
     letGo();
     clearTimeout(cardTimer);
     Object.assign(fishing, Fishing.create());
     closeChat();
-    UI.closePanel();
+    Pages.close();
     UI.hideCard();
     if (link) link.leave();
     room.clear();
     World.setPeers([]);
-    if (document.pointerLockElement) document.exitPointerLock();
+    freeMouse();
     show('hud', false);
     show('menu', true);
-    UI.menu(save, go, { level, market });
+    menu();
+  }
+  const menu = () => UI.menu(save, go, { level, market, fresh: !save.guide.learned && !noLesson, last: storage.getItem(PLACE_SLOT) });
+
+  // ---- 첫 낚시 안내 ----
+  // 단계는 guide.js 가 정하고, 여기는 벌어진 일을 모아 넘긴다
+  const FROM = { x: 2, z: 9 }, SPOT = { x: 0, z: .6 }; // 안내를 시작하는 자리, 노란 빛이 서는 물가
+  let lessonNext = false;
+  function startLesson() {
+    clearTimeout(cardTimer);
+    Object.assign(fishing, Fishing.create());
+    UI.hideCard();
+    lesson = { step: 'look', looked: 0, near: false, caught: 0, sold: false };
+    World.stand(FROM.x, FROM.z);
+    World.beacon(SPOT);
+    World.school(swarm = null);
+    UI.lesson(0, Guide.STEPS.length);
+    $('hud').dataset.step = 'look';
+    point();
+    letGo();
+  }
+  function teach() {
+    const p = World.position();
+    if (Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 1.8 || p.z < SPOT.z + .4) lesson.near = true;
+    const next = Guide.step(lesson.step, { looked: lesson.looked, near: lesson.near, phase: fishing.phase, caught: lesson.caught, sold: lesson.sold, tab: Pages.tab() });
+    if (next === lesson.step) return;
+    if (next === 'end') return endLesson(true);
+    if (Guide.STEPS.indexOf(next) > Guide.STEPS.indexOf(lesson.step)) Sound.play('nibble');
+    lesson.step = next;
+    World.beacon(next === 'walk' ? SPOT : null);
+    UI.lesson(Guide.STEPS.indexOf(next), Guide.STEPS.length);
+    $('hud').dataset.step = next;
+  }
+  function endLesson(done) {
+    const first = !save.guide.learned;
+    lesson = null;
+    UI.lesson(-1);
+    World.beacon(null);
+    if (first && done) Progress.earn(save, Guide.GIFT);
+    if (first) Guide.begin(save);
+    keep();
+    if (!done) return greet();
+    closePanel();
+    Sound.play('levelup');
+    setTimeout(greet, 3600);
+    UI.hideCard();
+    const next = `다음에 할 일은 ${control === 'touch' ? '위쪽' : '왼쪽 위'}에 나와`;
+    UI.arrive(first ? '첫 낚시 성공!' : '안내는 여기까지야', first ? `선물 ${Guide.GIFT} 코인. ${next}` : next);
   }
 
   // ---- 낚시 ----
   const holding = () => mouseDown || fishHeld || !!keys.Space || robotHold;
-  const LOSS = { missed: '입질을 놓쳤다', snap: '줄이 끊어졌다!', slip: '바늘이 빠졌다…' };
+  // 놓친 까닭을 한동안 보여 준다. 고치는 법은 처음이거나 잇달아 놓칠 때만
+  function explain(kind, ms) {
+    const [text, sub] = Guide.why(kind, fishing, control === 'touch');
+    note = { text, sub: lesson || save.stats.total < 12 || slips > 1 ? sub : '', until: performance.now() + ms };
+  }
 
   function press() {
     if (frozen()) return;
     if (mode !== 'field' || panelOpen()) return;
     if (['idle', 'caught', 'lost'].includes(fishing.phase)) {
       if (performance.now() < restUntil) return; // 감던 손가락이 카드를 바로 넘기지 않게
-      if (!World.nearWater()) return UI.toast('물가로 더 가');
+      if (lesson && (lesson.caught || (lesson.step === 'look' || lesson.step === 'walk'))) return;
+      if (!World.nearWater()) return; // 화면이 이미 물가로 가라고 말하고 있다
       UI.hideCard();
+      note = fresh = null;
     }
     const did = Fishing.press(fishing, ctx(), Math.random);
     if (did === 'charge') Sound.play('charge');
     if (did === 'tease' || did === 'spook') { World.event(did, fishing); Sound.play(did); }
-    if (did === 'spook') UI.toast('너무 흔들어서 도망갔어');
-    if (did === 'early') { World.event('early', fishing); Sound.play('spook'); UI.toast('너무 빨랐어'); }
+    if (did === 'spook') explain('spook', 2200);
+    if (did === 'early') { World.event('early', fishing); Sound.play('spook'); explain('early', 2600); }
     if (did === 'hook') {
       World.event('hook', fishing);
       Sound.play(fishing.perfect ? 'hookPerfect' : 'hook');
       vibrate(60);
+      note = null;
       if (fishing.perfect) UI.toast('완벽한 챔질!', 'gold');
     }
   }
@@ -802,8 +966,11 @@
     const fish = fishing.fish, c = ctx(), perfect = fishing.perfect;
     // 놓치지 않고 이어 낚으면 한 마리마다 값이 5%씩, 50%까지 오른다
     if (!fish.junk) combo++;
+    slips = 0;
+    if (lesson) lesson.caught++;
     const extra = Math.min(50, Math.max(0, combo - 1) * 5);
     const r = Progress.record(save, fish, { place: c.place, band: c.band, weather: c.weather, perfect, market, boost: Boost.combine(c.boost, fish.junk ? null : { coin: 1 + extra / 100 }) });
+    const goals = Guide.settle(save), mine = fish.junk || lesson ? null : save.bag.find(b => b.u === save.lastU);
     keep();
     Sound.play('caught', fish.rarity, fish);
     vibrate(fish.rarity >= 4 || fish.shiny ? [80, 40, 80, 40, 260] : [80, 40, 120]);
@@ -813,18 +980,32 @@
     cardTimer = setTimeout(() => {
       const free = UI.card(fish, r, perfect, [
         ...(extra && !fish.junk ? [`연속 ${combo}마리, 값 +${extra}%`] : []),
-        ...r.quests.map(q => `과제 완료: ${Progress.questText(q)} +${q.reward}`),
-        ...r.achievements.map(a => `업적: ${a.name} +${a.reward}`)
-      ]);
+        ...goals.map(g => `할 일 완료: ${g.text} +${won(g.coin)}`),
+        ...r.quests.map(q => `과제 완료: ${Progress.questText(q)} +${won(q.reward)}`),
+        ...r.achievements.map(a => `업적: ${a.name} +${won(a.reward)}`)
+      ], mine && { price: Progress.price(mine, market), run: sellFresh });
+      fresh = mine && mine.u;
       if (free) World.catchSpot(free.x, free.y);
       if (r.sold) UI.toast(`살림망이 꽉 차서 ${josa(r.sold.name, '을', '를')} 팔았어 +${r.sold.coins}`);
       if (r.levelUp && level !== Infinity) cardTimer = setTimeout(() => { UI.levelUp(r.levelUp, r.unlocks); Sound.play('levelup'); }, 900);
-      else if (r.quests.length) Sound.play('level');
+      else if (r.quests.length || goals.length) Sound.play('level');
     }, showAt);
     if (fish.junk) return;
     if (link) link.catch(nick, fish);
     record(best, myId, nick, fish.name, fish.cm, true);
     if (contest.active) record(board, myId, nick, fish.name, fish.cm, true);
+  }
+
+  // 방금 잡은 것을 카드에서 바로 판다 (F)
+  function sellFresh() {
+    if (!fresh) return;
+    const got = Progress.sell(save, fresh, market);
+    fresh = null;
+    if (!got.count) return;
+    Sound.play('sell');
+    UI.cardSold(got.coins);
+    settle();
+    keep();
   }
 
   // 관리자의 자동 낚시: 사람이 누르는 것과 똑같은 길로 던지고, 채고, 감는다
@@ -859,10 +1040,11 @@
     if (!happened) return;
     World.event(happened, fishing);
     if (VIBES[happened]) vibrate(VIBES[happened]);
-    if (LOSS[happened]) {
+    if (happened === 'missed' || happened === 'snap' || happened === 'slip') {
       combo = 0;
+      slips++;
       Sound.play(happened === 'snap' ? 'snap' : 'lost');
-      UI.toast(LOSS[happened], 'bad');
+      explain(happened, 5200);
       restUntil = performance.now() + 450;
     } else if (happened === 'caught') onCaught();
     else if (happened === 'land') Sound.play('splash', .35);
@@ -871,47 +1053,113 @@
 
   // 줄 감는 소리·풀리는 소리·줄 우는 소리는 상태를 따라 이어진다
   function hum(playing) {
-    const fight = playing && fishing.phase === 'reeling', on = fight && holding(), run = fight && fishing.mood === 'run';
+    const fight = playing && !panelOpen() && fishing.phase === 'reeling', on = fight && holding(), run = fight && fishing.mood === 'run';
     Sound.loop('reel', on ? Math.min(1.4, gear.reel.speed * gear.rod.haul) * (run ? .45 : 1 + fishing.flow * .3) : 0);
     Sound.loop('drag', run && !on ? .5 + fishing.tension * .5 : 0);
     Sound.loop('strain', fight ? Math.max(0, (fishing.tension - .78) / .22) : 0);
   }
 
-  function hint() {
-    const touch = control === 'touch';
-    switch (fishing.phase) {
-      case 'charge': return '끝까지 찼을 때 놓으면 대물이 잘 물어';
-      case 'flying': return '';
-      case 'waiting': return save.stats.total < 4 ? '찌가 쑥 들어가면 눌러' : '';
-      case 'bite': return touch ? '지금이야! 눌러!' : '지금이야! 클릭!';
-      case 'reeling': return save.stats.total < 8 ? '누르면 감고 놓으면 풀려. 빨개지면 놔' : '';
-      default:
-        if (typing()) return '';
-        if (!World.nearWater()) return '물가로 가';
-        if (touch) return '던지기를 꾹 눌렀다 놔';
-        if (!document.pointerLockElement && !noLock) return '화면을 클릭하면 시점이 움직여';
-        return save.stats.total < 4 ? '꾹 눌렀다 놓으면 던져. Q는 마우스 풀기' : '';
+  // ---- 지금 누를 것 ----
+  // 화면 가운데 아래 한 곳에서만 말한다. 물고기를 여럿 잡아 본 사람에게는 줄인다
+  function ask(tell) {
+    const touch = control === 'touch', { phase } = fishing, total = save.stats.total, at = performance.now();
+    const HOLD = touch ? 'pad:던지기' : 'mouse:hold', TAP = touch ? 'pad:챔질' : 'mouse';
+    if (panelOpen() || typing()) return null;
+    if (!touch && !noLock && !document.pointerLockElement) {
+      return freed ? { keys: ['Q'], text: '다시 둘러보기', sub: '화면을 클릭해도 돼', tone: 'dim' } : { keys: ['mouse'], text: lesson && lesson.step === 'look' ? '화면을 클릭하면 시작해' : '화면을 클릭하면 이어서 해' };
+    }
+    if (phase === 'bite') return { keys: [TAP], text: '지금 눌러!', tone: 'now' };
+    if (note && at < note.until && phase !== 'charge' && phase !== 'reeling') return { text: note.text, sub: note.sub, tone: 'bad' };
+    if (lesson) return coach(tell, touch, HOLD);
+    if (phase === 'charge') return World.aimed() && Env.inSchool(swarm, World.aimed()) ? { text: '노란 칸에서 놔', sub: '물고기 떼에 닿아!', tone: 'now' } : { text: '노란 칸에서 놔' };
+    if (phase === 'waiting') {
+      if (Env.inSchool(swarm, World.target())) return { text: '물고기 떼 한가운데야', sub: '금방 물 거야', tone: 'dim' };
+      if (total < 3) return { text: '기다려', sub: '찌가 쑥 들어가면 눌러' };
+      return total < 9 ? { keys: [touch ? 'pad:유혹' : 'mouse'], text: '가볍게 누르면 더 빨리 물어', sub: '자주 누르면 놀라서 달아나', tone: 'dim' } : null;
+    }
+    if (phase === 'reeling') return total < 4 ? { text: '찌를 초록 칸에 두면 빨리 지쳐', tone: 'dim' } : null;
+    if (phase === 'flying') return null;
+    if (!World.nearWater()) return { keys: touch ? ['stick'] : ['W', 'A', 'S', 'D'], text: '물가로 가', tone: total < 6 ? '' : 'dim' };
+    return { keys: [HOLD], text: '꾹 눌러서 던지기', sub: total < 3 ? '힘이 노란 칸에 왔을 때 놓으면 멀리 가' : '', tone: total < 6 ? '' : 'dim' };
+  }
+
+  // 노란 빛이 나한테서 앞으로, 오른쪽으로 얼마나 떨어져 있는지
+  function toSpot() {
+    const p = World.position(), dx = SPOT.x - p.x, dz = SPOT.z - p.z, sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+    return { far: Math.hypot(dx, dz), ahead: -dx * sin - dz * cos, side: dx * cos - dz * sin };
+  }
+
+  // 안내 중에는 단계마다 무엇을, 왜 하는지까지 말한다
+  function coach(tell, touch, HOLD) {
+    const { phase } = fishing;
+    switch (lesson.step) {
+      case 'look':
+        if (!touch && noLock) return { keys: ['←', '→'], text: '주위를 둘러봐', sub: '방향키를 누르거나 오른쪽 버튼을 끌면 고개가 돌아가' };
+        return { keys: [touch ? 'drag' : 'mouse:move'], text: '주위를 둘러봐', sub: touch ? '화면을 끌면 고개가 돌아가' : '마우스를 움직이면 고개가 돌아가' };
+      case 'walk': {
+        const { ahead, side } = toSpot(), lost = ahead < Math.abs(side) * .9; // 노란 빛이 화면 밖에 있다
+        return { keys: [touch ? 'stick' : 'W', ...(touch ? [] : ['A', 'S', 'D'])], text: '노란 빛까지 걸어가', sub: lost ? `빛은 ${side < 0 ? '왼쪽' : '오른쪽'}에 있어. 고개를 돌려 봐` : touch ? '왼쪽 조이스틱을 위로 밀어' : 'W 를 누르고 있으면 앞으로 가' };
+      }
+      case 'cast':
+        if (phase === 'charge') return { keys: [touch ? HOLD : 'mouse:let'], text: '노란 칸에서 놔!', sub: '지나가도 괜찮아. 다시 차올라' };
+        if (phase === 'flying') return { text: '좋아, 날아간다' };
+        return World.nearWater() ? { keys: [HOLD], text: '꾹 누르고 있어', sub: '힘이 차오르면 낚싯줄을 던질 수 있어' } : { keys: touch ? ['stick'] : ['W', 'A', 'S', 'D'], text: '물가로 더 가' };
+      case 'wait': return { text: '아직 누르지 마', sub: '톡톡 건드리는 건 맛만 보는 거야. 찌가 쑥 들어가면 눌러' };
+      case 'hook': return { keys: [touch ? 'pad:챔질' : 'mouse'], text: '지금 눌러!', tone: 'now' };
+      case 'reel': {
+        const left = tell.side === 'left';
+        if (tell.side) return { keys: [touch ? `stick:${tell.side}` : left ? 'A' : 'D'], text: touch ? `조이스틱을 ${left ? '왼쪽' : '오른쪽'}으로` : `${left ? 'A' : 'D'} 를 꾹 눌러서 버텨`, sub: '물고기가 달아나는 반대쪽이야', tone: 'now' };
+        if (tell.tone === 'good') return { keys: [touch ? 'pad:감기' : 'mouse:hold'], text: '지쳤어! 쭉 감아', sub: '이제 끌려 나와' };
+        return tell.act === 'hold' ? { keys: [touch ? 'pad:감기' : 'mouse:hold'], text: '꾹 눌러서 감아', sub: '찌를 초록 칸에 두면 물고기가 빨리 지쳐' } : { keys: [touch ? 'pad:놓기' : 'mouse:let'], text: '잠깐 놔', sub: '빨간 칸에 오래 있으면 줄이 끊어져' };
+      }
+      case 'bag': return { keys: [touch ? 'pad:살림망' : 'V'], text: '살림망을 열어 봐', sub: '잡은 물고기는 살림망에 모여' };
+      default: return null;
     }
   }
 
   // ---- 키보드 ----
-  const PANEL_KEYS = { KeyB: 'dex', KeyV: 'bag', KeyG: 'gear', KeyN: 'shop', KeyJ: 'quests', KeyL: 'rank' };
+  const PANEL_KEYS = { KeyM: 'map', KeyB: 'dex', KeyV: 'bag', KeyG: 'gear', KeyN: 'shop', KeyJ: 'quests', KeyL: 'rank' };
+  let paused = 0; // Esc 로 마우스가 풀려 설정이 열린 때
   document.addEventListener('keydown', e => {
     if (gated) return;
-    if (e.code === 'Escape') return closePanel();
+    const field = mode === 'field', on = document.activeElement;
+    if (e.code === 'Escape') {
+      if (e.repeat || performance.now() - paused < 300) return; // 방금 그 Esc 로 열린 설정을 도로 닫지 않게
+      if (panelOpen()) return closePanel();
+      if (field && !typing()) openPanel('settings');
+      return;
+    }
     if (typing() || (e.target && (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'range')))) return;
-    if (PANEL_KEYS[e.code]) return UI.tab() === PANEL_KEYS[e.code] ? closePanel() : openPanel(PANEL_KEYS[e.code]);
-    if (mode !== 'field' || panelOpen()) return;
     // 한글 입력 상태에서도 되도록 code 로 본다
+    if (PANEL_KEYS[e.code]) {
+      if (e.repeat || (lesson && !(e.code === 'KeyV' && lesson.caught))) return; // 안내 중에는 살림망만
+      return Pages.tab() === PANEL_KEYS[e.code] ? closePanel() : openPanel(PANEL_KEYS[e.code]);
+    }
+    if (panelOpen()) {
+      if (e.repeat) return;
+      if (e.code === 'KeyQ' || e.code === 'KeyE') openPanel(Pages.beside(e.code === 'KeyE' ? 1 : -1));
+      if (e.code === 'KeyF' && Pages.tab() === 'bag') sell('all');
+      return;
+    }
+    if (!field) {
+      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && !(on && on !== document.body && on.closest('button, input'))) $('start').click();
+      return;
+    }
     if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); return openChat(); }
-    if (e.code === 'KeyM') return toMap();
-    if (e.code === 'KeyQ') return freeMouse();
+    if (e.code === 'KeyQ') return e.repeat ? undefined : document.pointerLockElement ? freeMouse(true) : catchMouse();
+    if (e.code === 'KeyF') return sellFresh();
+    if (e.code === 'KeyT' && lesson) return endLesson(false);
+    if (e.code === 'KeyH' && !e.repeat && !lesson) {
+      if (document.body.classList.toggle('photo') && !photo.told) { photo.told = true; UI.toast('H 를 다시 누르면 돌아와'); }
+      return;
+    }
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
     if (n) return emote(Number(n[1]) - 1);
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(); }
     if (e.code.startsWith('Arrow')) e.preventDefault();
     keys[e.code] = true;
   });
+  const photo = { told: false };
   document.addEventListener('keyup', e => {
     const had = keys[e.code];
     delete keys[e.code];
@@ -929,11 +1177,19 @@
   window.addEventListener('blur', letGo);
 
   // ---- 마우스 ----
-  // 화면을 다시 클릭하면 또 잡힌다
-  function freeMouse() {
+  // 낚시터에서는 늘 잡혀 있다. 창을 열면 풀리고 닫으면 스스로 다시 잡힌다. Q 로 풀었다 잡았다 한다
+  let letting = false, clicked = false, tries = 0;
+  function freeMouse(byHand) {
     if (!document.pointerLockElement) return;
+    freed = !!byHand;
+    letting = true;
     letGo();
     document.exitPointerLock();
+  }
+  function catchMouse() {
+    if (control !== 'pc' || mode !== 'field' || panelOpen() || noLock || document.pointerLockElement) return;
+    freed = false;
+    lockMouse();
   }
   function lockMouse() {
     try {
@@ -947,6 +1203,8 @@
     if (e.button !== 0) return;
     if (typing()) closeChat();
     if (!document.pointerLockElement) {
+      clicked = true;
+      freed = false;
       lockMouse();
       if (!noLock) return; // 첫 클릭은 마우스를 잡는 데 쓴다
     }
@@ -958,15 +1216,37 @@
     else if (e.button === 0 && mouseDown) { mouseDown = false; cast(); }
   });
   document.addEventListener('mousemove', e => {
-    if (mode === 'field' && (document.pointerLockElement || dragging))
-      World.look(e.movementX * settings.sens, e.movementY * settings.sens);
+    if (mode === 'field' && !panelOpen() && (document.pointerLockElement || dragging)) turn(e.movementX * settings.sens, e.movementY * settings.sens);
   });
-  // 마우스 잠금이 안 되는 환경: 클릭으로 바로 낚시하고 오른쪽 끌기·방향키로 둘러본다
+  function turn(dx, dy) {
+    World.look(dx, dy);
+    if (lesson) lesson.looked = Math.min(1, lesson.looked + Math.hypot(dx, dy) / 600);
+  }
+  // 한 번도 안 잡히면 마우스를 못 잡는 환경이다: 클릭으로 바로 낚시하고 오른쪽 끌기·방향키로 둘러본다.
+  // 전에 잡혔는데 안 되는 것은 방금 Esc 로 풀어서 잠깐 막힌 것이라 조금 뒤에 다시 해 본다
   document.addEventListener('pointerlockerror', () => {
+    if (tamed) { if (tries++ < 3) setTimeout(catchMouse, 600); return; }
+    if (!clicked) return;
     if (!noLock) UI.toast('오른쪽 버튼을 끌거나 방향키로 둘러봐');
     noLock = true;
+    faces();
   });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) noLock = false; });
+  document.addEventListener('pointerlockchange', () => {
+    const on = !!document.pointerLockElement, ours = letting;
+    letting = false;
+    tries = 0;
+    faces();
+    if (on) {
+      noLock = false;
+      tamed = true;
+      if (panelOpen() || mode !== 'field' || control !== 'pc') freeMouse(); // 잡히는 사이에 창이 열렸다
+      return;
+    }
+    if (ours) return;
+    letGo();
+    // Esc 는 브라우저가 먼저 가져가서 마우스만 풀린다. 다른 게임처럼 그때 설정을 연다
+    if (mode === 'field' && !panelOpen() && !typing() && document.hasFocus()) { paused = performance.now(); openPanel('settings'); }
+  });
   // 글자 칸은 길게 눌러 붙여넣을 수 있어야 한다
   window.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT' && (mode === 'field' || control === 'touch')) e.preventDefault(); });
 
@@ -1002,7 +1282,7 @@
     lookY = e.clientY;
   }, e => {
     if (e.pointerId !== lookId || mode !== 'field') return;
-    World.look((e.clientX - lookX) * 1.8 * settings.sens, (e.clientY - lookY) * 1.8 * settings.sens);
+    turn((e.clientX - lookX) * 1.8 * settings.sens, (e.clientY - lookY) * 1.8 * settings.sens);
     lookX = e.clientX;
     lookY = e.clientY;
   }, e => { if (e.pointerId === lookId) lookId = null; });
@@ -1012,6 +1292,8 @@
   $('btnSend').addEventListener('pointerdown', e => e.preventDefault()); // 입력칸 focus 유지
   $('btnSend').onclick = sendChat;
   $('btnEmote').onclick = () => $('emotes').classList.toggle('hidden');
+  $('lessonSkip').onclick = () => { $('lessonSkip').blur(); if (lesson) endLesson(false); };
+  $('goal').onclick = () => { $('goal').blur(); if ($('goal').dataset.go) openPanel($('goal').dataset.go); };
   $('emotes').replaceChildren(...DATA.emotes.map((face, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1024,18 +1306,15 @@
     b.onclick = () => { b.blur(); emote(i); };
     return b;
   }));
-  for (const b of $('controlRow').querySelectorAll('button'))
-    b.onclick = () => { b.blur(); set('control', b.dataset.control, true); };
   for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { b.blur(); openPanel(b.dataset.open); };
   for (const b of $('tabs').querySelectorAll('button')) b.onclick = () => { b.blur(); openPanel(b.dataset.tab); };
   $('panelClose').onclick = closePanel;
   $('panel').addEventListener('click', e => { if (e.target === $('panel')) closePanel(); });
-  $('btnMap').onclick = () => { $('btnMap').blur(); toMap(); };
   window.addEventListener('pagehide', () => { if (link) link.leave(); });
   window.addEventListener('pageshow', e => { if (e.persisted && link && mode === 'field') link.join(place.id); });
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
   document.addEventListener('keydown', () => Sound.unlock(), { once: true });
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#menu button, #tabs button, #hudButtons button, .seg button')) Sound.play('click'); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#menu button, #tabs button, #hudButtons button, .seg button, .chips button, .wear')) Sound.play('click'); });
 
   // ---- 루프 ----
   // 버벅이면 먼저 해상도를 조금씩 낮추고, 그래도 3초 넘게 버벅이면 가벼운 그래픽으로 바꾼다
@@ -1062,29 +1341,38 @@
     last = now;
     watch(raw, now);
     const playing = mode === 'field';
-    if (playing) { autoFish(now); stepFishing(dt); }
+    const paused = panelOpen(); // 창을 보는 동안에는 물고기도 기다려 준다
+    if (playing) { autoFish(now); if (!paused) stepFishing(dt); if (lesson) teach(); }
     hum(playing);
     const busy = ['charge', 'flying', 'reeling'].includes(fishing.phase);
     if (playing) {
-      if (keys.ArrowLeft) World.look(-700 * dt, 0);
-      if (keys.ArrowRight) World.look(700 * dt, 0);
-      if (keys.ArrowUp) World.look(0, -450 * dt);
-      if (keys.ArrowDown) World.look(0, 450 * dt);
+      const dx = (keys.ArrowRight ? 700 : 0) - (keys.ArrowLeft ? 700 : 0), dy = (keys.ArrowDown ? 450 : 0) - (keys.ArrowUp ? 450 : 0);
+      if (dx || dy) turn(dx * dt, dy * dt);
     }
     const s = sky();
     World.update(dt, {
-      move: playing && !busy && !panelOpen() ? move() : { fwd: 0, side: 0 },
+      move: playing && !busy && !paused ? move() : { fwd: 0, side: 0 },
       hour: s.hour, weather: s.weather, fishing: playing ? fishing : null, holding: playing && holding(),
       rod: gear.rod, reel: gear.reel, god: admin ? god : null, size: size(), floatColor: gear.float.color, showcase: !playing
     });
     // 창이 덮고 있을 때는 뒤 풍경을 한 번 걸러 그린다
-    if (!panelOpen() || (skipped = !skipped)) World.render();
+    if (!paused || (skipped = !skipped)) World.render();
     if (playing) {
-      UI.meters(fishing, control === 'touch');
+      const touch = control === 'touch', tell = fishing.phase === 'reeling' ? Guide.tell(fishing, !!lesson || save.stats.total < 5) : null, spec = ask(tell);
+      UI.meters(fishing, tell, touch);
+      UI.prompt(spec);
       $('hud').classList.toggle('busy', ['charge', 'reeling'].includes(fishing.phase) && !typing());
-      text('prompt', hint());
-      text('btnFish', { charge: '놓기', flying: '…', waiting: '유혹', bite: '챔질!', reeling: '감기' }[fishing.phase] || '던지기');
-      $('btnFish').classList.toggle('hot', fishing.phase === 'bite');
+      if (touch) {
+        text('btnFish', { charge: '놓기', flying: '…', waiting: lesson ? '기다려' : '유혹', bite: '챔질!', reeling: tell && tell.act === 'let' ? '놓기' : '감기' }[fishing.phase] || '던지기');
+        $('btnFish').classList.toggle('hot', fishing.phase === 'bite');
+        $('btnFish').classList.toggle('rest', !!tell && tell.act === 'let');
+        // 안내가 말하는 단추를 화면에서도 짚어 준다
+        const key = lesson && spec && spec.keys ? spec.keys[0] : '';
+        $('hud').dataset.point = key.startsWith('stick') ? 'stick' : key === 'pad:살림망' ? 'bag' : key.startsWith('pad') ? 'fish' : '';
+      }
+      const swim = swarm && !paused && !lesson && World.screen(swarm.x, .5, swarm.z);
+      UI.way(lesson && lesson.step === 'walk' && !paused ? World.screen(SPOT.x, 1.9, SPOT.z) : null, toSpot());
+      UI.school(swim && swim.ahead && swim.y > 40 && !['charge', 'reeling'].includes(fishing.phase) ? swim : null, swarm ? swarm.left : 0);
     }
     requestAnimationFrame(frame);
   }
@@ -1094,54 +1382,70 @@
     go,
     state: () => ({
       mode, place: place && place.id, admin: !!admin, save, gear, level, boost, sky: sky(), fishing, online, nick, control, quality: quality(), width: $('view').width, contest,
-      peers: room.list(), shown: World.peerCount(), pos: place && World.position()
+      peers: room.list(), shown: World.peerCount(), pos: place && World.position(), lesson: lesson && lesson.step, locked: !!document.pointerLockElement
     })
   };
+
+  function boot() {
+    Sound.setVolume(settings.volume);
+    Sound.setAmbient(settings.ambient);
+    Sound.setMusic(settings.music);
+    UI.setScale(settings.scale);
+    World.init($('view'), quality());
+    World.load(DATA.places.some(p => p.id === storage.getItem(PLACE_SLOT) && p.lv <= level) ? storage.getItem(PLACE_SLOT) : 'lake');
+    applyControl();
+    // 전부터 하던 사람과 점검용 방은 안내 없이 할 일부터
+    if ((save.guide.learned && !save.guide.goal) || (!save.guide.learned && noLesson)) Guide.begin(save);
+    Progress.quests(save);
+    const today = new Date();
+    if (!gated) dailyBonus = Progress.daily(save, `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`);
+    keep();
+    menu();
+    $('nick').value = nick;
+    nickRow(false);
+    $('logout').onclick = logout;
+    if (gated) Gate.open(account, {
+      onDone() { try { sessionStorage.setItem(FRESH_SLOT, '1'); } catch (e) { /* 저장이 막힌 브라우저 */ } location.reload(); },
+      onGuest() {
+        gated = false;
+        guest = true;
+        nick = '손님' + Math.floor(1000 + Math.random() * 9000);
+        $('nick').value = nick;
+        nickRow(false);
+        menu();
+        if (!save.guide.learned) go('lake');
+      }
+    });
+    else setTimeout(() => account.renew().catch(() => {}), 8000);
+    Admin.restore(storage).then(a => { if (a && !admin) setAdmin(a); });
+    // 새로고침해도 켜져 있던 이벤트가 이어진다. 저장된 것도 서명을 다시 확인한다
+    for (const c of Object.values(stored(HELD_SLOT, {})))
+      if (c && Boost.life(c)) Admin.verify(c, everywhere, Date.now(), undefined, Boost.life(c)).then(ok => { if (ok) adopt(c, true); });
+    if (window.mqtt) {
+      link = Net.link({
+        mqtt: window.mqtt, url: BROKER, id: myId,
+        root: ROOT_TOPIC + (roomName ? '/' + roomName : ''),
+        onMessage, onStatus: on => { online = on; if (on) { sendPose(true); link.ask(nick); } }
+      });
+    }
+    setInterval(sync, 150); // 탭이 뒤에 있어도 신호는 계속 보낸다
+    setInterval(() => {
+      const s = sky();
+      Sound.ambience({ place: place ? place.id : 'lake', hour: s.hour, night: Env.band(s.hour) === 'night', rain: s.weather === 'rain', quiet: document.hidden });
+    }, 1000);
+    last = performance.now();
+    requestAnimationFrame(now => { frame(now); UI.ready(); });
+    // 방금 가입한 사람은 고를 것 없이 바로 첫 낚시로
+    let joined = false;
+    try { joined = !!sessionStorage.getItem(FRESH_SLOT); sessionStorage.removeItem(FRESH_SLOT); } catch (e) { /* 저장이 막힌 브라우저 */ }
+    if (joined && !gated && !save.guide.learned) go('lake');
+  }
 
   if (!window.THREE) {
     document.body.textContent = '게임을 못 불러왔어. 인터넷 확인하고 새로고침해 줘.';
     return;
   }
-  Sound.setVolume(settings.volume);
-  Sound.setAmbient(settings.ambient);
-  Sound.setMusic(settings.music);
-  World.init($('view'), quality());
-  World.load(DATA.places.some(p => p.id === storage.getItem(PLACE_SLOT) && p.lv <= level) ? storage.getItem(PLACE_SLOT) : 'lake');
-  applyControl();
-  Progress.quests(save);
-  const today = new Date();
-  if (!gated) dailyBonus = Progress.daily(save, `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`);
-  Save.write(storage, save);
-  UI.menu(save, go, { level, market });
-  $('nick').value = nick;
-  nickRow(false);
-  $('logout').onclick = logout;
-  if (gated) Gate.open(account, {
-    onDone: () => location.reload(),
-    onGuest() {
-      gated = false;
-      guest = true;
-      nick = '손님' + Math.floor(1000 + Math.random() * 9000);
-      $('nick').value = nick;
-      nickRow(false);
-    }
-  });
-  else setTimeout(() => account.renew().catch(() => {}), 8000);
-  Admin.restore(storage).then(a => { if (a && !admin) setAdmin(a); });
-  // 새로고침해도 켜져 있던 이벤트가 이어진다. 저장된 것도 서명을 다시 확인한다
-  for (const c of Object.values(stored(HELD_SLOT, {})))
-    if (c && Boost.life(c)) Admin.verify(c, everywhere, Date.now(), undefined, Boost.life(c)).then(ok => { if (ok) adopt(c, true); });
-  if (window.mqtt) {
-    link = Net.link({
-      mqtt: window.mqtt, url: BROKER, id: myId,
-      root: ROOT_TOPIC + (roomName ? '/' + roomName : ''),
-      onMessage, onStatus: on => { online = on; if (on) { sendPose(true); link.ask(nick); } }
-    });
-  }
-  setInterval(sync, 150); // 탭이 뒤에 있어도 신호는 계속 보낸다
-  setInterval(() => {
-    const s = sky();
-    Sound.ambience({ place: place ? place.id : 'lake', hour: s.hour, night: Env.band(s.hour) === 'night', rain: s.weather === 'rain', quiet: document.hidden });
-  }, 1000);
-  requestAnimationFrame(frame);
+  // 무거운 준비를 시작하기 전에 불러오는 화면부터 한 번 그리게 한다
+  if (document.hidden) boot();
+  else requestAnimationFrame(() => setTimeout(boot, 0));
 })();

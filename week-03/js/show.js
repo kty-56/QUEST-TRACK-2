@@ -11,7 +11,7 @@
     hearts: [heart('#e8567a'), heart('#f2a03c'), heart('#5aa8e0')], petals: [petal('#f6bccb', '#e08aa2'), petal('#fbdde4', '#eba6b8'), petal('#e88aa8', '#c25c80')]
   };
   const COLORS = ['#ffd76a', '#ff7a8a', '#7ad7ff', '#a4ff9a', '#d79aff', '#ffffff'];
-  const calm = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calm = () => document.documentElement.classList.contains('calm');
   const pick = list => list[Math.floor(Math.random() * list.length)];
   let canvas, g, bits = [], rockets = [], stars = [], bolts = [], last = 0, running = false, voiceTimer;
 
@@ -98,7 +98,7 @@
   }
 
   function play(kind) {
-    const less = calm() ? .4 : 1; // 움직임 줄이기를 켠 사람에게는 조금만, 화면 흔들림은 빼고
+    const less = calm() ? .4 : 1; // 화면 흔들림을 끈 사람에게는 조금만, 흔들림은 빼고
     if (kind === 'quake') {
       if (less < 1) return;
       document.body.classList.remove('quake');

@@ -1,4 +1,4 @@
-// 모두가 같이 보는 시간·날씨·대회·시세. 시계만 보고 계산하므로 서버가 필요 없다.
+// 모두가 같이 보는 시간·날씨·대회·시세·물고기 떼. 시계만 보고 계산하므로 서버가 필요 없다.
 (function (root) {
   'use strict';
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
@@ -51,7 +51,18 @@
     return { place: order[slot - n * size], rate: MARKET_RATE, left: Math.ceil(((slot + 1) * MARKET_MS - ms) / 1000) };
   }
 
-  const Env = { DAY_MS, hour, band, weather, contest, market };
+  // 물고기 떼: 낚시터마다 5분에 한 번 모여서 3분 반 동안 머문다. 물가에서 던져 닿는 곳, 부두 밑은 아닌 곳
+  const SCHOOL_MS = 5 * 60 * 1000, SCHOOL_LAST = 3.5 * 60 * 1000, SCHOOL_R = 3.2;
+  function school(ms, place) {
+    const i = DATA.places.findIndex(p => p.id === place), at = ms + i * 61000, n = Math.floor(at / SCHOOL_MS), into = at - n * SCHOOL_MS; // 낚시터마다 모이는 때가 다르다
+    if (into >= SCHOOL_LAST) return null;
+    let x = -13 + dice(n * 5 + i + .3) * 26;
+    if (Math.abs(x - 5.5) < 3.4) x = x < 5.5 ? 2 : 9;
+    return { x: Math.round(x * 10) / 10, z: Math.round((-9 - dice(n * 5 + i + 77.7) * 4.5) * 10) / 10, left: Math.ceil((SCHOOL_LAST - into) / 1000) };
+  }
+  const inSchool = (spot, at) => !!spot && !!at && Math.hypot(at.x - spot.x, at.z - spot.z) <= SCHOOL_R;
+
+  const Env = { DAY_MS, SCHOOL_R, hour, band, weather, contest, market, school, inSchool };
   if (typeof module !== 'undefined') module.exports = Env;
   else root.Env = Env;
 })(this);

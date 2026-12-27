@@ -256,15 +256,22 @@
   }
 
   const CROWN = (a, b) => [[.98, a, 0, 2.5, 0], [.74, b, -.82, 2.05, .2], [.7, b, .8, 2.15, -.25], [.66, a, .12, 3.2, .1], [.6, b, .15, 2.1, .72], [.58, a, -.2, 2.2, -.75], [.5, b, -.55, 2.85, -.1]];
-  // far: 멀리 있는 나무는 큰 잎 뭉치를 적게 붙인다
   const broadLeaf = (a, b, seed = 5) => {
     const balls = CROWN(a, b), dim = c => shade2(c, .74);
     return {
       core: shade(merge([part(cyl(.1, .22, 2, 9), '#5e4634', 0, .95), part(cyl(.04, .08, 1, 6), '#5e4634', .35, 1.8, 0, 0, 0, -.7), part(cyl(.04, .08, 1, 6), '#5e4634', -.35, 1.7, .1, 0, 0, .75),
         ...balls.map(([r, c, x, y, z], i) => part(clump(r * .84, i * 1.9, 1), dim(c), x, y, z, 0, i))]), 1.3, 3.7, .7, 1.2),
-      leaves: clothe(balls, [0, 2.4, 0], 1.5, 3.7, .95, 30, seed), far: clothe(balls, [0, 2.4, 0], 1.5, 3.7, 1.3, 13, seed)
+      leaves: clothe(balls, [0, 2.4, 0], 1.5, 3.7, .95, 30, seed)
     };
   };
+  // 자작나무: 흰 줄기에 얇고 길쭉한 잎 덩어리
+  const BIRCH = (a, b) => [[.56, a, 0, 2.35, 0], [.5, b, .34, 1.85, .16], [.5, b, -.3, 2.9, -.12], [.4, a, .16, 3.45, .06], [.44, a, -.4, 2.05, -.22], [.27, b, .02, 3.9, 0]];
+  const birchTrunk = () => [part(cyl(.05, .1, 3.2, 7), '#d9d4c6', 0, 1.6), ...[.35, .8, 1.15, 1.7].map((y, i) => part(cyl(.088 - y * .013, .092 - y * .013, .06, 7), '#4b463f', 0, y, 0, .1 * (i % 2 ? 1 : -1))), part(cyl(.02, .04, .9, 5), '#cfc9ba', .2, 1.75, .08, 0, 0, -.6), part(cyl(.02, .04, .9, 5), '#cfc9ba', -.2, 2.1, -.08, 0, 0, .6)];
+  const birch = (a, b) => shade(merge([...birchTrunk(), ...BIRCH(a, b).map(([r, c, x, y, z], i) => part(clump(r, i * 2.3), c, x, y, z, 0, i))]), .6, 3.9, .74, 1.2);
+  const birchLeaf = (a, b) => ({
+    core: shade(merge([...birchTrunk(), ...BIRCH(a, b).map(([r, c, x, y, z], i) => part(clump(r * .72, i * 2.3), shade2(c, .74), x, y, z, 0, i))]), .6, 3.9, .8, 1.15),
+    leaves: clothe(BIRCH(a, b), [0, 2.4, 0], 1.3, 4, .66, 44, 23)
+  });
   const bushLeaf = (a, b) => ({
     core: shade(merge([[.55, a, 0, .34, 0], [.42, b, .45, .24, .1], [.38, b, -.42, .2, -.1], [.3, a, .1, .22, .42]].map(([r, c, x, y, z], i) => part(clump(r * .82, i + 1), shade2(c, .6), x, y, z))), 0, .85, .6, 1.2),
     leaves: clothe([[.55, a, 0, .34, 0], [.42, b, .45, .24, .1], [.38, b, -.42, .2, -.1], [.3, a, .1, .22, .42]], [0, .15, 0], .05, .85, .5, 44, 9)
@@ -317,36 +324,11 @@
     return shade(merge([part(g, '#8d918b')], true), -.6, .6, .6, 1.16);
   }
 
-  // 풀 한 포기: 가는 삼각형 여러 장
-  function tuft(rand) {
-    const pos = [], col = [], low = new THREE.Color('#ffffff').multiplyScalar(.66), high = new THREE.Color('#ffffff').multiplyScalar(1.32);
-    for (let i = 0; i < 7; i++) {
-      const a = rand() * PI * 2, r = rand() * .16, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const h = .55 + rand() * .45, lean = .28, w = .03;
-      const sx = Math.cos(a + PI / 2) * w, sz = Math.sin(a + PI / 2) * w;
-      const tx = x + Math.cos(a) * lean * h, tz = z + Math.sin(a) * lean * h;
-      pos.push(x - sx, 0, z - sz, x + sx, 0, z + sz, tx, h, tz);
-      col.push(low.r, low.g, low.b, low.r, low.g, low.b, high.r, high.g, high.b);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    // 풀은 위를 보는 것으로 해야 얼룩지지 않는다
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: pos.length }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    return g;
-  }
-
   const stem = () => merge([part(cyl(.008, .01, .24, 4), '#7fae5c', 0, .12), part(cone(.02, .12, 4), '#7fae5c', .03, .07, 0, 0, 0, -.7, 1, 1, .3)]);
   const flower = () => merge([
     ...[0, 1, 2, 3, 4].map(i => part(new THREE.OctahedronGeometry(.03), '#ffffff', Math.cos(i * 1.257) * .035, .25, Math.sin(i * 1.257) * .035, 0, -i * 1.257, .35, 1.25, .3, .8)),
     part(ico(.016), '#f2c34a', 0, .262)
   ]);
-  const reed = () => merge([
-    part(cyl(.012, .022, 1.7, 5), '#8f9a52', 0, .85),
-    part(cyl(.05, .05, .3, 6), '#6d4526', 0, 1.55),
-    part(cone(.05, 1.3, 4), '#7d9148', .14, .65, 0, 0, 0, -.16, 1, 1, .2)
-  ]);
-  const lily = () => merge([part(new THREE.CircleGeometry(.5, 14, .35, PI * 2 - .7), '#4c8552', 0, 0, 0, -PI / 2)]);
 
   // ---- 큰 구조물 ----
   function dock(info) {
@@ -449,25 +431,63 @@
     return solid(list);
   }
 
+  // 댐: 물때가 앉은 벽, 가운데 수문 다섯과 권양기 집. 해를 등지고 서 있어서 색을 밝게 준다
   function dam(width) {
-    const list = [part(box(width, 4.2, 3), '#aaa496', 0, .6), part(box(width, .35, 3.6), '#8f897d', 0, 2.85)];
-    for (let x = -width / 2 + 3; x < width / 2; x += 7) list.push(part(box(1.2, 4.6, 3.5), '#98927f', x, .6, .2));
+    const list = [part(box(width, 4.6, 3), '#b9b0a0', 0, .4), part(box(width, .3, 3.8), '#cfc7b6', 0, 2.8)], rail = '#66707a';
+    for (let x = -width / 2 + 2; x < width / 2; x += 5.2) {
+      if (Math.abs(x) > 19) list.push(part(box(.8, 4.4, .6), '#aca392', x, .4, 1.6));
+      for (const k of [0, 2.6]) if (Math.abs(x + k) > 19) list.push(part(box(.09, .8, .09), rail, x + k, 3.3, 1.7));
+    }
+    for (const s of [-1, 1]) for (const y of [3.35, 3.68]) list.push(part(box(width / 2 - 19, .07, .07), rail, s * (width / 4 + 9.5), y, 1.7));
+    for (let i = -3; i < 3; i++) list.push(part(box(1.5, 7.4, 4.6), '#c4bcab', i * 6.2 + 3.1, 1.8, .4), part(box(1.9, .3, 5), '#d6cfbf', i * 6.2 + 3.1, 5.6, .4));
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 6.2;
+      list.push(part(box(4.9, 3.4, .3), '#4f6873', x, .9, 1.9), part(box(3.1, 1.7, 2.6), '#d9d2c2', x, 6.9, .3), part(cyl(.1, 2.5, 1, 4), '#8c5244', x, 8.2, .3, 0, PI / 4), part(box(.7, .8, .1), '#3d4b55', x, 6.9, 1.62));
+      for (const y of [-.2, .8, 1.8]) list.push(part(box(4.9, .16, .24), '#6f8893', x, y, 2.12));
+      for (const k of [-1.5, 0, 1.5]) list.push(part(box(.16, 3.3, .2), '#627b86', x + k, .9, 2.1));
+    }
+    list.push(part(box(33, .4, 3), '#b3ab9a', 0, 5.85));
+    return new THREE.Mesh(shade(merge(list), -1.6, 3.2, .95, 1.75), lit());
+  }
+
+  // 통나무 의자: 껍질은 어둡고 자른 면은 밝다
+  function bench(snow) {
+    const list = [part(cyl(.23, .25, 1.7, 11), '#6d4d36', 0, .2, 0, 0, 0, PI / 2), part(cyl(.05, .07, .26, 6), '#6d4d36', .35, .4, .12, .5)];
+    for (const s of [-1, 1]) list.push(part(cyl(.215, .215, .02, 11), '#c79f6d', s * .85, .2, 0, 0, 0, PI / 2), part(cyl(.12, .12, .024, 11), '#b1854f', s * .852, .2, 0, 0, 0, PI / 2), part(clump(.16, s + 2), '#80807a', s * .55, .02, .17));
+    if (snow) list.push(part(ball(1, 16, 8), '#f1f6fa', 0, .4, 0, 0, 0, 0, .8, .09, .19));
     return solid(list);
   }
 
-  // 모닥불: 장작 + 흔들리는 불꽃
+  // 모닥불: 돌을 두른 장작과 일렁이는 불꽃 한 장(늘 카메라를 본다)
   function campfire() {
     const g = new THREE.Group(), list = [];
-    for (let i = 0; i < 5; i++) list.push(part(cyl(.07, .08, .9, 6), '#5a3d28', Math.cos(i * 1.257) * .2, .14, Math.sin(i * 1.257) * .2, 0, -i * 1.257, 1.25));
-    for (let i = 0; i < 9; i++) list.push(part(ico(.13), '#7d807a', Math.cos(i * .7) * .55, .06, Math.sin(i * .7) * .55));
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + .3;
+      list.push(part(cyl(.05, .065, .74, 7), i % 2 ? '#4a3427' : '#5e4230', Math.cos(a) * .17, .27, Math.sin(a) * .17, 0, -a, .62), part(cyl(.045, .045, .02, 7), '#c39a68', Math.cos(a) * .385, .035 + .02, Math.sin(a) * .385, 0, -a, .62));
+    }
+    for (let i = 0; i < 10; i++) list.push(part(clump(.13 + i % 3 * .02, i * 1.7), ['#85867f', '#74766f', '#92908a'][i % 3], Math.cos(i * .628) * .56, .05, Math.sin(i * .628) * .56, 0, i * 2));
+    list.push(part(cyl(.42, .5, .05, 12), '#2b2622', 0, .02));
     g.add(solid(list));
-    const flames = [['#ff6a1f', .26, .75], ['#ffa42a', .18, .6], ['#ffe27a', .1, .42]].map(([c, r, h]) => {
-      const f = new THREE.Mesh(cone(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .88, depthWrite: false }));
-      f.position.y = .18 + h / 2;
-      g.add(f);
-      return f;
-    });
-    return { group: g, flames };
+    const time = { value: 0 }, flame = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.15), new THREE.ShaderMaterial({
+      uniforms: { time }, transparent: true, depthWrite: false,
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; vec3 c = vec3(modelMatrix[3]), to = normalize(vec3(cameraPosition.x - c.x, 0.0, cameraPosition.z - c.z));
+        gl_Position = projectionMatrix * viewMatrix * vec4(c + vec3(to.z, 0.0, -to.x) * position.x + vec3(0.0, position.y, 0.0) + to * 0.12, 1.0); }`,
+      fragmentShader: `uniform float time; varying vec2 vUv;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
+        void main() {
+          float y = vUv.y, x = (vUv.x - 0.5) * 2.0 + (n(vec2(y * 2.4 - time * 2.2, 3.0)) - 0.5) * y * 0.9;
+          float lick = n(vec2(x * 3.4, y * 2.8 - time * 3.1)) * 0.62 + n(vec2(x * 7.5, y * 6.0 - time * 5.2)) * 0.38;
+          float f = 1.0 - abs(x) / mix(0.66, 0.1, pow(y, 0.75)) - y * 0.75 + (lick - 0.42) * 1.5;
+          vec3 c = mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.56, 0.1), smoothstep(0.05, 0.45, f));
+          c = mix(c, vec3(1.0, 0.9, 0.56), smoothstep(0.5, 1.0, f));
+          gl_FragColor = vec4(c, smoothstep(0.0, 0.2, f) * smoothstep(0.0, 0.08, y) * 0.94);
+        }`
+    }));
+    flame.position.y = .66;
+    flame.frustumCulled = false;
+    g.add(flame);
+    return { group: g, flame: time };
   }
 
   function lantern() {
@@ -884,6 +904,89 @@
     return new THREE.Mesh(geo, mat);
   }
 
+  // 물고기 떼가 모인 자리: 빙빙 도는 그림자 무리와 그 위의 보글거리는 잔물결. 밤에는 물빛이 은은하게 난다
+  function shoal(R, n) {
+    const uniforms = { time: { value: 0 }, seen: { value: 0 }, night: { value: 0 }, light: { value: 1 }, wide: { value: R * 1.25 } }, g = new THREE.Group(), rand = dice(53);
+    const pos = [], edge = [], who = [], index = [], N = 9, half = x => (x > -.34 ? .15 * Math.pow(Math.max(0, Math.sin(Math.pow((.5 - x) / .9, .72) * PI)), .8) + .012 : .02 + (-.34 - x) * .72);
+    for (let k = 0; k < n; k++) {
+      const base = pos.length / 3, me = [rand() * 7, R * (.16 + .74 * Math.sqrt((k + .5) / n)), (.5 + rand() * .5) * (k % 5 ? 1 : -1), .42 + rand() * .42];
+      for (let i = 0; i <= N; i++) { const x = .5 - i / N, h = Math.max(.004, half(x)); for (const [q, e] of [[-1.3, 0], [-.5, 1], [.5, 1], [1.3, 0]]) { pos.push(x, 0, h * q); edge.push(e); who.push(...me); } }
+      for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const p = base + i * 4 + j; index.push(p, p + 1, p + 4, p + 1, p + 5, p + 4); }
+    }
+    const geo = new THREE.BufferGeometry();
+    for (const [name, list, w] of [['position', pos, 3], ['edge', edge, 1], ['who', who, 4]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, w));
+    geo.setIndex(index);
+    const fish = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `attribute float edge; attribute vec4 who; uniform float time; varying float vEdge;
+        void main() {
+          float a = who.x + time * who.z, r = who.y * (0.88 + 0.16 * sin(time * 0.8 + who.x * 3.0)), b = 0.5 - position.x;
+          vec2 on = vec2(cos(a), sin(a)), dir = vec2(-on.y, on.x) * sign(who.z), p = position.xz * who.w;
+          p.y += sin(position.x * 6.0 - time * 9.0 + who.x * 5.0) * b * b * 0.18 * who.w;
+          p = on * r + dir * p.x + vec2(-dir.y, dir.x) * p.y;
+          vEdge = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, 0.0, p.y, 1.0);
+        }`,
+      fragmentShader: 'uniform float seen, night; varying float vEdge; void main() { gl_FragColor = vec4(mix(vec3(0.012, 0.055, 0.07), vec3(0.45, 0.95, 1.0), night), smoothstep(0.0, 0.8, vEdge) * seen * mix(0.58, 0.5, night)); }'
+    }));
+    const boil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.ShaderMaterial({
+      uniforms, transparent: true, depthWrite: false,
+      vertexShader: 'uniform float wide; varying vec2 vAt; void main() { vAt = position.xz * wide; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * wide, 0.0, position.z * wide, 1.0); }',
+      fragmentShader: `uniform float time, seen, night, light, wide; varying vec2 vAt;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
+        // 칸마다 때를 달리해 번지는 작은 고리. 회차마다 자리가 바뀐다
+        float rings(vec2 p, float speed, float px) {
+          vec2 c = floor(p), f = fract(p) - 0.5; float t = time * speed + h(c) * 9.0, go = floor(t), age = fract(t);
+          float d = length(f - (vec2(h(c + go), h(c + go + 5.0)) - 0.5) * 0.36);
+          return (smoothstep(0.07 + px, 0.0, abs(d - age * 0.36)) + smoothstep(0.06 + px, 0.0, abs(d - age * 0.2)) * 0.7) * (1.0 - age * age) * step(0.22, h(c + go + 11.0));
+        }
+        void main() {
+          float r = length(vAt) / wide + (n(vAt * 0.9 + time * 0.2) - 0.5) * 0.34, inside = smoothstep(1.0, 0.45, r);
+          float px = length(fwidth(vAt)) * 0.8; // 멀리서 비스듬히 봐도 고리가 끊기지 않게
+          float foam = rings(vAt * 1.05, 0.9, px) + rings(vAt * 1.9 + 7.0, 1.3, px * 1.9);
+          foam += smoothstep(0.52, 0.72, n(vAt * 5.5 + vec2(time * 0.5, -time * 0.4)) * 0.6 + n(vAt * 12.0 - time * 0.7) * 0.4) * 0.9;
+          foam = clamp(foam, 0.0, 1.0) * inside;
+          float mass = smoothstep(1.0, 0.1, r) * 0.42;
+          vec3 c = mix(mix(vec3(0.012, 0.06, 0.075), vec3(0.16, 0.62, 0.72), night), mix(vec3(0.95, 0.985, 1.0) * light, vec3(0.62, 1.0, 1.0), night), foam);
+          gl_FragColor = vec4(c, max(mass, foam * 0.95) * seen);
+        }`
+    }));
+    boil.renderOrder = 1; fish.renderOrder = 1.5;
+    g.add(boil, fish);
+    for (const m of g.children) m.frustumCulled = false;
+    return { group: g, uniforms };
+  }
+
+  // 떼에서 튀어 오르는 잔고기
+  const minnow = () => merge([part(ball(.5, 10, 8), '#dfe9ec', 0, 0, 0, 0, 0, 0, 1, .32, .17), part(ball(.42, 8, 6), '#5f7f8c', 0, .06, 0, 0, 0, 0, 1, .26, .15), part(cone(.17, .3, 4), '#8fa9b2', -.56, 0, 0, 0, 0, -PI / 2, 1, 1, .2)], true);
+
+  // 여기로 오라는 표시: 땅에 퍼지는 고리와 그 위로 솟는 옅은 빛기둥
+  function beacon(color) {
+    const uniforms = { time: { value: 0 }, seen: { value: 0 }, far: { value: 1 }, tint: { value: new THREE.Color(color) } }, opts = { uniforms, transparent: true, depthWrite: false }, g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).rotateX(-PI / 2), new THREE.ShaderMaterial(Object.assign({
+      vertexShader: 'varying vec2 vAt; void main() { vAt = position.xz / 1.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float time, seen; uniform vec3 tint; varying vec2 vAt;
+        void main() {
+          float r = length(vAt), still = smoothstep(0.055, 0.02, abs(r - 0.4)), rim = smoothstep(0.11, 0.04, abs(r - 0.4)), a = 0.0;
+          for (int i = 0; i < 2; i++) { float k = fract(time * 0.42 + float(i) * 0.5); a += smoothstep(0.05, 0.0, abs(r - 0.4 - k * 0.55)) * (1.0 - k) * (1.0 - k); }
+          vec3 c = mix(tint * vec3(0.78, 0.5, 0.2), tint * 1.12, clamp(still + a, 0.0, 1.0));
+          gl_FragColor = vec4(c, clamp(max(still, rim * 0.5) + a * 0.9 + smoothstep(0.42, 0.0, r) * 0.24, 0.0, 1.0) * seen);
+        }`
+    }, opts)));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, 4, 28, 1, true).translate(0, 2, 0), new THREE.ShaderMaterial(Object.assign({
+      vertexShader: 'varying float vY; varying vec3 vN, vTo; void main() { vY = position.y / 4.0; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vTo = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: `uniform float time, seen, far; uniform vec3 tint; varying float vY; varying vec3 vN, vTo;
+        void main() {
+          float soft = pow(abs(dot(normalize(vN), normalize(vTo))), 1.7), fade = pow(1.0 - vY, 1.35);
+          float flow = 0.86 + 0.14 * sin(vY * 16.0 - time * 3.4);
+          gl_FragColor = vec4(mix(tint, vec3(1.0, 0.95, 0.76), fade * soft * 0.55), soft * fade * flow * 0.78 * seen * far);
+        }`
+    }, opts)));
+    ring.renderOrder = 3; beam.renderOrder = 4;
+    g.add(ring, beam);
+    return { group: g, uniforms };
+  }
+
   // ---- 손과 낚싯대 (낚싯대는 +y 로 뻗고 +z 가 위쪽) ----
   // 두 점을 잇는 둥근 마디
   function limb(a, b, r0, r1, color, n = 10) {
@@ -1006,7 +1109,8 @@
       list.push(...limb([.04, -.008, z], [.04 + L * .62, .0, z * 1.12], .0142, .0132, skin), ...limb([.04 + L * .62, .0, z * 1.12], [.04 + L * 1.02, .026, z * 1.14], .013, .0105, skin));
     }
     list.push(...limb([-.012, -.008, .036], [.02, .0, .076], .0175, .0148, skin), ...limb([.02, .0, .076], [.046, .022, .088], .0145, .0115, skin),
-      ...limb([-.036, -.014, .002], [-.105, -.052, .03], .031, .03, skin, 12), ...sleeve([-.1, -.05, .028], [-.36, -.4, .4], snow));
+      ...limb([-.036, -.014, .002], [-.105, -.052, .03], .031, .03, skin, 12), ...sleeve([-.1, -.05, .028], [-.36, -.4, .4], snow),
+      ...limb([-.34, -.373, .371], [-.72, -.885, .915], snow ? .089 : .073, snow ? .112 : .092, snow ? '#a8483a' : '#35606b', 16)); // 물고기를 높이 들어도 팔 끝이 안 보이게
     const m = new THREE.Mesh(merge(list, true), lit());
     m.frustumCulled = false;
     m.visible = false;
@@ -1225,19 +1329,33 @@
     for (let i = 0; i < p.length; i += 3) { const top = n[i + 1] > .5; const v = top ? [.93, .97, 1] : p[i + 1] > 0 ? [.66, .87, .95] : [.36, .68, .8]; c[i] = v[0]; c[i + 1] = v[1]; c[i + 2] = v[2]; }
     return out;
   }
-  // 물에 뜬 얼음산: 위는 눈, 아래로 갈수록 푸르다
+  // 물에 뜬 얼음산: 깎인 면이 닳은 봉우리 몇 개. 누운 면에는 눈이 쌓이고 물가는 푸르다
   function berg(seed) {
-    const g = new THREE.IcosahedronGeometry(1, 2), a = g.attributes.position.array;
-    for (let i = 0; i < a.length; i += 3) {
-      const an = Math.atan2(a[i], a[i + 2]), k = 1 + .2 * Math.sin(an * 3 + seed) + .16 * Math.sin(a[i + 1] * 5 + seed * 2 + an) + .1 * Math.sin(an * 7 + a[i + 1] * 4);
-      const peak = a[i + 1] > 0 ? 1 + .55 * Math.max(0, Math.sin(an * 1.5 + seed)) : 1;
-      a[i] *= k; a[i + 2] *= k * .8; a[i + 1] *= k * peak;
+    const rand = dice(Math.round(seed * 97) + 5), pos = [], nor = [], col = [], u = new THREE.Vector3(), v = new THREE.Vector3(), d = new THREE.Vector3();
+    for (const [size, tall, ox, oz] of [[1, 1.25, 0, 0], [.72, .8, .75, .15], [.6, .62, -.72, -.1], [.42, 1.05, .28, -.35]]) {
+      const cuts = Array.from({ length: 17 }, (_, i) => { const y = 1 - 1.5 * (i + .5) / 17, k = Math.sqrt(1 - y * y), t = i * 2.4 + rand() * .9; return [Math.cos(t) * k, y, Math.sin(t) * k, .7 + rand() * .34]; });
+      const at = (x, y, z) => {
+        const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+        let sum = .002;
+        for (const [p, q, r, e] of cuts) { const c = (x * p + y * q + z * r) / e; if (c > 0) sum += Math.pow(c, 26); }
+        const r = Math.pow(sum, -1 / 26) * (1 + .012 * Math.sin(y * 34 + x * 9) + .012 * Math.sin(x * 21 + z * 17)) * size;
+        return new THREE.Vector3(x * r + ox, y * r * tall, z * r + oz);
+      };
+      const g = new THREE.IcosahedronGeometry(1, 9), a = g.attributes.position.array;
+      for (let i = 0; i < a.length; i += 3) {
+        d.set(a[i], a[i + 1], a[i + 2]);
+        (Math.abs(d.y) > .8 ? u.set(1, 0, 0) : u.set(0, 1, 0)).cross(d).normalize().multiplyScalar(.03);
+        v.crossVectors(d, u);
+        const p = at(d.x, d.y, d.z), n = at(d.x + u.x, d.y + u.y, d.z + u.z).sub(p).cross(at(d.x + v.x, d.y + v.y, d.z + v.z).sub(p)).normalize();
+        if (n.dot(d) < 0) n.negate();
+        const snow = clamp((n.y - .3) * 3.2, 0, 1), sea = clamp(1 - p.y * 2.6, 0, 1), seam = .94 + .06 * Math.sin(p.y * 19 + p.x * 4) + (rand() - .5) * .02, ice = [.62 - sea * .34, .83 - sea * .14, .95 - sea * .06];
+        pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z);
+        col.push(...ice.map((c, k) => (c + ([1.02, 1.05, 1.08][k] - c) * snow) * (snow > .5 ? 1 : seam) * 1.12));
+      }
+      g.dispose();
     }
-    const out = merge([part(g, '#ffffff')]), p = out.attributes.position.array, c = out.attributes.color.array, n = out.attributes.normal.array;
-    for (let i = 0; i < p.length; i += 9) {
-      const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, snow = clamp(n[i + 1] * 2.6 - .1, 0, 1), blue = clamp(.85 - y * .5, 0, 1);
-      for (let k = i; k < i + 9; k += 3) { c[k] = .7 + .3 * snow - blue * .16 * (1 - snow); c[k + 1] = .88 + .12 * snow - blue * .06 * (1 - snow); c[k + 2] = .95 + .05 * snow - blue * .02; }
-    }
+    const out = new THREE.BufferGeometry();
+    for (const [name, list] of [['position', pos], ['normal', nor], ['color', col]]) out.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
     return out;
   }
 
@@ -1245,6 +1363,7 @@
   function dispose(obj) {
     obj.traverse(o => {
       if (o.geometry && !o.isSprite) o.geometry.dispose();
+      if (o.isInstancedMesh) o.dispose();
       for (const m of [].concat(o.material || [])) { for (const t of [m.map, m.alphaMap]) if (t && !t.keep) t.dispose(); m.dispose(); }
     });
     if (obj.parent) obj.parent.remove(obj);
@@ -1252,9 +1371,9 @@
 
   root.Props = {
     part, merge, lit, solid, sway, wind, scatter, forest, box, cyl, cone, ico, ball,
-    clump, shade, pine, broad, bush, leafy, pineLeaf, broadLeaf, bushLeaf, rock, tuft, stem, flower, reed, lily,
-    dock, rowboat, cabin, lighthouse, sailboat, bridge, dam, campfire, lantern,
-    avatar, PEER_ROD, texture, shared, sprite, tag, bubble, emoji, fish3d, junk3d, fishShadow,
+    clump, shade, dice, foliage, pine, broad, birch, bush, leafy, pineLeaf, broadLeaf, birchLeaf, bushLeaf, rock, stem, flower,
+    dock, rowboat, cabin, lighthouse, sailboat, bridge, dam, bench, campfire, lantern,
+    avatar, PEER_ROD, texture, shared, sprite, tag, bubble, emoji, fish3d, junk3d, fishShadow, shoal, minnow, beacon,
     ROD, rodPoint, rig, palm, limb, cord, grains, drift, flock, birdShape, butterflyShape, duck, heron, seal, snowman, floe, berg, dispose
   };
 })(this);

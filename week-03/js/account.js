@@ -4,7 +4,7 @@
   'use strict';
   const LIST = 'week03.accounts', ME = 'week03.me', LAST = 'week03.last', MOVED = 'week03.moved', PENDING = 'week03.pending', FREED = 'week03.freed', NICK = 'week03.nick';
   // 계정마다 따로 두는 것. 화질·소리·조작법처럼 기기에 맞춘 것은 같이 쓴다
-  const PERSONAL = ['save', 'nick', 'look', 'admin', 'luck', 'gifts', 'charms', 'free', 'god'].map(k => 'week03.' + k);
+  const PERSONAL = ['save', 'nick', 'look', 'admin', 'luck', 'gifts', 'charms', 'free', 'god', 'blocked'].map(k => 'week03.' + k);
   const PASS_MIN = 4, ROUNDS = 310000, SINCE = Date.UTC(2026, 11, 1), RENEW_MS = 12 * 3600 * 1000;
   const FULL = '브라우저 저장 공간이 꽉 찼어';
   const ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SIGN = { name: 'ECDSA', hash: 'SHA-256' };

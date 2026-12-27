@@ -92,6 +92,15 @@
     return 'bought';
   }
 
+  // 다음에 살 만한 것: 종류마다 가진 것 가운데 제일 좋은 것의 바로 다음 물건
+  function advise(save) {
+    const lv = level(save.xp).level;
+    return ['rod', 'reel', 'bait'].map(kind => {
+      const list = DATA[SHOP[kind]].filter(x => !x.adminOnly), x = list[Math.max(...list.map((x, i) => (save.own[kind].includes(x.id) ? i : 0))) + 1];
+      return x && { kind, item: x, lack: Math.max(0, x.price - save.coins), locked: lv < (x.lv || 1) };
+    }).filter(Boolean);
+  }
+
   // 그 레벨이 되면 새로 열리는 것들
   function unlocks(lv) {
     if (lv < 2) return [];
@@ -122,14 +131,22 @@
     () => ({ type: 'sell', need: 8, reward: 80 }),
     (rand, lv) => (lv >= 3 ? { type: 'upgrade', need: 1, reward: 100 } : { type: 'any', need: 5, reward: 90 })
   ];
+  // 처음 열 마리까지는 지금 당장 할 수 있는 것만
+  const EASY = [
+    () => ({ type: 'any', need: 4, reward: 70 }),
+    rand => ({ type: 'fish', place: 'lake', name: any(['붕어', '블루길', '빙어'], rand), need: 2, reward: 90 }),
+    () => ({ type: 'perfect', need: 2, reward: 80 }),
+    () => ({ type: 'tease', need: 2, reward: 80 }),
+    () => ({ type: 'sell', need: 5, reward: 60 })
+  ];
   const any = (list, rand) => list[Math.floor(rand() * list.length)];
   const open = lv => DATA.places.filter(p => p.lv <= lv);
 
   // 과제를 늘 3개로 채운다(같은 종류는 겹치지 않게)
   function quests(save, rand = Math.random) {
-    const lv = level(save.xp).level;
+    const lv = level(save.xp).level, list = save.stats.total < 10 ? EASY : TEMPLATES;
     while (save.quests.length < 3) {
-      const q = any(TEMPLATES, rand)(rand, lv);
+      const q = any(list, rand)(rand, lv);
       if (save.quests.some(x => x.type === q.type) || q.type === save.lastQuest) continue;
       save.quests.push(Object.assign(q, { have: 0, reward: Math.round(q.reward * (1 + .2 * (lv - 1)) / 10) * 10 }));
     }
@@ -180,6 +197,7 @@
     const done = save.quests.filter(q => q.have >= q.need);
     for (const q of done) {
       earn(save, q.reward);
+      save.stats.quests++;
       save.quests.splice(save.quests.indexOf(q), 1);
       save.lastQuest = q.type; // 방금 끝낸 과제가 바로 또 나오면 재미없다
       quests(save, rand);
@@ -189,50 +207,58 @@
 
   // ---- 업적 ----
   const known = save => all().filter(k => save.dex[k.name]);
+  const found = (save, place) => DATA.fish[place].filter(k => save.dex[k.name]).length;
   const topPlus = save => Math.max(0, ...Object.values(save.plus));
+  const count = key => s => s.stats[key], species = s => known(s).length, tier = r => s => known(s).filter(k => k.rarity >= r).length, lv = s => level(s.xp).level;
+  // [지금 얼마나, 얼마가 되면]. 셀 수 없는 것(그 순간의 물고기를 보는 것)은 0 이나 1
   const RULES = {
-    first: s => s.stats.total >= 1,
-    ten: s => s.stats.total >= 10,
-    fifty: s => s.stats.total >= 50,
-    twohundred: s => s.stats.total >= 200,
-    fivehundred: s => s.stats.total >= 500,
-    thousand: s => s.stats.total >= 1000,
-    twothousand: s => s.stats.total >= 2000,
-    rare: s => known(s).some(k => k.rarity >= 3),
-    legend: s => known(s).some(k => k.rarity === 5),
-    legends: s => known(s).filter(k => k.rarity === 5).length >= 5,
-    meter: s => known(s).some(k => s.dex[k.name].maxCm >= 100),
-    big: s => s.stats.big >= 1,
-    bigs: s => s.stats.big >= 100,
-    monster: (s, f) => !!f && f.grade === 4,
-    shiny: s => s.stats.shiny >= 1,
-    shinies: s => s.stats.shiny >= 20,
-    perfect: s => s.stats.perfect >= 20,
-    perfects: s => s.stats.perfect >= 300,
-    dodge: s => s.stats.dodge >= 30,
-    dodges: s => s.stats.dodge >= 300,
-    owl: s => s.stats.night >= 10,
-    glacier: s => DATA.fish.glacier.some(k => s.dex[k.name]),
-    market: s => s.stats.sold >= 100,
-    markets: s => s.stats.sold >= 1500,
-    forge: s => topPlus(s) >= 5,
-    master: s => topPlus(s) >= MAX_PLUS,
-    forges: s => Object.values(s.plus).reduce((a, b) => a + b, 0) >= 40,
-    levelten: s => level(s.xp).level >= 10,
-    leveltwenty: s => level(s.xp).level >= 20,
-    levelthirty: s => level(s.xp).level >= 30,
-    half: s => known(s).length >= 20,
-    forty: s => known(s).length >= 40,
-    sixty: s => known(s).length >= 60,
-    hundred: s => known(s).length >= 100,
-    ...Object.fromEntries(DATA.places.map(p => ['dex' + p.id, s => DATA.fish[p.id].every(k => s.dex[k.name])])),
-    all: s => known(s).length >= all().length,
-    winner: s => s.stats.wins >= 1
+    first: [count('total'), 1],
+    ten: [count('total'), 10],
+    fifty: [count('total'), 50],
+    twohundred: [count('total'), 200],
+    fivehundred: [count('total'), 500],
+    thousand: [count('total'), 1000],
+    twothousand: [count('total'), 2000],
+    rare: [tier(3), 1],
+    legend: [tier(5), 1],
+    legends: [tier(5), 5],
+    meter: [s => Math.max(0, ...known(s).map(k => s.dex[k.name].maxCm)), 100],
+    big: [count('big'), 1],
+    bigs: [count('big'), 100],
+    monster: [(s, f) => (f && f.grade === 4 ? 1 : 0), 1],
+    shiny: [count('shiny'), 1],
+    shinies: [count('shiny'), 20],
+    perfect: [count('perfect'), 20],
+    perfects: [count('perfect'), 300],
+    dodge: [count('dodge'), 30],
+    dodges: [count('dodge'), 300],
+    owl: [count('night'), 10],
+    glacier: [s => found(s, 'glacier'), 1],
+    market: [count('sold'), 100],
+    markets: [count('sold'), 1500],
+    forge: [topPlus, 5],
+    master: [topPlus, MAX_PLUS],
+    forges: [s => Object.values(s.plus).reduce((a, b) => a + b, 0), 40],
+    levelten: [lv, 10],
+    leveltwenty: [lv, 20],
+    levelthirty: [lv, 30],
+    half: [species, 20],
+    forty: [species, 40],
+    sixty: [species, 60],
+    hundred: [species, 100],
+    ...Object.fromEntries(DATA.places.map(p => ['dex' + p.id, [s => found(s, p.id), DATA.fish[p.id].length]])),
+    all: [species, all().length],
+    winner: [count('wins'), 1]
   };
+  // 업적까지 얼마나 왔는지
+  function feat(save, id) {
+    const [have, need] = RULES[id];
+    return { have: Math.min(need, have(save)), need };
+  }
 
   // 새로 달성한 업적을 주고 상금을 더한다
   function award(save, fish) {
-    const fresh = DATA.achievements.filter(a => !save.ach.includes(a.id) && RULES[a.id](save, fish));
+    const fresh = DATA.achievements.filter(a => !save.ach.includes(a.id) && RULES[a.id][0](save, fish) >= RULES[a.id][1]);
     for (const a of fresh) { save.ach.push(a.id); earn(save, a.reward); }
     return fresh;
   }
@@ -313,8 +339,8 @@
   }
 
   const Progress = {
-    MAX_PLUS, BAG_MAX, LEVELS, level, xpFor, value, unlocks, quests, questText, record, settle, award, earn, daily, all, kindOf,
-    gear, stats, plusOf, perk, upgradeCost, upgrade, buy, price, sell, lock
+    MAX_PLUS, BAG_MAX, LEVELS, level, xpFor, value, unlocks, quests, questText, record, settle, award, feat, found, known, topPlus, earn, daily, all, kindOf,
+    gear, stats, plusOf, perk, upgradeCost, upgrade, advise, buy, price, sell, lock
   };
   if (typeof module !== 'undefined') module.exports = Progress;
   else root.Progress = Progress;

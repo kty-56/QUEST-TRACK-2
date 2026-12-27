@@ -1,5 +1,5 @@
 // 낚시 진행: idle → charge(힘 모으기) → flying → waiting → bite → reeling → caught | lost
-// ctx = { place, band, weather, level, rod: {power, cast, luck, tough}, reel: {speed, drag}, bait: {wait, boost}, boost: 이벤트 배수(없으면 1), want: 이것만 문다, fate: 관리자가 정한 { giant, shiny } } (강화까지 반영된 수치)
+// ctx = { place, band, weather, level, rod: {power, cast, luck, tough}, reel: {speed, drag}, bait: {wait, boost}, boost: 이벤트 배수(없으면 1), want: 이것만 문다, fate: 관리자가 정한 { giant, shiny }, lesson: 처음 안내 중 } (강화까지 반영된 수치)
 // 화면이 읽는 값:
 //   fish 떨어질 때 미리 정해진 고기 · near 0~1 고기가 찌에 다가온 정도 · holdT 기다리며 꾹 누른 시간(HOLD 가 되면 걷는다)
 //   tension 0~1 · strain 0~1(1 이면 끊김) · stamina 1→0 · flow 0~1 · dist/max m · mood calm|run|jump|tired
@@ -28,7 +28,7 @@
     phase: 'idle', t: 0, power: 0, perfectCast: false, dist: 0, max: 0, start: 0,
     fish: null, wait: 0, near: 0, nibble: 0, nibbles: [], holdT: 0, held: false, rest: 0, spooked: 0, teased: 0,
     tension: .45, strain: 0, stamina: 1, flow: 0, slack: 0, jolt: 0, fury: 1,
-    mood: 'calm', moodT: 0, dir: 0, jumpT: 0, air: 0, surged: false, dodged: 0, perfect: false, news: []
+    mood: 'calm', moodT: 0, dir: 0, jumpT: 0, air: 0, braced: 0, surged: false, dodged: 0, perfect: false, news: []
   });
   const between = ([a, b], rand) => a + (b - a) * rand();
 
@@ -74,14 +74,16 @@
     // 마지막 톡톡은 입질 바로 앞에 와서 숨을 멈추게 한다. 귀한 고기는 꼭 한 번은 건드려 본다
     const count = Math.floor(rand() * 3) + (rare ? 1 : 0), nibbles = [];
     for (let i = 0, at = wait - .65 - rand() * .5; i < count && at > .5; i++, at -= .6 + rand() * .9) nibbles.unshift(at);
-    Object.assign(f, { phase: 'waiting', t: 0, fish, wait, near: 0, nibble: 0, nibbles, holdT: 0, held: false, rest: 0, spooked: 0, teased: 0, news: [] });
+    // 처음에는 톡톡 두 번을 꼭 보여 주고 문다
+    const plan = ctx.lesson ? { wait: 4.4, nibbles: [1.5, 2.8] } : { wait, nibbles };
+    Object.assign(f, { phase: 'waiting', t: 0, fish, ...plan, near: 0, nibble: 0, holdT: 0, held: false, rest: 0, spooked: 0, teased: 0, news: [] });
   }
 
   function hook(f, rand) {
     const start = Math.max(9, f.dist);
     Object.assign(f, {
       perfect: f.phase === 'waiting' || f.t <= PERFECT_HOOK, phase: 'reeling', t: 0, start, dist: start, max: start * 1.6,
-      tension: .45, strain: 0, slack: 0, jolt: 0, fury: 1, grind: 0, mood: 'calm', moodT: .8 + rand() * .7, dir: 0, jumpT: 0, surged: false, dodged: 0, holdT: 0, news: []
+      tension: .45, strain: 0, slack: 0, jolt: 0, fury: 1, grind: 0, mood: 'calm', moodT: .8 + rand() * .7, dir: 0, jumpT: 0, braced: 0, surged: false, dodged: 0, holdT: 0, news: []
     });
     f.stamina = f.perfect ? .85 : 1;
     f.flow = f.perfect ? .35 : 0;
@@ -141,8 +143,8 @@
     return 'run';
   }
 
-  // 물고기가 다음에 무엇을 할지
-  function think(f, dt, s, st, holding, rand) {
+  // 물고기가 다음에 무엇을 할지. 처음 안내(lesson) 중에는 안 뛰고, 반대로 버틸 줄 알 때까지 계속 내달린다
+  function think(f, dt, s, st, holding, rand, lesson) {
     if (f.mood === 'jump') {
       const warned = f.jumpT < 0;
       f.jumpT += dt;
@@ -163,11 +165,11 @@
       return 'surge';
     }
     f.moodT -= dt;
-    if (f.moodT > 0) return null;
+    if (f.moodT > 0 || (lesson && f.mood === 'run' && f.braced < .7)) return null;
     const jolt = .06 + .2 * s;
     if (f.mood === 'run') return rand() < st.flip ? run(f, between(st.run, rand), -f.dir, jolt / 2) : calm(f, st, rand);
-    if (rand() < st.jump) { Object.assign(f, { mood: 'jump', jumpT: -WARN, dir: 0 }); return null; }
-    return rand() < .65 + .3 * f.stamina ? run(f, between(st.run, rand), rand() < .5 ? -1 : 1, jolt) : calm(f, st, rand);
+    if (!lesson && rand() < st.jump) { Object.assign(f, { mood: 'jump', jumpT: -WARN, dir: 0 }); return null; }
+    return (lesson && !f.braced) || rand() < .65 + .3 * f.stamina ? run(f, between(st.run, rand), rand() < .5 ? -1 : 1, jolt) : calm(f, st, rand);
   }
 
   // input = { holding, side: -1|0|1 }
@@ -175,13 +177,14 @@
     const { holding } = input, { speed, drag } = ctx.reel, st = STYLE[f.fish.style], { pool } = DATA.rarity[f.fish.rarity];
     // 낚싯대가 아무리 좋아도 물고기 힘의 일부는 그대로 온다. 안 그러면 누르고만 있어도 잡힌다
     const s = f.fish.str * (.12 + .88 / ctx.rod.power), junk = f.fish.junk;
-    let event = f.mood === 'tired' || junk ? null : think(f, dt, s, st, holding, rand);
+    let event = f.mood === 'tired' || junk ? null : think(f, dt, s, st, holding, rand, ctx.lesson);
     if (!junk && f.stamina <= 0 && f.mood !== 'jump' && f.mood !== 'tired' && (f.surged || f.fish.rarity < 3)) {
       Object.assign(f, { mood: 'tired', dir: 0, jolt: 0, strain: 0, stamina: 0, flow: Math.max(f.flow, .3) });
       event = 'tired';
     }
     const tired = f.mood === 'tired', running = f.mood === 'run', flying = f.mood === 'jump' && f.jumpT >= 0;
     const counter = running && (input.side || 0) === -f.dir; // 달아나는 반대쪽으로 버티기
+    if (counter) f.braced += dt;
     const pull = s * (.55 + .45 * f.stamina) * (running ? st.pull * f.fury : st.hold * (1 + .4 * Math.sin(f.t * 5))) * (counter ? .45 : 1);
 
     // 장력
@@ -210,7 +213,7 @@
     if (!tired && !flying && !stuck) {
       const work = f.tension < .2 ? -.25 : .3 + f.tension + (counter ? st.counter : 0) + (running && !holding ? st.give : 0);
       const drain = .21 * work * (work > 0 ? flow * Math.sqrt(speed) : 1) / (pool * (.7 + .6 * s));
-      f.stamina = Math.max(0, Math.min(1, f.stamina - drain * dt));
+      f.stamina = Math.max(ctx.lesson && f.braced < .7 ? .35 : 0, Math.min(1, f.stamina - drain * dt)); // 처음에는 버티는 법을 배우기 전에 지치지 않는다
     }
 
     // 거리: 멀리서 걸어도 싸움이 늘어지지 않게 시작 거리에 맞춰 감긴다. 힘이 남은 고기는 발앞까지 오지 않는다
@@ -257,7 +260,7 @@
         }
         return null;
       case 'bite':
-        return f.t > .95 + (ctx.reel.speed - 1) * .3 ? end(f, 'lost', 'missed') : null;
+        return f.t > (ctx.lesson ? 8 : .95 + (ctx.reel.speed - 1) * .3) ? end(f, 'lost', 'missed') : null;
       case 'reeling':
         return reel(f, dt, input, ctx, rand);
       default:

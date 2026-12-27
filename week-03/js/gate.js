@@ -16,6 +16,7 @@
       $('accAgainRow').classList.toggle('hidden', !join);
       $('accLead').classList.toggle('hidden', !old);
       $('accHint').textContent = join ? '이 기기에서만 로그인되고, 비밀번호는 잊으면 못 찾아. 다른 사이트에서 쓰던 비밀번호는 쓰지 마.' : '가입한 기기에서만 로그인돼.';
+      $('accRule').textContent = join ? `${root.Account.PASS_MIN}글자 이상` : '';
       pass.autocomplete = join ? 'new-password' : 'current-password';
       go.textContent = busy ? (join ? '닉네임 확인 중' : '확인 중') : old ? '비밀번호 만들기' : join ? '가입하고 시작' : '로그인';
       go.disabled = busy;

@@ -28,20 +28,20 @@
 
   function frame(now) {
     if (!target || !target.isConnected) { target = null; return; }
-    const dt = Math.min(.05, (now - last) / 1000), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dt = Math.min(.05, (now - last) / 1000);
     last = now;
     dress();
-    if (!held && !still) turn += dt * .5;
-    const ratio = Math.min(2, devicePixelRatio || 1), w = Math.round(target.clientWidth * ratio), h = Math.round(target.clientHeight * ratio);
+    if (!held) turn += dt * .5;
+    const ratio = Math.min(2.4, (devicePixelRatio || 1) * (target.currentCSSZoom || 1)), w = Math.round(target.clientWidth * ratio), h = Math.round(target.clientHeight * ratio);
     if (w && h) {
       if (target.width !== w || target.height !== h) { target.width = w; target.height = h; }
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.position.set(0, 1.75, 5.9 / Math.min(1, camera.aspect * 1.1));
-      camera.lookAt(0, 1.4, 0);
+      camera.position.set(0, 1.6, 5.1 / Math.min(1, camera.aspect * 1.1));
+      camera.lookAt(0, 1.24, 0);
       camera.updateProjectionMatrix();
       body.group.rotation.y = turn;
-      body.torso.scale.y = 1 + (still ? 0 : Math.sin(now / 700) * .006);
+      body.torso.scale.y = 1 + Math.sin(now / 700) * .006;
       renderer.render(scene, camera);
       const g = target.getContext('2d');
       g.clearRect(0, 0, w, h);

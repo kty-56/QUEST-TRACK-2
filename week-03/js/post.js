@@ -1,12 +1,14 @@
-// 마무리 효과(높음 화질): 밝은 곳의 빛 번짐, 햇살 줄기, 색 보정, 가장자리 어둡게
+// 마무리 효과(높음 화질): 밝은 곳의 빛 번짐, 햇살 줄기, 계단 현상 지우기, 색 보정
 (function (root) {
   'use strict';
   const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const BRIGHT = `uniform sampler2D map; varying vec2 vUv;
+  // 네 곳을 평균 내야 물결의 반짝임이 깜빡거리지 않는다
+  const BRIGHT = `uniform sampler2D map; uniform vec2 px; varying vec2 vUv;
+    vec3 at(vec2 o) { return min(texture2D(map, vUv + o * px).rgb, vec3(3.0)); }
     void main() {
-      vec3 c = min(texture2D(map, vUv).rgb, vec3(3.0));
+      vec3 c = (at(vec2(-1.0, -1.0)) + at(vec2(1.0, -1.0)) + at(vec2(-1.0, 1.0)) + at(vec2(1.0, 1.0))) * 0.25;
       float l = max(c.r, max(c.g, c.b));
-      gl_FragColor = vec4(c * smoothstep(0.82, 1.25, l), 1.0);
+      gl_FragColor = vec4(c * smoothstep(0.92, 1.5, l), 1.0);
     }`;
   const BLUR = `uniform sampler2D map; uniform vec2 dir; varying vec2 vUv;
     void main() {
@@ -25,37 +27,55 @@
       for (int i = 0; i < 14; i++) { ray += texture2D(map, clamp(p, 0.0, 1.0)).rgb * w; w *= 0.93; p += stepUv; }
       gl_FragColor = vec4(ray * 0.035, 1.0);
     }`;
-  const FINAL = `uniform sampler2D map, near, wide, rays; uniform float shafts, time, focus; uniform vec3 tint, flash; varying vec2 vUv;
+  const FINAL = `uniform sampler2D map, near, wide, rays; uniform float shafts, time, focus, edges; uniform vec2 px; uniform vec3 tint, flash; varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    vec3 at(vec2 o) { return texture2D(map, vUv + o).rgb; }
+    float luma(vec3 c) { return dot(min(c, vec3(1.3)), vec3(0.299, 0.587, 0.114)); }
+    // 가장자리의 결을 따라 섞어 계단을 지운다
+    vec3 clean() {
+      vec3 m = at(vec2(0.0));
+      if (edges < 0.5) return m;
+      float a = luma(at(-px)), b = luma(at(vec2(px.x, -px.y))), c = luma(at(vec2(-px.x, px.y))), d = luma(at(px)), l = luma(m);
+      float lo = min(l, min(min(a, b), min(c, d))), hi = max(l, max(max(a, b), max(c, d)));
+      if (hi - lo < max(0.035, hi * 0.09)) return m;
+      vec2 dir = vec2(c + d - a - b, a + c - b - d);
+      dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + max((a + b + c + d) * 0.03125, 0.0078)), -8.0, 8.0) * px;
+      vec3 one = 0.5 * (at(dir * -0.1667) + at(dir * 0.1667)), two = one * 0.5 + 0.25 * (at(dir * -0.5) + at(dir * 0.5));
+      float k = luma(two);
+      return k < lo || k > hi ? one : two;
+    }
     void main() {
-      vec3 c = texture2D(map, vUv).rgb;
-      c += texture2D(near, vUv).rgb * 0.3 + texture2D(wide, vUv).rgb * 0.42;
+      vec3 c = clean();
+      c += texture2D(near, vUv).rgb * 0.2 + texture2D(wide, vUv).rgb * 0.24;
       if (shafts > 0.01) c += texture2D(rays, vUv).rgb * tint * shafts;
-      c = mix(c, 1.0 - exp(-c * 1.55), smoothstep(0.55, 1.3, c)); // 밝은 곳이 하얗게 날아가지 않게
+      // 밝은 곳은 빛깔을 지키며 눌러 준다. 아주 밝은 것만 희게
+      float m = max(c.r, max(c.g, c.b));
+      if (m > 0.72) { float k = 0.72 + 0.28 * (1.0 - exp((0.72 - m) / 0.42)); c = mix(c * k / m, vec3(k), smoothstep(1.3, 3.4, m) * 0.7); }
       float l = dot(c, vec3(0.299, 0.587, 0.114));
-      c = mix(vec3(l), c, 1.13);
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
-      c += mix(vec3(-0.008, 0.004, 0.016), vec3(0.014, 0.006, -0.012), smoothstep(0.15, 0.8, l));
+      c = mix(vec3(l), c, 1.07);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.26);
+      c += mix(vec3(-0.004, 0.002, 0.01), vec3(0.01, 0.004, -0.008), smoothstep(0.15, 0.8, l));
       vec2 q = vUv - 0.5;
       c += flash * (1.0 - c) * (0.35 + dot(q, q));
-      c *= 1.0 - dot(q, q) * (0.42 + focus * 0.5);
+      c *= 1.0 - dot(q, q) * (0.2 + focus * 0.5);
       c += (hash(vUv * 911.0 + fract(time)) - 0.5) / 255.0; // 하늘에 색 띠가 안 생기게
       gl_FragColor = vec4(c, 1.0);
     }`;
 
   function create(renderer, samples) {
-    const size = new THREE.Vector2(), at = new THREE.Vector3();
+    const size = new THREE.Vector2(), at = new THREE.Vector3(), px = { value: new THREE.Vector2() };
     const opts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    const gl2 = renderer.capabilities.isWebGL2;
+    const many = samples > 1 && renderer.capabilities.isWebGL2;
     const small = () => new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, opts));
-    const full = gl2 ? new THREE.WebGLMultisampleRenderTarget(4, 4, opts) : new THREE.WebGLRenderTarget(4, 4, opts);
-    if (gl2) full.samples = samples; // 높음은 2: 내장 그래픽에서도 돌아가게
+    // 여러 점으로 그리기는 내장 그래픽에서 전체 시간의 절반을 쓴다. 높음은 그 대신 마지막에 가장자리를 다듬는다
+    const full = many ? new THREE.WebGLMultisampleRenderTarget(4, 4, opts) : new THREE.WebGLRenderTarget(4, 4, opts);
+    if (many) full.samples = samples;
     const a = small(), b = small(), c = small(), d = small();
     const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false });
-    const bright = pass(BRIGHT, { map: { value: full.texture } });
+    const bright = pass(BRIGHT, { map: { value: full.texture }, px });
     const blur = pass(BLUR, { map: { value: null }, dir: { value: new THREE.Vector2() } });
     const final = pass(FINAL, {
-      map: { value: full.texture }, near: { value: a.texture }, wide: { value: c.texture },
+      map: { value: full.texture }, near: { value: a.texture }, wide: { value: c.texture }, px, edges: { value: many ? 0 : 1 },
       rays: { value: b.texture }, shafts: { value: 0 }, time: { value: 0 }, tint: { value: new THREE.Color() },
       focus: { value: 0 }, flash: { value: new THREE.Color(0, 0, 0) }
     });
@@ -76,6 +96,7 @@
           full.setSize(size.x, size.y);
           for (const t of [a, b]) t.setSize(Math.ceil(size.x / 4), Math.ceil(size.y / 4));
           for (const t of [c, d]) t.setSize(Math.ceil(size.x / 12), Math.ceil(size.y / 12));
+          px.value.set(1 / size.x, 1 / size.y);
         }
         renderer.setRenderTarget(full);
         renderer.render(scene, camera);
@@ -88,7 +109,7 @@
         const seen = at.z < 1 ? Math.max(0, 1.25 - Math.max(Math.abs(at.x), Math.abs(at.y))) : 0;
         const u = final.uniforms;
         rays.uniforms.sun.value.set(at.x * .5 + .5, at.y * .5 + .5);
-        u.shafts.value = Math.min(1, seen * 2) * (sky.rain ? 0 : 1) * (sky.night >= 1 ? .5 : 1);
+        u.shafts.value = Math.min(1, seen * 2) * (1 - Math.min(1, sky.rain)) * (sky.night >= 1 ? .5 : 1);
         u.tint.value.copy(sky.sunColor);
         u.time.value = time;
         if (u.shafts.value > .01) draw(rays, b);

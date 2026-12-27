@@ -6,6 +6,7 @@ const DATA = require('../js/data.js');
 const Env = require('../js/env.js');
 const Fishing = require('../js/fishing.js');
 const Progress = require('../js/progress.js');
+const Guide = require('../js/guide.js');
 const Save = require('../js/save.js');
 
 // 목표는 기본 길(네 낚싯대와 네 릴)로 잰다. 능력이 붙은 나머지 낚싯대는 취향대로 사는 덤이다
@@ -105,7 +106,7 @@ function waits(every, n) {
 function life(seed, hours) {
   const rand = seeded(seed), me = SKILL.중간, save = Save.blank(), start = Math.floor(rand() * 1e9) * 1000;
   // firsts: 무엇을 몇 분에 처음 얻었나, fresh: 새것이 생긴 때, log: 10분마다 [번 돈, 경험치, 레벨, 돈이 온 곳]
-  const firsts = {}, fresh = [], log = [], caught = [0, 0, 0, 0, 0, 0], from = { 판매: 0, 과제: 0, 업적: 0, 고물: 0 };
+  const firsts = {}, fresh = [], log = [], caught = [0, 0, 0, 0, 0, 0], from = { 판매: 0, 과제: 0, 업적: 0, 고물: 0, 할일: 0 };
   let time = 0, place = 'lake', stay = 600, casts = 0;
   const mark = (name, isNew) => {
     if (!(name in firsts)) firsts[name] = time / 60;
@@ -117,6 +118,8 @@ function life(seed, hours) {
   };
   Progress.quests(save, rand);
   Progress.daily(save, 'x');
+  Progress.earn(save, Guide.GIFT);
+  Guide.begin(save);
 
   function shop() {
     const lv = Progress.level(save.xp).level, bagWorth = save.bag.reduce((s, b) => s + b.worth, 0);
@@ -180,6 +183,7 @@ function life(seed, hours) {
       if (got.sold) from.판매 += got.sold.coins;
       told(got);
       shop();
+      for (const g of Guide.settle(save)) { from.할일 += g.coin; mark('할 일 ' + g.id); }
     }
     stay -= time - before;
     while (log.length <= time / 600) log.push([save.stats.earned, save.xp, Progress.level(save.xp).level, { ...from }]);
@@ -225,7 +229,7 @@ function fightTables() {
 }
 
 const GOALS = [['경량 스피닝 릴', 0, 12], ['카본 낚싯대', 10, 15], ['레벨 5', 10, 20], ['레벨 8', 35, 60], ['바다 통릴', 30, 60], ['프로 낚싯대', 50, 75],
-  ['황금 전동 릴', 120, 210], ['용비늘 낚싯대', 180, 240], ['마지막 장비 +10', 240, 600], ['전부 강화', 510, 690]];
+  ['황금 전동 릴', 120, 210], ['용비늘 낚싯대', 180, 240], ['마지막 장비 +10', 240, 600], ['전부 강화', 480, 690]];
 
 // 다 강화하기 전까지 새것 없이 지낸 가장 긴 시간 [분, 언제부터]
 function longestGap({ fresh, firsts }) {
