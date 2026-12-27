@@ -7,8 +7,8 @@
   <title>온라인 낚시터</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <canvas id="view"></canvas>
@@ -17,7 +17,6 @@
     <div class="menu-col">
       <header>
         <h1>온라인 낚시터</h1>
-        <p class="sub">낚고, 모으고, 같이 수다 떠는 1인칭 낚시</p>
       </header>
       <form id="account" novalidate>
         <div class="seg" id="accTabs">
@@ -34,20 +33,24 @@
           <button type="button" id="accShow" aria-pressed="false">보기</button>
         </div>
         <div id="accAgainRow">
-          <label for="accAgain">비밀번호 한 번 더</label>
+          <label for="accAgain">비밀번호 확인</label>
           <input id="accAgain" type="password" maxlength="64" autocomplete="new-password" aria-describedby="accError">
         </div>
         <p id="accError" role="alert"></p>
         <button type="submit" id="accGo" class="buy"></button>
-        <button type="button" id="accGuest" class="hidden">이번만 손님으로 하기</button>
+        <button type="button" id="accGuest" class="hidden">손님으로 하기</button>
         <p id="accHint"></p>
       </form>
-      <div id="nickRow">
+      <form id="nickRow" novalidate>
         <label for="nick">닉네임</label>
-        <input id="nick" maxlength="12" autocomplete="off">
+        <input id="nick" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="nickNote">
+        <button type="button" id="nickEdit" class="hidden">변경</button>
+        <button type="submit" id="nickSave" class="buy hidden">저장</button>
+        <button type="button" id="nickCancel" class="hidden">취소</button>
         <span class="money"><b id="menuLevel">Lv.1</b><i class="coin"></i><b id="menuCoins">0</b></span>
         <button type="button" id="logout" class="hidden">로그아웃</button>
-      </div>
+        <p id="nickNote" class="hidden" role="alert"></p>
+      </form>
       <div id="places"></div>
       <nav class="menu-tools">
         <button type="button" data-open="dex"><i data-icon="dex"></i><span>도감</span></button>
@@ -66,9 +69,9 @@
         </div>
       </div>
       <div class="menu-help">
-        <p class="pcOnly">WASD 이동, 마우스 시점, 클릭 꾹 눌렀다 놓기로 던지기, Q 마우스 풀기, Enter 채팅</p>
-        <p class="touchOnly">왼쪽 조이스틱 이동, 화면 끌어 둘러보기, 던지기 버튼 꾹 눌렀다 놓기</p>
-        <p>누구나 들어오는 공개 채팅이야. 실명·학교·연락처는 쓰지 마.</p>
+        <p class="pcOnly">WASD로 걷고, 클릭을 꾹 눌렀다 놓으면 던져. Q를 누르면 마우스가 풀려.</p>
+        <p class="touchOnly">조이스틱으로 걷고, 던지기를 꾹 눌렀다 놓으면 던져.</p>
+        <p>채팅은 모두한테 보여. 실명, 학교, 연락처는 쓰지 마.</p>
       </div>
     </div>
   </section>
@@ -99,7 +102,7 @@
       <div id="chat">
         <div id="chatLog"></div>
         <div id="chatEntry" class="hidden">
-          <input id="chatLine" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="하고 싶은 말 아무거나">
+          <input id="chatLine" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="채팅 입력">
           <button type="button" id="btnSend">보내기</button>
         </div>
       </div>
@@ -209,27 +212,27 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=10"></script>
-  <script src="js/env.js?v=10"></script>
-  <script src="js/boost.js?v=10"></script>
-  <script src="js/fishing.js?v=10"></script>
-  <script src="js/save.js?v=10"></script>
-  <script src="js/progress.js?v=10"></script>
-  <script src="js/net.js?v=10"></script>
-  <script src="js/admin.js?v=10"></script>
-  <script src="js/account.js?v=10"></script>
-  <script src="js/gate.js?v=10"></script>
-  <script src="js/controls.js?v=10"></script>
-  <script src="js/fishart.js?v=10"></script>
-  <script src="js/props.js?v=10"></script>
-  <script src="js/portrait.js?v=10"></script>
-  <script src="js/sky.js?v=10"></script>
-  <script src="js/water.js?v=10"></script>
-  <script src="js/post.js?v=10"></script>
-  <script src="js/world.js?v=10"></script>
-  <script src="js/sound.js?v=10"></script>
-  <script src="js/show.js?v=10"></script>
-  <script src="js/ui.js?v=10"></script>
-  <script src="js/main.js?v=10"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/env.js?v=11"></script>
+  <script src="js/boost.js?v=11"></script>
+  <script src="js/fishing.js?v=11"></script>
+  <script src="js/save.js?v=11"></script>
+  <script src="js/progress.js?v=11"></script>
+  <script src="js/net.js?v=11"></script>
+  <script src="js/admin.js?v=11"></script>
+  <script src="js/account.js?v=11"></script>
+  <script src="js/gate.js?v=11"></script>
+  <script src="js/controls.js?v=11"></script>
+  <script src="js/fishart.js?v=11"></script>
+  <script src="js/props.js?v=11"></script>
+  <script src="js/portrait.js?v=11"></script>
+  <script src="js/sky.js?v=11"></script>
+  <script src="js/water.js?v=11"></script>
+  <script src="js/post.js?v=11"></script>
+  <script src="js/world.js?v=11"></script>
+  <script src="js/sound.js?v=11"></script>
+  <script src="js/show.js?v=11"></script>
+  <script src="js/ui.js?v=11"></script>
+  <script src="js/main.js?v=11"></script>
 </body>
 </html>

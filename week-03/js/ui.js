@@ -209,11 +209,11 @@
 
   function say(f) {
     const left = f.dir > 0, side = left ? '왼쪽' : '오른쪽'; // 달아나는 반대쪽으로 버틴다
-    if (f.mood === 'jump') return f.jumpT < 0 ? ['뛴다! 손을 놔', 'jump'] : ['놓고 기다려', 'jump'];
-    if (f.mood === 'tired') return ['지쳤다! 쭉 감아', 'good'];
+    if (f.mood === 'jump') return f.jumpT < 0 ? ['뛴다! 놔!', 'jump'] : ['놓고 기다려', 'jump'];
+    if (f.mood === 'tired') return ['지쳤다! 감아!', 'good'];
     if (f.mood === 'run') return [f.surged && f.stamina <= .26 ? `마지막 힘이야! ${side}으로` : `${side}으로 버텨!`, f.strain > 0 ? 'bad' : 'run'];
-    if (f.strain > 0 || f.tension > .88) return ['끊어지겠어! 놓아', 'bad'];
-    if (f.tension < .12) return ['감아! 빠지겠어', 'bad'];
+    if (f.strain > 0 || f.tension > .88) return ['끊어진다! 놔!', 'bad'];
+    if (f.tension < .12) return ['빠진다! 감아!', 'bad'];
     return ['', ''];
   }
 
@@ -264,7 +264,7 @@
     const news = unlocks.slice(0, 4), more = unlocks.length - news.length;
     $('levelUp').replaceChildren(
       with_(el('p', 'level-no'), el('small', '', '레벨'), el('b', '', String(level))),
-      with_(el('div'), el('strong', '', '레벨이 올랐어'), with_(el('ul'), ...news.map(n => el('li', '', n)), more > 0 && el('li', '', `그리고 ${more}가지 더`))));
+      with_(el('div'), el('strong', '', '레벨 업!'), with_(el('ul'), ...news.map(n => el('li', '', n)), more > 0 && el('li', '', `외 ${more}개`))));
     show('levelUp', false);
     void $('levelUp').offsetWidth;
     show('levelUp', true);
@@ -376,7 +376,7 @@
   // 관리자 낚싯대는 관리자에게만, 막대의 끝을 정할 때도 뺀다
   const LISTS = { rod: DATA.rods.filter(r => !r.adminOnly), reel: DATA.reels, bait: DATA.baits, hat: DATA.hats, float: DATA.floats };
   const stock = (kind, admin) => (kind === 'rod' && admin ? DATA.rods : LISTS[kind]);
-  const gifts = x => [x.haul > 1 && `감기 ×${x.haul}`, ...(x.boost ? Boost.label(x.boost).split(' · ') : [])].filter(Boolean);
+  const gifts = x => [x.haul > 1 && `감기 ×${x.haul}`, ...(x.boost ? Boost.label(x.boost).split(', ') : [])].filter(Boolean);
   const KINDS = { rod: '낚싯대', reel: '릴', bait: '미끼', hat: '모자', float: '찌' };
   const best = Object.fromEntries(Object.entries(STATS).map(([kind, rows]) => [kind,
     Object.fromEntries(rows.map(([k]) => [k, Math.max(...LISTS[kind].map(x => Progress.stats(kind, x.id, Progress.MAX_PLUS)[k]))]))]));
@@ -416,7 +416,7 @@
         mark(c, { key: 'fish' + k.name });
         c.style.setProperty('--tier', tier.color);
         return with_(c, fishArt(k, { dark: !got, shiny: got && got.shiny }), got && got.shiny && icon('star'), el('strong', '', got ? k.name : '???'),
-          el('i', '', tier.name), el('small', '', got ? `${got.count}마리, 최대 ${got.maxCm}cm` : habits(k, p).join(', ') || '아직 못 만남'));
+          el('i', '', tier.name), el('small', '', got ? `${got.count}마리, 최대 ${got.maxCm}cm` : habits(k, p).join(', ') || '아직 못 잡음'));
       }))
     ]).filter(Boolean));
     return [
@@ -431,7 +431,7 @@
     const box = with_(el('aside', dexPick ? 'dex-detail picked' : 'dex-detail'), fishArt(k, { dark: !got, shiny: got && got.shiny, w: 520, h: 230 }));
     box.style.setProperty('--tier', tier.color);
     const row = (a, b) => with_(el('div'), el('dt', '', a), el('dd', '', b));
-    box.append(with_(el('div', 'detail-text'), with_(el('p', 'rarity'), el('b', '', tier.name), el('span', '', p.name)), el('h4', '', got ? k.name : '아직 못 만난 물고기')));
+    box.append(with_(el('div', 'detail-text'), with_(el('p', 'rarity'), el('b', '', tier.name), el('span', '', p.name)), el('h4', '', got ? k.name : '아직 못 잡은 물고기')));
     if (got) {
       // 잡힐 수 있는 크기 가운데 내 기록이 어디쯤인지
       const at = Math.max(0, Math.min(1, (got.maxCm - k.minCm) / (k.maxCm - k.minCm))), scale = el('div', 'scale');
@@ -450,7 +450,7 @@
     const head = with_(el('div', 'bag-head'),
       with_(el('div'), with_(el('p', 'bag-count'), el('b', '', String(save.bag.length)), ` / ${Progress.BAG_MAX}마리`), with_(el('span', 'bar'), wide(el('u', save.bag.length >= Progress.BAG_MAX ? 'full' : ''), save.bag.length / Progress.BAG_MAX))),
       sale && with_(el('p', 'sale'), icon('market'), `오늘 시세: ${sale.name} 고기 +${Math.round((market.rate - 1) * 100)}%`), all);
-    if (!save.bag.length) return [head, with_(el('div', 'empty'), icon('bag'), el('strong', '', '살림망이 비었어'), lead('낚은 물고기가 여기 담겨. 모아 뒀다가 시세 좋은 날 팔아 봐.'))];
+    if (!save.bag.length) return [head, with_(el('div', 'empty'), icon('bag'), el('strong', '', '살림망이 비었어'), lead('시세가 오른 곳에서 잡은 고기는 더 비싸게 팔려.'))];
     // 네 자리부터는 '팔기' 를 빼야 값이 단추에 다 들어간다
     const slots = save.bag.slice().reverse().map(b => {
       const tier = DATA.rarity[b.rarity], up = market && market.place === b.place, big = b.grade >= 3;
@@ -459,7 +459,7 @@
       const keep = mark(button('', () => onLock(b.u), 'round'), { lock: b.u });
       keep.append(icon(b.lock ? 'lock' : 'unlock'));
       keep.setAttribute('aria-label', b.lock ? '잠금 풀기' : '잠그기');
-      keep.title = b.lock ? '잠금 풀기' : '잠그면 모두 팔기에서 빠져';
+      keep.title = b.lock ? '잠금 풀기' : '모두 팔기에서 빼기';
       return with_(s, fishArt(Progress.kindOf(b.name), { shiny: b.shiny }), with_(el('p'), el('strong', '', b.name), el('span', big ? 'grade big' : 'grade', DATA.grades[b.grade].name)),
         el('small', '', `${b.shiny ? '반짝이 ' : ''}${tier.name}, ${b.cm}cm`),
         with_(el('div', 'slot-act'), keep, mark(with_(button('', () => onSell(b.u), up ? 'up' : ''), el('i', 'coin'), el('b', '', won(Progress.price(b, market))), Progress.price(b, market) < 1000 && el('span', '', '팔기')), { sell: b.u })));
@@ -474,7 +474,7 @@
   const wearing = look => ({ ...look, hat: tryHat || look.hat });
   const hatName = id => DATA.hats.find(h => h.id === id).name;
   function mirror(look, tip) {
-    return with_(mark(el('section', 'me'), { key: 'me' }), el('canvas'), with_(el('div'), el('strong', '', '내 모습'), el('b', '', (tryHat && tryHat !== look.hat ? '입어 보는 중: ' : '') + hatName(wearing(look).hat)), el('small', '', tip)));
+    return with_(mark(el('section', 'me'), { key: 'me' }), el('canvas'), with_(el('div'), el('strong', '', '내 캐릭터'), el('b', '', (tryHat && tryHat !== look.hat ? '입어 보는 중: ' : '') + hatName(wearing(look).hat)), el('small', '', tip)));
   }
   function reflect() {
     const c = $('panelBody').querySelector('.me canvas');
@@ -493,7 +493,7 @@
     const forge = kind => {
       const g = now[kind], item = DATA[kind + 's'].find(x => x.id === g.id), cost = Progress.upgradeCost(kind, g.id, g.plus), next = cost === null ? null : Progress.stats(kind, g.id, g.plus + 1);
       const go = mark(button('', () => onUpgrade(kind, g.id), 'buy' + (cost !== null && !free && save.coins < cost ? ' poor' : '')), { upgrade: kind });
-      if (cost === null) { go.disabled = true; go.append(el('span', '', item.forge ? '끝까지 강화했어' : '더 강해질 데가 없어')); }
+      if (cost === null) { go.disabled = true; go.append(el('span', '', '최대 강화')); }
       else go.append(icon('up'), el('span', '', '강화'), el('i', 'coin'), el('b', '', won(cost)));
       const perks = [5, Progress.MAX_PLUS].map(n => [n, Progress.perk(kind, n)]).filter(p => p[1]);
       return with_(mark(el('section', 'forge'), { key: 'forge' + kind }),
@@ -509,7 +509,7 @@
       b.setAttribute('aria-pressed', used);
       return with_(b, art(FishArt.item(kind, x)), el('span', '', x.name + (plus ? ` +${plus}` : '')), el('small', '', used ? '쓰는 중' : kind === 'bait' ? baitTraits(x)[0] || '무난함' : '바꾸기'));
     })));
-    return [mirror(look, '남들에게 이렇게 보여. 끌면 돌아가'), with_(el('div', 'forges'), forge('rod'), forge('reel')), heading('가진 것 바꾸기'), ...Object.keys(KINDS).map(owned)];
+    return [mirror(look, '끌면 돌아가'), with_(el('div', 'forges'), forge('rod'), forge('reel')), heading('가진 것 바꾸기'), ...Object.keys(KINDS).map(owned)];
   }
 
   // ---- 상점 ----
@@ -527,7 +527,7 @@
   const charmArt = c => art(`<svg class="item-art" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHARM_ART[c.id] || CHARM_ART.luck}</svg>`);
   function shopPage({ save, onBuy, admin, free, charms, onCharm, look }) {
     const level = admin ? Infinity : Progress.level(save.xp).level, out = [];
-    out.push(mark(heading('부적', '10분 동안, 또 사면 시간이 늘어나'), { key: 'hcharm' }));
+    out.push(mark(heading('부적', '10분씩, 겹쳐 쓰기 가능'), { key: 'hcharm' }));
     out.push(with_(mark(el('div', 'goods'), { key: 'goodscharm' }), ...DATA.charms.map(c => {
       const left = Math.ceil(((charms[c.id] || 0) - Date.now()) / 60000), b = mark(button('', () => onCharm(c.id), !free && save.coins < c.price ? 'buy poor' : 'buy'), { charm: c.id });
       b.append(el('i', 'coin'), el('b', '', won(c.price)));
@@ -536,8 +536,8 @@
     })));
     for (const kind of Object.keys(KINDS)) {
       const mine = LISTS[kind].filter(x => save.own[kind].includes(x.id)).length;
-      out.push(mark(heading(KINDS[kind] + (kind === 'hat' ? ' (다른 사람에게 보여)' : ''), `${mine}/${LISTS[kind].length}`), { key: 'h' + kind }));
-      if (kind === 'hat') out.push(mirror(look, '모자 그림에 마우스를 올리거나 누르면 써 볼 수 있어. 끌면 돌아가'));
+      out.push(mark(heading(KINDS[kind] + (kind === 'hat' ? '' : ''), `${mine}/${LISTS[kind].length}`), { key: 'h' + kind }));
+      if (kind === 'hat') out.push(mirror(look, '모자를 누르면 써 볼 수 있어'));
       out.push(with_(mark(el('div', STATS[kind] ? 'goods big' : kind === 'bait' ? 'goods' : 'goods small'), { key: 'goods' + kind }), ...stock(kind, admin).map(x => {
         const own = save.own[kind].includes(x.id), used = save.use[kind] === x.id, locked = !own && level < (x.lv || 1), poor = !own && !locked && !free && save.coins < x.price;
         const b = mark(button('', () => onBuy(kind, x.id), used ? 'on' : own ? '' : locked ? 'lock' : poor ? 'buy poor' : 'buy'), { item: `${kind}:${x.id}` });
@@ -586,15 +586,15 @@
     const luck = surprise && root.Boost && Boost.label(surprise);
     return [
       with_(el('section', contest.active ? 'contest on' : 'contest'), icon('rank'),
-        with_(el('div'), el('strong', '', contest.active ? '대어 대회 진행 중' : '다음 대어 대회'), el('small', '', contest.active ? '가장 큰 물고기를 낚은 사람이 300 코인' : '10분마다 3분 동안 열려. 1등은 300 코인')), el('b', '', clock(contest.left))),
+        with_(el('div'), el('strong', '', contest.active ? '대어 대회 진행 중' : '다음 대어 대회'), el('small', '', contest.active ? '제일 큰 고기 잡으면 300 코인' : '10분마다 3분씩. 1등 300 코인')), el('b', '', clock(contest.left))),
       luck && with_(el('section', surprise.active ? 'contest on' : 'contest'), icon('gift'),
         with_(el('div'), el('strong', '', surprise.active ? '깜짝 이벤트 진행 중' : '다음 깜짝 이벤트'), el('small', '', `${luck}, 5분 동안`)), el('b', '', clock(surprise.left))),
       with_(el('div', 'boards'),
-        with_(el('div'), heading('이번 대회 순위'), list(board, contest.active ? '아직 기록이 없어. 지금 낚으면 1등!' : '대회가 열리면 여기에 순위가 떠.')),
-        with_(el('div'), heading('이 낚시터 최대어'), list(top, '접속한 동안 낚은 것 가운데 제일 큰 것이 남아.'))),
+        with_(el('div'), heading('이번 대회 순위'), list(board, contest.active ? '아직 아무도 못 잡았어' : '아직 대회 전이야')),
+        with_(el('div'), heading('이 낚시터 최대어'), list(top, '아직 기록이 없어'))),
       heading('내 기록'),
       with_(el('dl', 'mine-stats'), stat('낚은 물고기', `${won(s.total)}마리`), stat('월척 이상', `${won(s.big || 0)}마리`), stat('반짝이', `${won(s.shiny || 0)}마리`), stat('완벽한 챔질', `${won(s.perfect)}번`),
-        stat('받아넘긴 점프', `${won(s.dodge || 0)}번`), stat('판 물고기', `${won(s.sold || 0)}마리`), stat('번 코인', won(s.earned)), stat('대회 우승', `${won(s.wins)}번`))
+        stat('버틴 점프', `${won(s.dodge || 0)}번`), stat('판 물고기', `${won(s.sold || 0)}마리`), stat('번 코인', won(s.earned)), stat('대회 우승', `${won(s.wins)}번`))
     ];
   }
 
@@ -616,9 +616,9 @@
   const allFish = first => [['', first], ...DATA.places.map(p => [p.name, DATA.fish[p.id].map(k => [k.name, `${k.name} (${DATA.rarity[k.rarity].name})`])])];
 
   // 글 한 줄 + 단추들. acts: [[이름, 누르면], ...] Enter 는 첫 단추
-  function entry(id, hint, acts, key) {
+  function entry(id, hint, acts, key, max = 200) {
     const input = el('input'), form = el('form', 'code');
-    Object.assign(input, { id, placeholder: hint, maxLength: 200, autocomplete: 'off', value: key ? draft[key] : '' });
+    Object.assign(input, { id, placeholder: hint, maxLength: max, autocomplete: 'off', value: key ? draft[key] : '' });
     input.oninput = e => { e.target.sent = false; if (key) draft[key] = e.target.value; };
     // 다시 그려도 살아남는 것은 화면에 있는 입력칸이다. 그쪽을 읽는다
     const run = act => {
@@ -651,12 +651,13 @@
     return [
       with_(el('div', 'settings'),
         data.account && line('계정', with_(el('div', 'who'), el('b', '', data.account), button('로그아웃', data.onLogout))),
+        data.account && line('닉네임 변경', entry('renameLine', '새 닉네임', [['변경', data.onRename]], '', 12)),
         choice('조작법', 'control', [['auto', '자동'], ['pc', 'PC'], ['touch', '모바일']]),
         choice('그래픽', 'quality', [['auto', '자동'], ['best', '최고'], ['high', '높음'], ['low', '낮음']]),
         slider('소리 크기', 'volume', 0, 1, .05, n => `${Math.round(n * 100)}%`),
         choice('음악', 'music', onOff),
         choice('배경음', 'ambient', onOff),
-        slider('마우스·터치 감도', 'sens', .4, 2.2, .1, n => `×${n.toFixed(1)}`),
+        slider('시점 감도', 'sens', .4, 2.2, .1, n => `×${n.toFixed(1)}`),
         ...(data.admin ? [
           line('무한 코인', seg(onOff, data.free, on => { if (on !== data.free) data.onFree(); }, v => ({ admin: 'set-free:' + v }))),
           line('무한 레벨', seg(onOff, data.god.endless, on => data.onGod('endless', on), v => ({ admin: 'set-endless:' + v }))),
@@ -673,9 +674,9 @@
   // ---- 관리자 ----
   // 다시 그려도 고르던 것과 쓰던 글이 남게 여기 둔다
   const draft = { voice: '', rod: 'galaxy', fish: '', place: 'sea', luck: 5, coin: 1, xp: 1, bite: 1, big: 1, shiny: 1, m: 10, minutes: 10, notice: '', gift: '10000' };
-  const PRESETS = [['행운 폭발', { luck: 5 }], ['황금 어장', { coin: 3 }], ['경험치 잔치', { xp: 3 }], ['입질 폭풍', { bite: 3 }], ['대물의 날', { big: 5 }], ['별 헤는 밤', { shiny: 10 }], ['전부 다', { luck: 5, coin: 3, xp: 3, bite: 3, big: 3, shiny: 3 }], ['신의 축복', { luck: 100, coin: 10, xp: 10, bite: 10, big: 10, shiny: 10 }]];
+  const PRESETS = [['행운 데이', { luck: 5 }], ['코인 데이', { coin: 3 }], ['경험치 데이', { xp: 3 }], ['입질 데이', { bite: 3 }], ['대물 데이', { big: 5 }], ['반짝이 데이', { shiny: 10 }], ['전부 다', { luck: 5, coin: 3, xp: 3, bite: 3, big: 3, shiny: 3 }], ['최대로', { luck: 100, coin: 10, xp: 10, bite: 10, big: 10, shiny: 10 }]];
 
-  const SIZES = [[.4, '꼬마'], [1, '보통'], [2.5, '거인'], [6, '산만 한 거인']];
+  const SIZES = [[.4, '꼬마'], [1, '보통'], [2.5, '거인'], [6, '초대형']];
 
   function adminPage(data) {
     if (!data.admin) return [lead('관리자만 볼 수 있어')];
@@ -698,7 +699,7 @@
     const gift = (to, what) => { if (what) data.onGift(to, what); };
     const lucky = { luck: 5, m: 10 };
     return [
-      heading('신의 힘'),
+      heading('내 능력'),
       chips(act(god.all ? '신 모드 끄기' : '신 모드 한 번에 켜기', 'god', () => data.onGodMode(), god.all ? 'selected' : 'buy'),
         act('장비 전부 해금', 'unlock', () => data.onUnlock()), act('도감 전부 채우기', 'dex', () => data.onDex()), act('과제 바로 끝내기', 'quests', () => data.onQuests()), act('가진 장비 전부 +10', 'forge', () => data.onForge())),
       rows(
@@ -717,13 +718,13 @@
         line('걷는 속도', pick(times([1, 2, 3, 5]), god.speed, n => data.onGod('speed', n), 'speed'))),
       heading('모두에게 보여 주기', '모든 낚시터'),
       chips(...[['fireworks', '불꽃놀이'], ['coins', '코인 비'], ['fish', '물고기 비'], ['hearts', '하트 비'], ['petals', '꽃비'], ['meteor', '유성우'], ['lightning', '번개'], ['quake', '지진']].map(([kind, name]) => act(name, 'show:' + kind, () => data.onShow(kind)))),
-      entry('voiceLine', '하늘에서 울릴 말', [['하늘의 목소리', (value, input) => { data.onVoice(value); input.value = draft.voice = ''; }]], 'voice'),
+      entry('voiceLine', '화면에 크게 띄울 말', [['크게 띄우기', (value, input) => { data.onVoice(value); input.value = draft.voice = ''; }]], 'voice'),
       chips(act('모든 낚시터 사람을 여기로 소환', 'summon-world', () => data.onSummon('', true)), act('모든 낚시터에 코인 선물', 'gift-world', () => { const what = amount(); if (what) data.onGift('', what, true); }),
         act('모든 낚시터에 고른 낚싯대', 'rod-world', () => data.onGift('', { rod: draft.rod }, true))),
-      rows(line('다 같이 여행 보내기', with_(el('div', 'code'), choose('sendPlace', DATA.places.map(p => [p.id, p.name]), draft.place, v => { draft.place = v; }), act('모두 보내기', 'send-world', () => data.onSend(draft.place))))),
+      rows(line('전부 다른 낚시터로', with_(el('div', 'code'), choose('sendPlace', DATA.places.map(p => [p.id, p.name]), draft.place, v => { draft.place = v; }), act('모두 보내기', 'send-world', () => data.onSend(draft.place))))),
       heading('이벤트', '모든 낚시터'),
       with_(el('section', running ? 'contest on' : 'contest'), icon('gift'), with_(el('div'), el('strong', '', running ? '이벤트 진행 중' : '꺼져 있어'),
-        el('small', '', running || '배수를 고르고 시작을 누르면 모두에게 걸려. 늦게 들어온 사람도 받아.')), running && event.left ? el('b', '', clock(event.left)) : null),
+        el('small', '', running || '지금 접속한 사람, 나중에 들어온 사람 모두 적용돼.')), running && event.left ? el('b', '', clock(event.left)) : null),
       with_(el('div', 'chips'), ...PRESETS.map(([name, spec], i) => act(name, 'preset:' + i, () => { Object.assign(draft, Boost.none(), spec); redraw(); }))),
       rows(
         line('행운 (희귀 이상)', pick(times([1, 2, 5, 10, 50, 100]), draft.luck, n => set('luck', n), 'luck')),
@@ -736,7 +737,7 @@
         with_(el('div', 'setting acts'),
           act('이벤트 시작', 'event', () => (Boost.label(draft) ? data.onEvent({ luck: draft.luck, coin: draft.coin, xp: draft.xp, bite: draft.bite, big: draft.big, shiny: draft.shiny, m: draft.m }) : toast('배수를 하나는 골라 줘')), 'buy'),
           running && act('이벤트 끄기', 'event-stop', () => data.onEvent(null)))),
-      heading('하늘과 대회', '모든 낚시터'),
+      heading('날씨, 대회', '모든 낚시터'),
       rows(
         line('날씨', pick([['auto', '자동'], ['clear', '맑음'], ['cloudy', '흐림'], ['rain', '비'], ['fog', '안개']], now.weather, weather => setSky({ weather }), 'weather')),
         line('시간대', pick([['auto', '자동'], ['dawn', '새벽'], ['day', '낮'], ['dusk', '노을'], ['night', '밤']], now.time, time => setSky({ time }), 'time')),
@@ -753,7 +754,7 @@
         line('선물할 낚싯대', choose('giftRod', LISTS.rod.map(r => [r.id, r.name]), draft.rod, v => { draft.rod = v; })),
         line('물게 해 줄 물고기 (10분)', with_(el('div', 'code'), choose('giftFish', allFish('고르기'), draft.fish, v => { draft.fish = v; }), act('모두에게', 'fish-all', () => (draft.fish ? gift('', { fish: draft.fish, m: 10 }) : toast('물고기를 먼저 골라 줘'))))),
         line('모두의 몸 크기 (10분)', chips(...SIZES.map(([n, name]) => act(name, 'size-all:' + n, () => data.onSize('', n))))),
-        line('말 막기·내보내기 시간', pick(minutes, draft.minutes, n => set('minutes', n), 'minutes'))),
+        line('말 막기, 내보내기 시간', pick(minutes, draft.minutes, n => set('minutes', n), 'minutes'))),
       with_(el('div', 'crowd'), ...(crowd.length ? crowd.map(p => mark(with_(el('div', 'person'), el('strong', '', p.nick), el('small', '', `Lv.${p.level}`), with_(el('div', 'chips'),
         act('코인 주기', 'coin-gift', () => gift(p.id, amount())), act('행운 ×5', 'luck-gift', () => gift(p.id, lucky)),
         act('낚싯대 주기', 'rod-gift', () => gift(p.id, { rod: draft.rod })), act('레벨 +10', 'up-gift', () => gift(p.id, { up: 10 })),
@@ -767,8 +768,8 @@
         toggle('자동 낚시', 'robot', data.robot, () => data.onRobot()),
         line('낚을 물고기 고르기', choose('wantFish', allFish('아무거나'), data.want, v => data.onWant(v))),
         line('내 행운', pick(times([1, 2, 5, 10, 50, 100]), data.myLuck, n => data.onMyLuck(n), 'my-luck')),
-        line('내 코인 정하기', entry('coinLine', `지금 ${data.free ? '무한' : won(save.coins)} · "무한"도 돼`, [['적용', data.onCoins]])),
-        line('내 레벨 정하기', entry('levelLine', `지금 ${god.endless ? '무한' : won(Progress.level(save.xp).level)} · "무한"도 돼`, [['적용', data.onLevel]])),
+        line('내 코인 정하기', entry('coinLine', `지금 ${data.free ? '무한' : won(save.coins)} ("무한" 가능)`, [['적용', data.onCoins]])),
+        line('내 레벨 정하기', entry('levelLine', `지금 ${god.endless ? '무한' : won(Progress.level(save.xp).level)} ("무한" 가능)`, [['적용', data.onLevel]])),
         with_(el('div', 'setting acts'), act('채팅 지우기', 'clear', () => data.onAdmin('clear')), act('관리자 끄기', 'drop', () => data.onDrop())))
     ];
   }

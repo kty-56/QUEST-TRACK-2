@@ -3,11 +3,11 @@
   'use strict';
   // lv: 이 레벨부터 갈 수 있다, pay: 물고기 값 배수, hard: 물고기 힘에 더하는 값, snow: 비가 눈으로 온다
   const places = [
-    { id: 'lake', name: '거울 호수', desc: '산에 둘러싸인 잔잔한 물', lv: 1, pay: 1, hard: 0 },
-    { id: 'river', name: '여울 강', desc: '단풍 사이로 흐르는 물살', lv: 1, pay: 1.05, hard: .02 },
-    { id: 'reservoir', name: '갈대 저수지', desc: '둑과 갈대, 긴 노을', lv: 1, pay: 1.05, hard: .02 },
-    { id: 'sea', name: '등대 바다', desc: '파도와 등대, 대물의 바다', lv: 1, pay: 1.15, hard: .05 },
-    { id: 'glacier', name: '설산 빙호', desc: '눈과 오로라, 값비싼 찬물 고기', lv: 8, pay: 1.6, hard: .1, snow: true }
+    { id: 'lake', name: '거울 호수', desc: '처음이면 여기부터', lv: 1, pay: 1, hard: 0 },
+    { id: 'river', name: '여울 강', desc: '물살이 있어서 조금 어렵다', lv: 1, pay: 1.05, hard: .02 },
+    { id: 'reservoir', name: '갈대 저수지', desc: '값을 조금 더 쳐 준다', lv: 1, pay: 1.05, hard: .02 },
+    { id: 'sea', name: '등대 바다', desc: '어종이 제일 많다', lv: 1, pay: 1.15, hard: .05 },
+    { id: 'glacier', name: '설산 빙호', desc: '비싼 대신 고기가 힘이 세다', lv: 8, pay: 1.6, hard: .1, snow: true }
   ];
 
   // 등급: 0 은 고물. str 은 당기는 힘, pool 은 지칠 때까지 버티는 양
@@ -33,7 +33,7 @@
   const styles = {
     steady: { name: '묵직한 고기', tip: '꾸준히 감으면 지친다' },
     dart: { name: '날쌘 고기', tip: '방향이 자꾸 바뀐다' },
-    dive: { name: '파고드는 고기', tip: '길게 처박으니 줄을 내줘라' },
+    dive: { name: '파고드는 고기', tip: '밑으로 처박으면 줄을 풀어라' },
     jump: { name: '뛰는 고기', tip: '뛰어오르면 손을 놓아라' }
   };
 
@@ -190,67 +190,67 @@
   const rods = [
     { id: 'bamboo', name: '대나무 낚싯대', price: 0, lv: 1, power: 1, cast: 1, luck: 0, forge: [150, 10000], color: '#b48a4a', desc: '처음 쓰는 낚싯대' },
     { id: 'glass', name: '유리섬유 낚싯대', price: 700, lv: 2, power: 1.1, cast: 1.05, luck: .02, forge: [280, 11000], color: '#5f8f6a', desc: '대나무보다 조금 더 질기다' },
-    { id: 'carbon', name: '카본 낚싯대', price: 2200, lv: 3, power: 1.25, cast: 1.1, luck: .04, forge: [500, 14000], color: '#2f3b44', desc: '더 질기고 조금 더 멀리' },
-    { id: 'hunter', name: '사냥꾼 낚싯대', price: 3200, lv: 4, power: 1.3, cast: 1.2, luck: .04, forge: [900, 14200], color: '#5a6b2f', desc: '짧고 굵어서 힘으로 버틴다' },
+    { id: 'carbon', name: '카본 낚싯대', price: 2200, lv: 3, power: 1.25, cast: 1.1, luck: .04, forge: [500, 14000], color: '#2f3b44', desc: '유리섬유보다 질기고 멀리 나간다' },
+    { id: 'hunter', name: '사냥꾼 낚싯대', price: 3200, lv: 4, power: 1.3, cast: 1.2, luck: .04, forge: [900, 14200], color: '#5a6b2f', desc: '카본보다 멀리 나간다' },
     { id: 'swift', name: '번개 낚싯대', price: 4200, lv: 5, power: 1.3, cast: 1.1, luck: .05, haul: 1.35, forge: [1200, 14500], color: '#d8c23a', desc: '줄이 1.35배 빨리 감긴다' },
-    { id: 'long', name: '원투 낚싯대', price: 5400, lv: 6, power: 1.4, cast: 1.5, luck: .07, forge: [1600, 15000], color: '#3f6fa8', desc: '누구보다 멀리 던진다' },
-    { id: 'pro', name: '프로 낚싯대', price: 8000, lv: 9, power: 1.6, cast: 1.2, luck: .1, forge: [2600, 15500], color: '#1f5f8a', desc: '큰 물고기도 거뜬' },
+    { id: 'long', name: '원투 낚싯대', price: 5400, lv: 6, power: 1.4, cast: 1.5, luck: .07, forge: [1600, 15000], color: '#3f6fa8', desc: '원투용. 아주 멀리 나간다' },
+    { id: 'pro', name: '프로 낚싯대', price: 8000, lv: 9, power: 1.6, cast: 1.2, luck: .1, forge: [2600, 15500], color: '#1f5f8a', desc: '큰 고기가 걸려도 잘 버틴다' },
     { id: 'clover', name: '네잎클로버 낚싯대', price: 13000, lv: 10, power: 1.6, cast: 1.15, luck: .1, boost: { luck: 1.5 }, forge: [4000, 15500], color: '#3f9a4a', desc: '귀한 고기가 1.5배 잘 문다' },
     { id: 'merchant', name: '상인의 낚싯대', price: 17000, lv: 12, power: 1.65, cast: 1.15, luck: .1, boost: { coin: 1.4 }, forge: [5000, 15500], color: '#a8742c', desc: '물고기 값을 1.4배 받는다' },
     { id: 'scholar', name: '학자의 낚싯대', price: 17000, lv: 12, power: 1.65, cast: 1.15, luck: .1, boost: { xp: 1.6 }, forge: [5000, 15500], color: '#7a5fb0', desc: '경험치를 1.6배 받는다' },
     { id: 'crystal', name: '수정 낚싯대', price: 24000, lv: 14, power: 1.8, cast: 1.25, luck: .12, glow: true, boost: { shiny: 3 }, forge: [7000, 16000], color: '#7fd6e8', desc: '반짝이가 3배 자주 보인다' },
-    { id: 'legend', name: '용비늘 낚싯대', price: 30000, lv: 18, power: 2.1, cast: 1.35, luck: .2, forge: [10000, 15000], color: '#b8862b', desc: '전설을 끌어올리는 낚싯대' },
-    { id: 'abyss', name: '심해 낚싯대', price: 55000, lv: 20, power: 2.3, cast: 1.35, luck: .2, boost: { big: 2 }, forge: [12000, 20000], color: '#1c2f5c', desc: '큰 놈만 골라 문다' },
+    { id: 'legend', name: '용비늘 낚싯대', price: 30000, lv: 18, power: 2.1, cast: 1.35, luck: .2, forge: [10000, 15000], color: '#b8862b', desc: '전설 등급 잡을 때 쓴다' },
+    { id: 'abyss', name: '심해 낚싯대', price: 55000, lv: 20, power: 2.3, cast: 1.35, luck: .2, boost: { big: 2 }, forge: [12000, 20000], color: '#1c2f5c', desc: '큰 고기가 2배 잘 문다' },
     { id: 'frost', name: '서리꽃 낚싯대', price: 85000, lv: 22, power: 2.35, cast: 1.35, luck: .22, glow: true, boost: { bite: 1.7 }, forge: [14000, 24000], color: '#9fd8ea', desc: '입질이 1.7배 빨리 온다' },
-    { id: 'thunder', name: '천둥 낚싯대', price: 110000, lv: 24, power: 2.5, cast: 1.4, luck: .22, haul: 1.5, glow: true, boost: { xp: 1.5 }, forge: [16000, 28000], color: '#f0d84a', desc: '번개처럼 감기고 경험치 1.5배' },
+    { id: 'thunder', name: '천둥 낚싯대', price: 110000, lv: 24, power: 2.5, cast: 1.4, luck: .22, haul: 1.5, glow: true, boost: { xp: 1.5 }, forge: [16000, 28000], color: '#f0d84a', desc: '1.5배 빨리 감기고 경험치도 1.5배' },
     { id: 'solar', name: '태양 낚싯대', price: 160000, lv: 26, power: 2.7, cast: 1.4, luck: .25, glow: true, haul: 1.1, boost: { luck: 2, coin: 1.3 }, forge: [20000, 34000], color: '#e8742a', desc: '행운 2배, 물고기 값 1.3배' },
     { id: 'moon', name: '달빛 낚싯대', price: 240000, lv: 28, power: 2.9, cast: 1.45, luck: .28, glow: true, boost: { luck: 2.5, shiny: 3 }, forge: [24000, 44000], color: '#c9d4ff', desc: '행운 2.5배, 반짝이 3배' },
-    { id: 'galaxy', name: '은하수 낚싯대', price: 400000, lv: 32, power: 3.2, cast: 1.5, luck: .3, glow: true, haul: 1.2, boost: { luck: 3, big: 2, bite: 1.4, coin: 1.5 }, forge: [30000, 60000], color: '#8a5fe0', desc: '행운 3배, 큰 놈, 빠른 입질, 값 1.5배' },
-    { id: 'phoenix', name: '불사조 낚싯대', price: 750000, lv: 36, power: 3.6, cast: 1.55, luck: .35, haul: 1.3, glow: true, boost: { luck: 4, coin: 2, bite: 1.5 }, forge: [45000, 90000], color: '#ff6a2a', desc: '행운 4배, 값 2배, 빠른 입질' },
-    { id: 'abysslord', name: '심연의 왕', price: 1600000, lv: 45, power: 4.2, cast: 1.6, luck: .4, haul: 1.4, glow: true, boost: { luck: 6, big: 3, coin: 2.5, xp: 2, shiny: 4 }, forge: [80000, 160000], color: '#3a2a6e', desc: '바다 밑바닥에서 건진 단 하나의 낚싯대' },
+    { id: 'galaxy', name: '은하수 낚싯대', price: 400000, lv: 32, power: 3.2, cast: 1.5, luck: .3, glow: true, haul: 1.2, boost: { luck: 3, big: 2, bite: 1.4, coin: 1.5 }, forge: [30000, 60000], color: '#8a5fe0', desc: '행운 3배, 대물 2배, 값 1.5배' },
+    { id: 'phoenix', name: '불사조 낚싯대', price: 750000, lv: 36, power: 3.6, cast: 1.55, luck: .35, haul: 1.3, glow: true, boost: { luck: 4, coin: 2, bite: 1.5 }, forge: [45000, 90000], color: '#ff6a2a', desc: '행운 4배, 값 2배, 입질 1.5배' },
+    { id: 'abysslord', name: '심연의 왕', price: 1600000, lv: 45, power: 4.2, cast: 1.6, luck: .4, haul: 1.4, glow: true, boost: { luck: 6, big: 3, coin: 2.5, xp: 2, shiny: 4 }, forge: [80000, 160000], color: '#3a2a6e', desc: '행운 6배, 대물 3배, 값 2.5배' },
     { id: 'admin', name: '관리자의 낚싯대', price: 0, lv: 1, power: 12, cast: 1.6, luck: 1, glow: true, haul: 2.6, adminOnly: true, tough: true, boost: { luck: 20, big: 5, bite: 5, coin: 5, xp: 5 }, color: '#ff3d6e', desc: '줄이 절대 안 끊어진다. 행운 20배, 나머지 5배' }
   ];
 
   // 부적: 10분 동안 걸리는 배수. 겹쳐 쓸 수 있고, 또 사면 시간이 늘어난다
   const charms = [
-    { id: 'luck', name: '행운의 부적', price: 900, color: '#3f9a4a', boost: { luck: 2 }, desc: '10분 동안 귀한 고기 2배' },
-    { id: 'bell', name: '입질 방울', price: 500, color: '#d8c23a', boost: { bite: 2 }, desc: '10분 동안 입질이 2배 빨리' },
-    { id: 'giant', name: '거인의 추', price: 700, color: '#5c6f8a', boost: { big: 3 }, desc: '10분 동안 큰 물고기가 잘 문다' },
-    { id: 'book', name: '낚시 비법서', price: 600, color: '#7a5fb0', boost: { xp: 2 }, desc: '10분 동안 경험치 2배' },
-    { id: 'incense', name: '황금 향로', price: 1000, color: '#c9962c', boost: { coin: 2 }, desc: '10분 동안 물고기 값 2배' },
-    { id: 'stardust', name: '별가루 병', price: 1500, color: '#5a78d8', boost: { shiny: 4 }, desc: '10분 동안 반짝이 4배' },
-    { id: 'storm', name: '폭풍의 부적', price: 4000, color: '#3f7f94', boost: { luck: 2, bite: 2, big: 2 }, desc: '10분 동안 행운·입질·대물 2배' },
-    { id: 'dragon', name: '용의 축복', price: 12000, color: '#a82a3a', boost: { luck: 4, coin: 2, xp: 2, shiny: 3 }, desc: '10분 동안 행운 4배, 값·경험치 2배, 반짝이 3배' }
+    { id: 'luck', name: '행운의 부적', price: 900, color: '#3f9a4a', boost: { luck: 2 }, desc: '귀한 고기 2배' },
+    { id: 'bell', name: '입질 방울', price: 500, color: '#d8c23a', boost: { bite: 2 }, desc: '입질 2배' },
+    { id: 'giant', name: '거인의 추', price: 700, color: '#5c6f8a', boost: { big: 3 }, desc: '대물 3배' },
+    { id: 'book', name: '낚시 비법서', price: 600, color: '#7a5fb0', boost: { xp: 2 }, desc: '경험치 2배' },
+    { id: 'incense', name: '황금 향로', price: 1000, color: '#c9962c', boost: { coin: 2 }, desc: '물고기 값 2배' },
+    { id: 'stardust', name: '별가루 병', price: 1500, color: '#5a78d8', boost: { shiny: 4 }, desc: '반짝이 4배' },
+    { id: 'storm', name: '폭풍의 부적', price: 4000, color: '#3f7f94', boost: { luck: 2, bite: 2, big: 2 }, desc: '행운, 입질, 대물 2배' },
+    { id: 'dragon', name: '용의 축복', price: 12000, color: '#a82a3a', boost: { luck: 4, coin: 2, xp: 2, shiny: 3 }, desc: '행운 4배, 값과 경험치 2배, 반짝이 3배' }
   ];
 
   // speed: 감는 속도, drag: 한계를 넘은 줄이 버티는 시간
   const reels = [
-    { id: 'basic', name: '기본 릴', price: 0, lv: 1, speed: 1, drag: 1, forge: [130, 9000], color: '#8a9399', desc: '느리지만 믿음직한 릴' },
-    { id: 'light', name: '경량 스피닝 릴', price: 1000, lv: 2, speed: 1.15, drag: 1.15, forge: [450, 13000], color: '#4f7f8f', desc: '가볍게 돌아가 빨리 감긴다' },
-    { id: 'copper', name: '구리 릴', price: 2600, lv: 4, speed: 1.2, drag: 1.25, forge: [900, 14000], color: '#b8713f', desc: '묵직하게 손에 감긴다' },
-    { id: 'marine', name: '바다 통릴', price: 5500, lv: 7, speed: 1.3, drag: 1.4, forge: [2300, 15000], color: '#2c4f7c', desc: '드랙이 줄을 지켜 준다' },
-    { id: 'turbo', name: '고속 릴', price: 11000, lv: 10, speed: 1.65, drag: 1.15, forge: [4000, 15000], color: '#c93a3a', desc: '버팀은 약해도 누구보다 빨리 감는다' },
-    { id: 'anchor', name: '닻줄 릴', price: 14000, lv: 11, speed: 1.3, drag: 2, forge: [5000, 15000], color: '#4a5560', desc: '한계를 넘어도 줄이 끈질기게 버틴다' },
-    { id: 'golden', name: '황금 전동 릴', price: 27000, lv: 15, speed: 1.5, drag: 1.7, forge: [9500, 14500], color: '#c99a35', desc: '전설의 힘도 받아 내는 릴' },
-    { id: 'titan', name: '티타늄 릴', price: 60000, lv: 20, speed: 1.6, drag: 2.2, forge: [13000, 22000], color: '#a8b8c4', desc: '가볍고 단단한 깊은 바다의 릴' },
-    { id: 'comet', name: '혜성 릴', price: 135000, lv: 25, speed: 1.9, drag: 2, forge: [17000, 32000], color: '#4aa8e0', desc: '꼬리를 끌며 줄을 빨아들인다' },
-    { id: 'dragon', name: '용의 심장 릴', price: 340000, lv: 32, speed: 2, drag: 2.7, forge: [28000, 60000], color: '#a82a3a', desc: '감을 때마다 맥박이 느껴진다' },
-    { id: 'eternal', name: '영원의 릴', price: 950000, lv: 42, speed: 2.4, drag: 3.3, forge: [60000, 120000], color: '#e8dcff', desc: '한 번도 멈춘 적이 없다는 릴' }
+    { id: 'basic', name: '기본 릴', price: 0, lv: 1, speed: 1, drag: 1, forge: [130, 9000], color: '#8a9399', desc: '처음 쓰는 릴' },
+    { id: 'light', name: '경량 스피닝 릴', price: 1000, lv: 2, speed: 1.15, drag: 1.15, forge: [450, 13000], color: '#4f7f8f', desc: '기본 릴보다 빨리 감긴다' },
+    { id: 'copper', name: '구리 릴', price: 2600, lv: 4, speed: 1.2, drag: 1.25, forge: [900, 14000], color: '#b8713f', desc: '경량 릴보다 조금 낫다' },
+    { id: 'marine', name: '바다 통릴', price: 5500, lv: 7, speed: 1.3, drag: 1.4, forge: [2300, 15000], color: '#2c4f7c', desc: '줄이 잘 안 끊긴다' },
+    { id: 'turbo', name: '고속 릴', price: 11000, lv: 10, speed: 1.65, drag: 1.15, forge: [4000, 15000], color: '#c93a3a', desc: '아주 빠른 대신 버팀은 약하다' },
+    { id: 'anchor', name: '닻줄 릴', price: 14000, lv: 11, speed: 1.3, drag: 2, forge: [5000, 15000], color: '#4a5560', desc: '빠르진 않아도 버팀이 세다' },
+    { id: 'golden', name: '황금 전동 릴', price: 27000, lv: 15, speed: 1.5, drag: 1.7, forge: [9500, 14500], color: '#c99a35', desc: '속도랑 버팀 둘 다 좋다' },
+    { id: 'titan', name: '티타늄 릴', price: 60000, lv: 20, speed: 1.6, drag: 2.2, forge: [13000, 22000], color: '#a8b8c4', desc: '전동 릴보다 버팀이 세다' },
+    { id: 'comet', name: '혜성 릴', price: 135000, lv: 25, speed: 1.9, drag: 2, forge: [17000, 32000], color: '#4aa8e0', desc: '거의 2배로 빨리 감긴다' },
+    { id: 'dragon', name: '용의 심장 릴', price: 340000, lv: 32, speed: 2, drag: 2.7, forge: [28000, 60000], color: '#a82a3a', desc: '속도 2배, 버팀 2.7배' },
+    { id: 'eternal', name: '영원의 릴', price: 950000, lv: 42, speed: 2.4, drag: 3.3, forge: [60000, 120000], color: '#e8dcff', desc: '제일 빠르고 제일 안 끊긴다' }
   ];
 
   // wait: 기다림 배수, boost: 등급마다 무는 배수, big: 큰 놈이 물 확률, shiny: 반짝이 배수
   const baits = [
-    { id: 'worm', name: '지렁이', price: 0, lv: 1, wait: 1, boost: [1, 1, 1, 1, 1, 1], desc: '무난한 기본 미끼' },
-    { id: 'paste', name: '떡밥', price: 300, lv: 1, wait: .65, boost: [1, 1, 1.1, 1, 1, 1], desc: '입질이 훨씬 빨리 온다' },
-    { id: 'corn', name: '옥수수', price: 900, lv: 2, wait: .75, boost: [.9, 1, 1.35, 1, 1, 1], desc: '드묾 등급이 좋아한다' },
-    { id: 'lure', name: '반짝 루어', price: 2000, lv: 4, wait: .85, boost: [1, .85, 1.5, 1.6, 1.3, 1.2], desc: '드문 고기가 잘 문다' },
+    { id: 'worm', name: '지렁이', price: 0, lv: 1, wait: 1, boost: [1, 1, 1, 1, 1, 1], desc: '기본 미끼' },
+    { id: 'paste', name: '떡밥', price: 300, lv: 1, wait: .65, boost: [1, 1, 1.1, 1, 1, 1], desc: '입질이 빨라진다' },
+    { id: 'corn', name: '옥수수', price: 900, lv: 2, wait: .75, boost: [.9, 1, 1.35, 1, 1, 1], desc: '드묾 등급이 잘 문다' },
+    { id: 'lure', name: '반짝 루어', price: 2000, lv: 4, wait: .85, boost: [1, .85, 1.5, 1.6, 1.3, 1.2], desc: '희귀 등급이 잘 문다' },
     { id: 'shrimp', name: '생새우', price: 4000, lv: 6, wait: .75, boost: [.6, .9, 1.4, 1.5, 1.4, 1.3], big: .35, desc: '큰 놈이 잘 문다' },
-    { id: 'squid', name: '오징어 살', price: 7000, lv: 8, wait: .8, boost: [.6, .8, 1.4, 1.7, 1.5, 1.3], big: .2, desc: '냄새로 멀리 있는 고기를 부른다' },
-    { id: 'glow', name: '야광 미끼', price: 11000, lv: 10, wait: .55, boost: [.7, .9, 1.3, 1.6, 1.5, 1.5], desc: '밤에도 눈에 띄어 금방 문다' },
-    { id: 'gold', name: '황금 미끼', price: 15000, lv: 13, wait: .8, boost: [.5, .7, 1, 2, 2.4, 2.4], big: .15, desc: '영웅·전설을 부른다' },
-    { id: 'crab', name: '참게', price: 24000, lv: 16, wait: .85, boost: [.4, .7, 1.2, 2, 2.2, 2], big: .6, desc: '월척만 노리는 사람의 미끼' },
+    { id: 'squid', name: '오징어 살', price: 7000, lv: 8, wait: .8, boost: [.6, .8, 1.4, 1.7, 1.5, 1.3], big: .2, desc: '희귀, 영웅이 잘 문다' },
+    { id: 'glow', name: '야광 미끼', price: 11000, lv: 10, wait: .55, boost: [.7, .9, 1.3, 1.6, 1.5, 1.5], desc: '입질이 아주 빠르다' },
+    { id: 'gold', name: '황금 미끼', price: 15000, lv: 13, wait: .8, boost: [.5, .7, 1, 2, 2.4, 2.4], big: .15, desc: '영웅, 전설이 잘 문다' },
+    { id: 'crab', name: '참게', price: 24000, lv: 16, wait: .85, boost: [.4, .7, 1.2, 2, 2.2, 2], big: .6, desc: '대물 노릴 때 쓴다' },
     { id: 'fairy', name: '요정 가루', price: 65000, lv: 22, wait: .7, boost: [.4, .7, 1.2, 2, 2.4, 2.4], shiny: 3, desc: '반짝이가 3배 자주 문다' },
-    { id: 'cosmic', name: '별똥별 조각', price: 180000, lv: 30, wait: .5, boost: [.2, .5, 1, 2.6, 3.4, 3.6], big: .4, shiny: 2, desc: '전설이 스스로 찾아온다' }
+    { id: 'cosmic', name: '별똥별 조각', price: 180000, lv: 30, wait: .5, boost: [.2, .5, 1, 2.6, 3.4, 3.6], big: .4, shiny: 2, desc: '전설이 제일 잘 문다' }
   ];
 
   const hats = [
@@ -289,38 +289,38 @@
   const achievements = [
     { id: 'first', name: '첫 손맛', desc: '첫 물고기를 잡았다', reward: 50 },
     { id: 'ten', name: '낚시 입문', desc: '10마리를 잡았다', reward: 100 },
-    { id: 'fifty', name: '꾼의 길', desc: '50마리를 잡았다', reward: 300 },
+    { id: 'fifty', name: '낚시 좀 하네', desc: '50마리를 잡았다', reward: 300 },
     { id: 'twohundred', name: '강태공', desc: '200마리를 잡았다', reward: 1500 },
-    { id: 'fivehundred', name: '물때를 아는 사람', desc: '500마리를 잡았다', reward: 5000 },
-    { id: 'thousand', name: '물가의 전설', desc: '1000마리를 잡았다', reward: 12000 },
-    { id: 'twothousand', name: '물과 하나', desc: '2000마리를 잡았다', reward: 25000 },
-    { id: 'rare', name: '귀한 만남', desc: '희귀 이상을 잡았다', reward: 100 },
-    { id: 'legend', name: '전설의 주인', desc: '전설 물고기를 잡았다', reward: 1000 },
-    { id: 'legends', name: '전설을 좇는 사람', desc: '전설 물고기를 5종 모았다', reward: 10000 },
+    { id: 'fivehundred', name: '손목 조심', desc: '500마리를 잡았다', reward: 5000 },
+    { id: 'thousand', name: '천 마리', desc: '1000마리를 잡았다', reward: 12000 },
+    { id: 'twothousand', name: '집에 안 가?', desc: '2000마리를 잡았다', reward: 25000 },
+    { id: 'rare', name: '오늘 운 좋네', desc: '희귀 이상을 잡았다', reward: 100 },
+    { id: 'legend', name: '전설 첫 마리', desc: '전설 물고기를 잡았다', reward: 1000 },
+    { id: 'legends', name: '전설 사냥', desc: '전설 물고기를 5종 모았다', reward: 10000 },
     { id: 'meter', name: '1미터 클럽', desc: '100cm 이상을 잡았다', reward: 200 },
     { id: 'big', name: '월척이다', desc: '월척 이상을 낚았다', reward: 150 },
     { id: 'bigs', name: '월척 단골', desc: '월척 이상을 100마리 낚았다', reward: 6000 },
     { id: 'monster', name: '괴물 사냥꾼', desc: '괴물급 크기를 낚았다', reward: 500 },
-    { id: 'shiny', name: '반짝이는 행운', desc: '반짝이 물고기를 낚았다', reward: 500 },
-    { id: 'shinies', name: '별을 모으는 사람', desc: '반짝이 물고기를 20마리 낚았다', reward: 8000 },
+    { id: 'shiny', name: '반짝이 첫 마리', desc: '반짝이 물고기를 낚았다', reward: 500 },
+    { id: 'shinies', name: '반짝이 부자', desc: '반짝이 물고기를 20마리 낚았다', reward: 8000 },
     { id: 'perfect', name: '번개 챔질', desc: '완벽한 챔질 20번', reward: 250 },
-    { id: 'perfects', name: '찰나의 손끝', desc: '완벽한 챔질 300번', reward: 6000 },
-    { id: 'dodge', name: '줄 다루는 손', desc: '뛰어오르는 고기를 30번 받아넘겼다', reward: 500 },
-    { id: 'dodges', name: '물고기와 춤을', desc: '뛰어오르는 고기를 300번 받아넘겼다', reward: 6000 },
+    { id: 'perfects', name: '반응속도 1등', desc: '완벽한 챔질 300번', reward: 6000 },
+    { id: 'dodge', name: '줄 풀 줄 아네', desc: '뛰어오르는 고기를 30번 받아넘겼다', reward: 500 },
+    { id: 'dodges', name: '그만 좀 뛰어라', desc: '뛰어오르는 고기를 300번 받아넘겼다', reward: 6000 },
     { id: 'owl', name: '밤낚시꾼', desc: '밤에 10마리를 잡았다', reward: 200 },
-    { id: 'glacier', name: '눈 덮인 빙호', desc: '설산 빙호에서 물고기를 잡았다', reward: 1000 },
+    { id: 'glacier', name: '빙호 첫 손맛', desc: '설산 빙호에서 물고기를 잡았다', reward: 1000 },
     { id: 'market', name: '어시장 단골', desc: '물고기 100마리를 팔았다', reward: 500 },
     { id: 'markets', name: '어시장 큰손', desc: '물고기 1500마리를 팔았다', reward: 15000 },
-    { id: 'forge', name: '손에 익은 장비', desc: '장비 하나를 +5 까지 강화했다', reward: 500 },
-    { id: 'master', name: '장인의 도구', desc: '장비 하나를 +10 까지 강화했다', reward: 4000 },
+    { id: 'forge', name: '+5 달성', desc: '장비 하나를 +5 까지 강화했다', reward: 500 },
+    { id: 'master', name: '+10 달성', desc: '장비 하나를 +10 까지 강화했다', reward: 4000 },
     { id: 'forges', name: '대장간 단골', desc: '강화를 모두 합쳐 40번 했다', reward: 10000 },
-    { id: 'levelten', name: '물가의 이름난 손', desc: '레벨 10이 되었다', reward: 1500 },
-    { id: 'leveltwenty', name: '바람을 읽는 사람', desc: '레벨 20이 되었다', reward: 6000 },
-    { id: 'levelthirty', name: '전설로 남을 낚시꾼', desc: '레벨 30이 되었다', reward: 15000 },
+    { id: 'levelten', name: '두 자릿수', desc: '레벨 10이 되었다', reward: 1500 },
+    { id: 'leveltwenty', name: '레벨 20', desc: '레벨 20이 되었다', reward: 6000 },
+    { id: 'levelthirty', name: '레벨 30', desc: '레벨 30이 되었다', reward: 15000 },
     { id: 'half', name: '도감 수집가', desc: '20종을 모았다', reward: 500 },
-    { id: 'forty', name: '걸어 다니는 도감', desc: '40종을 모았다', reward: 3000 },
+    { id: 'forty', name: '도감 40종', desc: '40종을 모았다', reward: 3000 },
     { id: 'sixty', name: '물고기 박사', desc: '60종을 모았다', reward: 6000 },
-    { id: 'hundred', name: '살아 있는 백과사전', desc: '100종을 모았다', reward: 15000 },
+    { id: 'hundred', name: '도감 100종', desc: '100종을 모았다', reward: 15000 },
     { id: 'dexlake', name: '호수 박사', desc: '거울 호수 물고기를 모두 모았다', reward: 4000 },
     { id: 'dexriver', name: '강 박사', desc: '여울 강 물고기를 모두 모았다', reward: 4000 },
     { id: 'dexreservoir', name: '저수지 박사', desc: '갈대 저수지 물고기를 모두 모았다', reward: 4000 },

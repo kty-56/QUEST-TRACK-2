@@ -937,7 +937,7 @@ test('켜 둔 이벤트는 정한 시간만 살아 있고, 남은 시간을 알�
 test('배수는 곱해지고 100 을 안 넘고, 이름표로 읽힌다', () => {
   assert.deepStrictEqual(Boost.combine({ luck: 5, coin: 2 }, false, null, { luck: 3 }), { luck: 15, coin: 2, xp: 1, bite: 1, big: 1, shiny: 1 });
   assert.strictEqual(Boost.combine({ luck: 10 }, { luck: 50 }).luck, 100);
-  assert.strictEqual(Boost.label(Boost.combine({ luck: 5 }, { coin: 2 })), '행운 ×5 · 코인 ×2');
+  assert.strictEqual(Boost.label(Boost.combine({ luck: 5 }, { coin: 2 })), '행운 ×5, 코인 ×2');
   assert.strictEqual(Boost.label(Boost.none()), '');
 });
 
@@ -1163,7 +1163,7 @@ function desks(...down) {
   };
 }
 const quick = { urls: ['a', 'b'], base: 'names', listen: 15, settle: 30, patience: 200, extra: 30 };
-const accounts = (storage, mqtt = desks()) => Account.open(storage, { clean: Net.cleanNick, rounds: 1000, ask: (nick, own) => Account.claim({ ...quick, mqtt, nick, own }) });
+const accounts = (storage, mqtt = desks()) => Account.open(storage, { clean: Net.cleanNick, rounds: 1000, ask: (nick, own) => Account.claim({ ...quick, mqtt, nick, own }), drop: (nick, pub) => Account.release({ ...quick, mqtt, nick, pub }) });
 
 test('계정: 가입하고, 로그아웃하고, 맞는 비밀번호로만 다시 들어온다', async () => {
   const s = memory(), mqtt = desks();
@@ -1207,6 +1207,41 @@ test('계정: 전부터 하던 사람은 저장이 이어지고, 다음 계정�
   assert.strictEqual(a.storage.getItem('week03.settings'), '{"volume":0.2}', '기기 설정은 같이 쓴다');
   await a.login('병식이', 'pass1');
   assert.strictEqual(accounts(s, mqtt).storage.getItem('week03.save'), '{"coins":900}');
+});
+
+test('닉네임 변경: 저장이 따라오고, 비밀번호는 그대로고, 쓰던 이름은 남이 쓸 수 있다', async () => {
+  const s = memory({ 'week03.nick': '병식이', 'week03.save': '{"coins":777}' }), mqtt = desks();
+  await accounts(memory(), mqtt).signup('남의것', 'pass9', 'pass9');
+  await accounts(s, mqtt).signup('병식이', 'pass1', 'pass1');
+  const a = accounts(s, mqtt);
+  assert.strictEqual((await a.rename('남의것')).taken, true);
+  assert.strictEqual((await a.rename(' ')).at, 'nick');
+  assert.strictEqual(a.me, '병식이');
+  assert.deepStrictEqual(await a.rename('새이름'), { ok: true });
+  assert.strictEqual(a.me, '새이름');
+  assert.strictEqual(a.storage.getItem('week03.save'), '{"coins":777}');
+  a.storage.setItem('week03.save', '{"coins":800}');
+  await new Promise(r => setTimeout(r, 80));
+  assert.strictEqual((await accounts(memory(), mqtt).signup('병식이', 'pass2', 'pass2')).ok, true, '비워 준 이름');
+  assert.strictEqual((await accounts(memory(), mqtt).signup('새이름', 'pass2', 'pass2')).taken, true);
+  a.logout();
+  assert.strictEqual((await accounts(s, mqtt).login('병식이', 'pass1')).at, 'nick');
+  assert.strictEqual((await accounts(s, mqtt).login('새이름', 'pass1')).ok, true);
+  assert.strictEqual(accounts(s, mqtt).storage.getItem('week03.save'), '{"coins":800}');
+});
+
+test('닉네임 변경: 이름을 못 비운 채 창이 닫히면 다음에 비우고, 그 전에는 나만 되찾는다', async () => {
+  const s = memory(), mqtt = desks(), ask = (nick, own) => Account.claim({ ...quick, mqtt, nick, own });
+  const cut = () => Account.open(s, { clean: Net.cleanNick, rounds: 1000, ask, drop: async () => false }); // 비우는 신호가 못 나간다
+  await cut().signup('하나', 'pass1', 'pass1');
+  assert.strictEqual((await cut().rename('둘')).ok, true);
+  assert.strictEqual((await accounts(memory(), mqtt).signup('하나', 'pass2', 'pass2')).taken, true);
+  assert.strictEqual((await cut().rename('하나')).ok, true, '내 예전 이름');
+  assert.strictEqual((await cut().rename('셋')).ok, true);
+  await accounts(s, mqtt).renew();
+  assert.strictEqual((await accounts(memory(), mqtt).signup('하나', 'pass2', 'pass2')).ok, true);
+  await Account.release({ ...quick, mqtt, nick: '하나', pub: '남의 열쇠' });
+  assert.strictEqual((await accounts(memory(), mqtt).signup('하나', 'pass3', 'pass3')).taken, true, '남의 이름은 못 비운다');
 });
 
 test('닉네임: 다른 기기에서 이미 쓰는 이름은 못 쓴다. 한 서버가 꺼져도 막는다', async () => {

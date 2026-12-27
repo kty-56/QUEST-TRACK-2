@@ -22,9 +22,11 @@
   // 계정. 점검용 방(test-)은 가입 없이 들어가고, &account=1 을 붙이면 거기서도 가입한다
   const testing = roomName.startsWith('test-'), canKeep = (() => { try { device.setItem('week03.try', '1'); const ok = device.getItem('week03.try') === '1'; device.removeItem('week03.try'); return ok; } catch (e) { return false; } })();
   const NAME_DESKS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const names = { mqtt: window.mqtt, urls: NAME_DESKS, base: ROOT_TOPIC + '/names' + (testing ? '/' + roomName : '') };
   const account = Account.open(device, {
     clean: Net.cleanNick,
-    ask: (name, own) => Account.claim({ mqtt: window.mqtt, urls: NAME_DESKS, base: ROOT_TOPIC + '/names' + (testing ? '/' + roomName : ''), nick: name, own })
+    ask: (name, own) => Account.claim({ ...names, nick: name, own }),
+    drop: (name, pub) => Account.release({ ...names, nick: name, pub })
   });
   storage = account.storage;
   // 저장이 막힌 브라우저는 계정을 둘 곳이 없으니 예전처럼 바로 한다
@@ -70,7 +72,7 @@
   const mighty = () => admin && god.endless && god.fly && free;
   // 관리자 왕관은 서명된 것만. 사람 목록과 이름표에 붙는다
   const crowned = () => { const c = live('crown'); return c && c.on ? held.crown.from : ''; };
-  const folk = () => { const id = crowned(); return room.list().map(p => (p.id === id ? { ...p, nick: '👑 ' + p.nick } : p)); };
+  const folk = () => { const id = crowned(); return room.list().map(p => (p.id === id ? { ...p, nick: '[관리자] ' + p.nick } : p)); };
   let boost = Boost.none(), boostLeft = 0, skySet = null, surprised = Boost.surprise(Date.now()).active;
   const live = act => Boost.current(held[act], Date.now());
 
@@ -175,10 +177,12 @@
   // 다 찬 과제와 새 업적을 챙겨 주고 알린다
   function settle() {
     const { quests, achievements } = Progress.settle(save);
-    for (const q of quests) UI.toast(`과제 달성: ${Progress.questText(q)} +${won(q.reward)}`, 'gold');
-    for (const a of achievements) UI.toast(`업적 「${a.name}」 +${won(a.reward)}`, 'gold');
+    for (const q of quests) UI.toast(`과제 완료: ${Progress.questText(q)} +${won(q.reward)}`, 'gold');
+    for (const a of achievements) UI.toast(`업적: ${a.name} +${won(a.reward)}`, 'gold');
   }
   const won = n => n.toLocaleString('ko-KR');
+  // 받침을 보고 토씨를 고른다. 한글로 안 끝나면 받침이 없는 것으로 본다
+  const josa = (word, withEnd, noEnd) => { const c = String(word).charCodeAt(String(word).length - 1) - 0xAC00; return word + (c >= 0 && c < 11172 && c % 28 ? withEnd : noEnd); };
 
   function obey(c) {
     const p = room.list().find(x => x.id === c.to), name = c.to === myId ? nick : p ? p.nick : '누군가';
@@ -200,7 +204,7 @@
       if (c.to !== myId) UI.chat('', `관리자가 ${c.to ? name + ' 님에게' : '모두에게'} 선물을 보냈어`);
     }
     const said = Boost.parse(c.act, c.text), forMe = c.to === myId || (!c.to && c.from !== myId);
-    if (c.act === 'voice') { Show.voice(c.text); UI.chat('', '👑 ' + c.text, 'note big'); Sound.play('horn'); }
+    if (c.act === 'voice') { Show.voice(c.text); UI.chat('', '관리자: ' + c.text, 'note big'); Sound.play('horn'); }
     if (c.act === 'show' && said) { Show.play(said.kind); if (said.kind === 'quake') UI.toast('땅이 흔들린다!', 'gold'); Sound.play({ quake: 'surge', lightning: 'boom', meteor: 'shiny' }[said.kind] || 'level'); }
     if (c.act === 'freeze' && said && forMe) { frozenUntil = Date.now() + said.s * 1000; letGo(); UI.toast(`관리자가 ${said.s}초 동안 얼렸어`, 'bad'); }
     if (c.act === 'size' && said && forMe) { shrunk = { n: said.n, until: Date.now() + said.m * 60000 }; UI.toast(said.n > 1 ? '관리자가 거인으로 만들었어!' : said.n < 1 ? '관리자가 꼬마로 만들었어!' : '원래 크기로 돌아왔어', 'gold'); sendPose(true); }
@@ -290,7 +294,7 @@
     if (!wide && mode !== 'field') return UI.toast('낚시터에 들어가서 써 줘');
     const c = { from: myId, act, to, text: Net.cleanText(value), at: Date.now() };
     c.sig = await admin.sign(c, wide ? everywhere : where());
-    if (!link || !link.admin(nick, c, wide)) return UI.toast('아직 채팅 서버에 연결 안 됐어');
+    if (!link || !link.admin(nick, c, wide)) return UI.toast('채팅이 아직 연결 안 됐어');
     obey(c);
     if (UI.tab() === 'admin') openPanel('admin');
   }
@@ -305,7 +309,7 @@
   }
 
   async function useCode(code) {
-    UI.toast('확인 중…');
+    UI.toast('확인 중');
     const got = await Admin.unlock(storage, code);
     if (!got) return UI.toast('틀린 코드야', 'bad');
     setAdmin(got);
@@ -330,11 +334,11 @@
     const known = room.list().find(p => p.id === m.id);
     if (!room.receive(m, Date.now())) return;
     if (m.kind === 'pose' && !known) {
-      UI.chat('', `${m.nick} 님이 여기 있어`);
+      UI.chat('', `${m.nick} 들어옴`);
       World.setPeers(folk());
       sendPose(true); // 새로 온 사람이 나를 바로 보게
     }
-    if (m.kind === 'bye' && known) UI.chat('', `${known.nick} 님이 나갔어`);
+    if (m.kind === 'bye' && known) UI.chat('', `${known.nick} 나감`);
     if (m.kind === 'chat') {
       UI.chat(m.nick, m.text);
       World.bubble(m.id, m.text);
@@ -342,18 +346,18 @@
     }
     if (m.kind === 'catch' && m.rarity > 0) {
       World.peerCatch(m.id, m);
-      UI.chat('', `${m.nick} 님이 ${m.shiny ? '반짝이 ' : ''}${m.fish} ${m.cm}cm 를 낚았다!`, m.rarity >= 3 || m.shiny ? 'note big' : 'note');
+      UI.chat('', `${m.nick}, ${m.shiny ? '반짝이 ' : ''}${m.fish} ${m.cm}cm 잡음`, m.rarity >= 3 || m.shiny ? 'note big' : 'note');
       record(best, m.id, m.nick, m.fish, m.cm);
       if (contest.active) record(board, m.id, m.nick, m.fish, m.cm);
-      if (m.rarity === 5) UI.toast(`${m.nick} 님이 전설의 ${m.fish}을(를) 낚았다!`, 'gold');
+      if (m.rarity === 5) UI.toast(`${m.nick}, 전설 ${m.fish} 잡음!`, 'gold');
     }
     if (m.kind === 'emote') { World.emote(m.id, DATA.emotes[m.emote] || DATA.emotes[0]); Sound.play('emote'); }
   }
 
   function netLabel() {
-    if (!link) return '채팅을 못 불러왔어 (낚시는 돼)';
-    if (!online) return '채팅 서버 연결 중…';
-    return `여기 ${room.list().length + 1}명` + (roomName ? ` · 방 ${roomName}` : '');
+    if (!link) return '채팅 연결 실패';
+    if (!online) return '채팅 연결 중';
+    return `접속 ${room.list().length + 1}명` + (roomName ? ` (방 ${roomName})` : '');
   }
 
   // 10분마다 열리는 대어 대회와 관리자가 여는 번개 대회. 시작과 끝을 각자 시계로 알아챈다
@@ -368,19 +372,19 @@
     if (was.active && (!now.active || was.id !== now.id)) finishContest();
     if (now.active && (!was.active || was.id !== now.id)) {
       board = new Map();
-      if (mode === 'field') { UI.toast('대어 대회 시작! 3분 동안 가장 큰 물고기', 'gold'); Sound.play('horn'); }
+      if (mode === 'field') { UI.toast('대어 대회 시작! 3분 안에 제일 큰 고기', 'gold'); Sound.play('horn'); }
     }
   }
 
   function finishContest() {
     const top = ranked(board)[0];
     if (!top || mode !== 'field') return;
-    if (!top.mine) return UI.toast(`대회 끝 · 1등 ${top.nick} 님 ${top.fish} ${top.cm}cm`);
+    if (!top.mine) return UI.toast(`대회 끝! 1등 ${top.nick}, ${top.fish} ${top.cm}cm`);
     save.stats.wins++;
     Progress.earn(save, 300);
     settle();
     keep();
-    UI.toast(`대회 우승! ${top.fish} ${top.cm}cm · +300 코인`, 'gold');
+    UI.toast(`대회 1등! ${top.fish} ${top.cm}cm, +300 코인`, 'gold');
     Sound.play('level');
   }
 
@@ -401,13 +405,13 @@
     text('hudNet', netLabel());
     UI.market(market);
     const s = sky(), h = Math.floor(s.hour), min = String(Math.floor((s.hour % 1) * 6) * 10).padStart(2, '0');
-    text('hudTime', `${String(h).padStart(2, '0')}:${min} · ${{ clear: '맑음', cloudy: '흐림', rain: place.snow ? '눈' : '비', fog: '안개' }[s.weather] || ''}`);
+    text('hudTime', `${String(h).padStart(2, '0')}:${min} ${{ clear: '맑음', cloudy: '흐림', rain: place.snow ? '눈' : '비', fog: '안개' }[s.weather] || ''}`);
     const what = Boost.label(boost);
     show('eventBar', !!what);
-    if (what) text('eventBar', what + (boostLeft <= 7200 ? ` · ${clock(boostLeft)}` : ''));
+    if (what) text('eventBar', what + (boostLeft <= 7200 ? ` ${clock(boostLeft)}` : ''));
     const top = ranked(board)[0];
     show('banner', contest.active);
-    if (contest.active) text('banner', `대어 대회 ${clock(contest.left)}` + (top ? ` · 1등 ${top.nick} ${top.cm}cm` : ' · 아직 기록 없음'));
+    if (contest.active) text('banner', `대어 대회 ${clock(contest.left)}` + (top ? `, 1등 ${top.nick} ${top.cm}cm` : ''));
   }
 
   const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -445,7 +449,7 @@
     if (!value.trim()) return closeChat();
     if (isMuted(myId)) return UI.toast('관리자가 말을 막았어. 잠시 뒤에 다시 해 봐', 'bad');
     const sent = link && link.chat(nick, value);
-    if (!sent) return UI.toast('아직 채팅 서버에 연결 안 됐어');
+    if (!sent) return UI.toast('채팅이 아직 연결 안 됐어');
     UI.chat(nick, sent, 'me');
     closeChat();
   }
@@ -494,7 +498,7 @@
     if (key === 'volume') Sound.setVolume(value);
     if (key === 'ambient') Sound.setAmbient(value);
     if (key === 'music') Sound.setMusic(value);
-    if (key === 'quality') { if (value === 'best') UI.toast('최고 화질은 그래픽카드가 좋은 컴퓨터에 맞아. 버벅이면 높음으로 바꿔 줘'); lowered = false; if (quality() !== before) World.setQuality(quality()); }
+    if (key === 'quality') { if (value === 'best') UI.toast('렉 걸리면 높음으로 바꿔'); lowered = false; if (quality() !== before) World.setQuality(quality()); }
     if (!quiet) openPanel('settings');
   }
 
@@ -506,6 +510,48 @@
     location.reload(); // 다른 계정의 것이 하나도 안 섞이게 처음부터 다시 연다
   }
 
+  let renaming = false;
+  // 새 닉네임으로 바꾼다. 안 되면 까닭을 돌려준다
+  async function rename(value) {
+    if (renaming) return '확인 중이야';
+    renaming = true;
+    keep();
+    const r = await account.rename(value).catch(() => ({ error: '오류가 났어. 다시 눌러 줘' }));
+    renaming = false;
+    if (r.error) return r.error;
+    nick = account.me;
+    $('nick').value = nick;
+    keep();
+    sendPose(true);
+    UI.toast('닉네임을 바꿨어');
+    return '';
+  }
+  // 첫 화면의 닉네임 칸
+  function nickRow(editing, note = '') {
+    $('nick').readOnly = guest || (!!account.me && !editing);
+    $('nickRow').classList.toggle('editing', editing);
+    show('nickEdit', !!account.me && !editing);
+    show('nickSave', editing);
+    show('nickCancel', editing);
+    show('logout', !!account.me && !editing);
+    text('nickNote', note);
+    show('nickNote', !!note);
+  }
+  $('nickEdit').onclick = () => { nickRow(true); $('nick').focus(); $('nick').select(); };
+  $('nickCancel').onclick = () => { $('nick').value = nick; nickRow(false); };
+  $('nickRow').onsubmit = async e => {
+    e.preventDefault();
+    $('nick').blur();
+    if (!$('nickRow').classList.contains('editing') || renaming) return;
+    for (const id of ['nickSave', 'nickCancel']) $(id).disabled = true;
+    $('nick').readOnly = true;
+    text('nickSave', '확인 중');
+    const error = await rename($('nick').value);
+    for (const id of ['nickSave', 'nickCancel']) $(id).disabled = false;
+    text('nickSave', '저장');
+    nickRow(!!error, error);
+  };
+
   // ---- 창 ----
   function openPanel(tab) {
     if (document.pointerLockElement) document.exitPointerLock();
@@ -515,6 +561,7 @@
       look: { seed: parseInt(myId.slice(-4), 36) || 1, hat: save.use.hat, level: level === Infinity ? 99 : level },
       save, gear, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
       account: account.me, onLogout: logout,
+      async onRename(value) { UI.toast('닉네임 확인 중'); const error = await rename(value); if (error) return UI.toast(error, 'bad'); nickRow(false); if (UI.tab() === 'settings') openPanel('settings'); },
       admin, surprise: Boost.surprise(Date.now()), onCode: useCode, onAdmin: command, onOpen: openPanel,
       people: crowd(), event: live('event'), sky: skySet, myLuck: myLuck.until > Date.now() ? myLuck.luck : 1,
       onEvent: spec => command('event', '', JSON.stringify(spec || Object.assign(Boost.none(), { m: 1440 })), true),
@@ -532,7 +579,7 @@
         setLuck(on ? 100 : 1, on ? 24 * 60 : 0);
         if (on) Progress.buy(save, 'rod', 'admin', { admin: true });
         keep();
-        UI.toast(on ? '신 모드! 무한 코인 · 무한 레벨 · 하늘 날기 · 행운 ×100' : '신 모드를 껐어', 'gold');
+        UI.toast(on ? '신 모드 켜짐' : '신 모드 꺼짐', 'gold');
         Sound.play('level');
         openPanel(UI.tab());
       },
@@ -586,7 +633,7 @@
         if (n !== Infinity) save.xp = Progress.xpFor(n);
         setGod({ endless: n === Infinity });
         Sound.play('level');
-        UI.toast(n === Infinity ? '레벨이 무한이 됐어' : `레벨을 ${n.toLocaleString('ko-KR')}(으)로 바꿨어`, 'gold');
+        UI.toast(n === Infinity ? '무한 레벨 켜짐' : `레벨 ${n.toLocaleString('ko-KR')}`, 'gold');
         openPanel('admin');
       },
       onCoins(value) {
@@ -598,7 +645,7 @@
         if (!free) save.coins = n;
         keep();
         Sound.play('coin');
-        UI.toast(free ? '코인이 무한이 됐어' : `코인을 ${n.toLocaleString('ko-KR')}(으)로 바꿨어`, 'gold');
+        UI.toast(free ? '무한 코인 켜짐' : `코인 ${n.toLocaleString('ko-KR')}`, 'gold');
         openPanel('admin');
       },
       onDrop() { Admin.drop(storage); setAdmin(null); setLuck(1, 0); if (save.use.rod === 'admin') save.use.rod = 'bamboo'; keep(); UI.toast('관리자를 껐어'); openPanel('settings'); },
@@ -632,7 +679,7 @@
       onLock(u) { Progress.lock(save, u); keep(); openPanel('bag'); },
       free: !!admin && free, robot, want, charms,
       onFree() { if (!admin) return; free = !free; storage.setItem(FREE_SLOT, free ? '1' : '0'); keep(); openPanel(UI.tab()); },
-      onRobot() { if (!admin) return; robot = !robot; robotHold = false; UI.toast(robot ? '자동 낚시를 켰어. 물가에 서 있으면 알아서 낚아' : '자동 낚시를 껐어'); openPanel('admin'); },
+      onRobot() { if (!admin) return; robot = !robot; robotHold = false; UI.toast(robot ? '자동 낚시 켜짐' : '자동 낚시 꺼짐'); openPanel('admin'); },
       onWant(name) { if (!admin) return; want = name; UI.toast(name ? `이제 ${name}만 물어` : '아무거나 물어'); },
       onCharm(id) {
         const c = DATA.charms.find(x => x.id === id), pay = admin && free ? 0 : c.price;
@@ -657,7 +704,7 @@
     if (gated) return;
     if (Date.now() < kickedUntil) return UI.toast('관리자가 내보냈어. 잠시 뒤에 다시 들어와', 'bad');
     const next = DATA.places.find(p => p.id === id);
-    if (!force && !admin && level < next.lv) return UI.toast(`${next.name}은(는) Lv.${next.lv}부터 갈 수 있어`, 'bad');
+    if (!force && !admin && level < next.lv) return UI.toast(`${josa(next.name, '은', '는')} Lv.${next.lv}부터 갈 수 있어`, 'bad');
     Sound.unlock();
     const mine = ++trip; // 가림막이 도는 사이에 또 누르면 마지막 것만
     return UI.fade(() => { if (mine === trip) enter(next); });
@@ -687,7 +734,7 @@
     show('menu', false);
     show('hud', true);
     text('hudPlace', place.name);
-    UI.toast(`${place.name}에 도착했다`);
+    UI.toast(place.name);
     if (dailyBonus) { UI.toast(`출석 보너스 +${dailyBonus} 코인`, 'gold'); dailyBonus = 0; }
     if (document.activeElement) document.activeElement.blur();
     UI.tracker(save.quests);
@@ -728,14 +775,14 @@
     if (mode !== 'field' || panelOpen()) return;
     if (['idle', 'caught', 'lost'].includes(fishing.phase)) {
       if (performance.now() < restUntil) return; // 감던 손가락이 카드를 바로 넘기지 않게
-      if (!World.nearWater()) return UI.toast('물가에 더 가까이 가야 해');
+      if (!World.nearWater()) return UI.toast('물가로 더 가');
       UI.hideCard();
     }
     const did = Fishing.press(fishing, ctx(), Math.random);
     if (did === 'charge') Sound.play('charge');
     if (did === 'tease' || did === 'spook') { World.event(did, fishing); Sound.play(did); }
-    if (did === 'spook') UI.toast('너무 자주 흔들면 도망가');
-    if (did === 'early') { World.event('early', fishing); Sound.play('spook'); UI.toast('아직이야! 고기가 놀랐어'); }
+    if (did === 'spook') UI.toast('너무 흔들어서 도망갔어');
+    if (did === 'early') { World.event('early', fishing); Sound.play('spook'); UI.toast('너무 빨랐어'); }
     if (did === 'hook') {
       World.event('hook', fishing);
       Sound.play(fishing.perfect ? 'hookPerfect' : 'hook');
@@ -765,12 +812,12 @@
     restUntil = performance.now() + showAt + 250;
     cardTimer = setTimeout(() => {
       const free = UI.card(fish, r, perfect, [
-        ...(extra && !fish.junk ? [`연속 ${combo}마리 · 값 +${extra}%`] : []),
-        ...r.quests.map(q => `과제 달성: ${Progress.questText(q)} +${q.reward}`),
-        ...r.achievements.map(a => `업적 「${a.name}」 +${a.reward}`)
+        ...(extra && !fish.junk ? [`연속 ${combo}마리, 값 +${extra}%`] : []),
+        ...r.quests.map(q => `과제 완료: ${Progress.questText(q)} +${q.reward}`),
+        ...r.achievements.map(a => `업적: ${a.name} +${a.reward}`)
       ]);
       if (free) World.catchSpot(free.x, free.y);
-      if (r.sold) UI.toast(`살림망이 가득 차서 ${r.sold.name}을(를) 팔았어 +${r.sold.coins}`);
+      if (r.sold) UI.toast(`살림망이 꽉 차서 ${josa(r.sold.name, '을', '를')} 팔았어 +${r.sold.coins}`);
       if (r.levelUp && level !== Infinity) cardTimer = setTimeout(() => { UI.levelUp(r.levelUp, r.unlocks); Sound.play('levelup'); }, 900);
       else if (r.quests.length) Sound.play('level');
     }, showAt);
@@ -833,17 +880,17 @@
   function hint() {
     const touch = control === 'touch';
     switch (fishing.phase) {
-      case 'charge': return '놓으면 던진다! 가득 찼을 때 놓으면 대물 확률 ↑';
+      case 'charge': return '끝까지 찼을 때 놓으면 대물이 잘 물어';
       case 'flying': return '';
-      case 'waiting': return save.stats.total < 4 ? '톡톡 건드릴 땐 참고, 찌가 쑥 들어가면 채!' : '가끔 톡 눌러 유혹 · 꾹 누르면 걷기';
+      case 'waiting': return save.stats.total < 4 ? '찌가 쑥 들어가면 눌러' : '';
       case 'bite': return touch ? '지금이야! 눌러!' : '지금이야! 클릭!';
-      case 'reeling': return save.stats.total < 8 ? '꾹 눌러 감고, 빨개지기 전에 놓기 · 뛰어오르면 손 떼기' : '';
+      case 'reeling': return save.stats.total < 8 ? '누르면 감고 놓으면 풀려. 빨개지면 놔' : '';
       default:
         if (typing()) return '';
-        if (!World.nearWater()) return '물가로 가 보자';
-        if (touch) return '던지기를 꾹 눌렀다 놓아 봐';
-        if (!document.pointerLockElement && !noLock) return '화면을 클릭하면 마우스로 둘러볼 수 있어 · Q 로 풀기 · Space 로도 낚시';
-        return '클릭을 꾹 눌렀다 놓으면 던진다 · Enter 채팅';
+        if (!World.nearWater()) return '물가로 가';
+        if (touch) return '던지기를 꾹 눌렀다 놔';
+        if (!document.pointerLockElement && !noLock) return '화면을 클릭하면 시점이 움직여';
+        return save.stats.total < 4 ? '꾹 눌렀다 놓으면 던져. Q는 마우스 풀기' : '';
     }
   }
 
@@ -916,11 +963,12 @@
   });
   // 마우스 잠금이 안 되는 환경: 클릭으로 바로 낚시하고 오른쪽 끌기·방향키로 둘러본다
   document.addEventListener('pointerlockerror', () => {
-    if (!noLock) UI.toast('마우스 잠금이 안 돼. 오른쪽 버튼을 끌거나 방향키로 둘러봐');
+    if (!noLock) UI.toast('오른쪽 버튼을 끌거나 방향키로 둘러봐');
     noLock = true;
   });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) noLock = false; });
-  window.addEventListener('contextmenu', e => { if (mode === 'field' || control === 'touch') e.preventDefault(); });
+  // 글자 칸은 길게 눌러 붙여넣을 수 있어야 한다
+  window.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT' && (mode === 'field' || control === 'touch')) e.preventDefault(); });
 
   // ---- 터치 ----
   // 손가락이 버튼 밖으로 나가도 떼는 순간까지 따라간다
@@ -1005,7 +1053,7 @@
     if (now - slowSince > 3000) {
       lowered = true;
       World.setQuality('low');
-      UI.toast('화면이 버벅여서 그래픽을 낮췄어 (설정에서 바꿀 수 있어)');
+      UI.toast('렉이 있어서 그래픽을 낮췄어');
     }
   }
 
@@ -1051,7 +1099,7 @@
   };
 
   if (!window.THREE) {
-    document.body.textContent = '3D 엔진을 불러오지 못했어. 인터넷을 확인하고 새로고침해 줘.';
+    document.body.textContent = '게임을 못 불러왔어. 인터넷 확인하고 새로고침해 줘.';
     return;
   }
   Sound.setVolume(settings.volume);
@@ -1066,8 +1114,7 @@
   Save.write(storage, save);
   UI.menu(save, go, { level, market });
   $('nick').value = nick;
-  $('nick').readOnly = !!account.me;
-  show('logout', !!account.me);
+  nickRow(false);
   $('logout').onclick = logout;
   if (gated) Gate.open(account, {
     onDone: () => location.reload(),
@@ -1076,7 +1123,7 @@
       guest = true;
       nick = '손님' + Math.floor(1000 + Math.random() * 9000);
       $('nick').value = nick;
-      $('nick').readOnly = true;
+      nickRow(false);
     }
   });
   else setTimeout(() => account.renew().catch(() => {}), 8000);

@@ -63,7 +63,7 @@
     for (const b of list) if (b) for (const k of KEYS) out[k] = Math.min(LUCK_MAX, out[k] * (b[k] || 1));
     return out;
   }
-  const label = b => KEYS.filter(k => b[k] > 1).map(k => `${NAMES[k]} ×${b[k]}`).join(' · ');
+  const label = b => KEYS.filter(k => b[k] > 1).map(k => `${NAMES[k]} ×${b[k]}`).join(', ');
 
   const Boost = { NAMES, KEYS, HELD, SIZES, TIME, COIN_MAX, none, parse, life, current, surprise, combine, label };
   if (typeof module !== 'undefined') module.exports = Boost;

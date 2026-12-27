@@ -33,8 +33,8 @@
   // ---- 장비 ----
   const plusOf = (save, kind, id) => save.plus[`${kind}:${id}`] || 0;
   const PERKS = {
-    rod: { 5: '손맛 각인 · 귀한 고기가 5% 더 문다', 10: '장인의 낚싯대 · 던지는 거리 +10%, 귀한 고기 +10%' },
-    reel: { 5: '정밀 드랙 · 줄이 한계에서 더 오래 버틴다', 10: '장인의 릴 · 감는 속도 +10%' }
+    rod: { 5: '귀한 고기 +5%', 10: '비거리 +10%, 귀한 고기 +10%' },
+    reel: { 5: '줄이 더 오래 버틴다', 10: '감는 속도 +10%' }
   };
   const perk = (kind, plus) => (PERKS[kind] && PERKS[kind][plus]) || null;
 
@@ -95,10 +95,10 @@
   // 그 레벨이 되면 새로 열리는 것들
   function unlocks(lv) {
     if (lv < 2) return [];
-    const out = DATA.places.filter(p => p.lv === lv).map(p => `새 낚시터 「${p.name}」 가는 길이 열렸다`);
-    for (const [kind, list] of Object.entries(SHOP)) for (const x of DATA[list]) if (x.lv === lv) out.push(`상점에 「${x.name}」 들어왔다`);
+    const out = DATA.places.filter(p => p.lv === lv).map(p => `${p.name} 열림`);
+    for (const [kind, list] of Object.entries(SHOP)) for (const x of DATA[list]) if (x.lv === lv) out.push(`상점에 ${x.name} 추가`);
     for (const p of DATA.places) for (const k of DATA.fish[p.id]) {
-      if (k.lv === lv) out.push(k.rarity === 5 ? `${p.name} 깊은 곳에 전설이 산다는 소문이 돈다` : `${p.name}에 못 보던 ${DATA.rarity[k.rarity].name} 물고기가 나타났다`);
+      if (k.lv === lv) out.push(k.rarity === 5 ? `${p.name}에 전설 물고기 등장` : `${p.name}에 ${DATA.rarity[k.rarity].name} 물고기 추가`);
     }
     return out;
   }
@@ -146,10 +146,10 @@
       case 'rare': return '희귀 등급 이상 잡기';
       case 'perfect': return `완벽한 챔질로 ${q.need}마리`;
       case 'night': return `밤에 물고기 ${q.need}마리`;
-      case 'dodge': return `뛰어오르는 고기 ${q.need}번 받아넘기기`;
+      case 'dodge': return `점프 ${q.need}번 버티기`;
       case 'rarity': return `${(DATA.rarity[q.rarity] || {}).name} 등급 물고기 ${q.need}마리`;
       case 'big': return '월척 이상 낚기';
-      case 'tease': return `미끼를 흔들어 유혹해서 ${q.need}마리`;
+      case 'tease': return `찌를 톡톡 흔들어서 ${q.need}마리`;
       case 'sell': return `물고기 ${q.need}마리 팔기`;
       case 'upgrade': return '장비 한 번 강화하기';
       default: return '알 수 없는 과제';
