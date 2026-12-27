@@ -11,6 +11,7 @@
   try { storage = window.localStorage; storage.getItem(NICK_SLOT); }
   catch (e) { storage = { getItem: () => null, setItem() {}, removeItem() {} }; }
   storage.removeItem('week03.apiKey'); // 예전 AI 버전이 남긴 키는 지운다
+  const device = storage; // 계정으로 나누기 전의 저장소
 
   // ?room=이름 : 그 이름끼리 따로 모인다. ?quality= ?hour= ?weather= : 화면 확인용
   const params = new URLSearchParams(location.search);
@@ -18,6 +19,16 @@
   const fixedHour = params.has('hour') ? Number(params.get('hour')) % 24 : null;
   const fixedWeather = params.get('weather');
   const letters = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => (x % 36).toString(36)).join('');
+  // 계정. 점검용 방(test-)은 가입 없이 들어가고, &account=1 을 붙이면 거기서도 가입한다
+  const testing = roomName.startsWith('test-'), canKeep = (() => { try { device.setItem('week03.try', '1'); const ok = device.getItem('week03.try') === '1'; device.removeItem('week03.try'); return ok; } catch (e) { return false; } })();
+  const NAME_DESKS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const account = Account.open(device, {
+    clean: Net.cleanNick,
+    ask: (name, own) => Account.claim({ mqtt: window.mqtt, urls: NAME_DESKS, base: ROOT_TOPIC + '/names' + (testing ? '/' + roomName : ''), nick: name, own })
+  });
+  storage = account.storage;
+  // 저장이 막힌 브라우저는 계정을 둘 곳이 없으니 예전처럼 바로 한다
+  let gated = !account.me && canKeep && (!testing || params.has('account')), guest = false;
   // 뒤 네 글자가 옷·머리 색을 정한다. 다시 들어와도 같은 모습이게 적어 둔다
   if (!/^[a-z0-9]{4}$/.test(storage.getItem(LOOK_SLOT) || '')) storage.setItem(LOOK_SLOT, letters(4));
   const myId = letters(6) + storage.getItem(LOOK_SLOT);
@@ -33,7 +44,7 @@
     for (const k of ['quality', 'volume', 'ambient', 'music', 'sens']) if (typeof kept[k] === typeof settings[k]) settings[k] = kept[k];
   } catch (e) { /* 처음이거나 깨진 설정 */ }
 
-  let nick = Net.cleanNick(storage.getItem(NICK_SLOT) || '낚시꾼' + Math.floor(1000 + Math.random() * 9000));
+  let nick = account.me || Net.cleanNick(storage.getItem(NICK_SLOT) || '낚시꾼' + Math.floor(1000 + Math.random() * 9000));
   let mode = 'menu', place = null, online = false, link = null, last = performance.now();
   let control = Controls.resolve(settings.control, coarse);
   let mouseDown = false, fishHeld = false, dragging = false, noLock = false;
@@ -487,6 +498,14 @@
     if (!quiet) openPanel('settings');
   }
 
+  // ---- 계정 ----
+  function logout() {
+    keep();
+    account.logout();
+    if (link) link.close();
+    location.reload(); // 다른 계정의 것이 하나도 안 섞이게 처음부터 다시 연다
+  }
+
   // ---- 창 ----
   function openPanel(tab) {
     if (document.pointerLockElement) document.exitPointerLock();
@@ -495,6 +514,7 @@
     UI.panel(tab, {
       look: { seed: parseInt(myId.slice(-4), 36) || 1, hat: save.use.hat, level: level === Infinity ? 99 : level },
       save, gear, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
+      account: account.me, onLogout: logout,
       admin, surprise: Boost.surprise(Date.now()), onCode: useCode, onAdmin: command, onOpen: openPanel,
       people: crowd(), event: live('event'), sky: skySet, myLuck: myLuck.until > Date.now() ? myLuck.luck : 1,
       onEvent: spec => command('event', '', JSON.stringify(spec || Object.assign(Boost.none(), { m: 1440 })), true),
@@ -634,6 +654,7 @@
   // ---- 지도 ----
   // force: 관리자가 부르면 레벨이 모자라도 간다
   function go(id, force) {
+    if (gated) return;
     if (Date.now() < kickedUntil) return UI.toast('관리자가 내보냈어. 잠시 뒤에 다시 들어와', 'bad');
     const next = DATA.places.find(p => p.id === id);
     if (!force && !admin && level < next.lv) return UI.toast(`${next.name}은(는) Lv.${next.lv}부터 갈 수 있어`, 'bad');
@@ -645,9 +666,11 @@
   function enter(next) {
     const id = next.id;
     place = next;
-    nick = Net.cleanNick($('nick').value || nick);
-    $('nick').value = nick;
-    storage.setItem(NICK_SLOT, nick);
+    if (!account.me && !guest) {
+      nick = Net.cleanNick($('nick').value || nick);
+      $('nick').value = nick;
+      storage.setItem(NICK_SLOT, nick);
+    }
     storage.setItem(PLACE_SLOT, id);
     mode = 'field';
     room.clear();
@@ -819,7 +842,7 @@
         if (typing()) return '';
         if (!World.nearWater()) return '물가로 가 보자';
         if (touch) return '던지기를 꾹 눌렀다 놓아 봐';
-        if (!document.pointerLockElement && !noLock) return '화면을 클릭하면 마우스로 둘러볼 수 있어 · Space 로도 낚시';
+        if (!document.pointerLockElement && !noLock) return '화면을 클릭하면 마우스로 둘러볼 수 있어 · Q 로 풀기 · Space 로도 낚시';
         return '클릭을 꾹 눌렀다 놓으면 던진다 · Enter 채팅';
     }
   }
@@ -827,6 +850,7 @@
   // ---- 키보드 ----
   const PANEL_KEYS = { KeyB: 'dex', KeyV: 'bag', KeyG: 'gear', KeyN: 'shop', KeyJ: 'quests', KeyL: 'rank' };
   document.addEventListener('keydown', e => {
+    if (gated) return;
     if (e.code === 'Escape') return closePanel();
     if (typing() || (e.target && (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'range')))) return;
     if (PANEL_KEYS[e.code]) return UI.tab() === PANEL_KEYS[e.code] ? closePanel() : openPanel(PANEL_KEYS[e.code]);
@@ -834,6 +858,7 @@
     // 한글 입력 상태에서도 되도록 code 로 본다
     if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); return openChat(); }
     if (e.code === 'KeyM') return toMap();
+    if (e.code === 'KeyQ') return freeMouse();
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
     if (n) return emote(Number(n[1]) - 1);
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(); }
@@ -857,6 +882,12 @@
   window.addEventListener('blur', letGo);
 
   // ---- 마우스 ----
+  // 화면을 다시 클릭하면 또 잡힌다
+  function freeMouse() {
+    if (!document.pointerLockElement) return;
+    letGo();
+    document.exitPointerLock();
+  }
   function lockMouse() {
     try {
       const p = $('view').requestPointerLock();
@@ -1031,10 +1062,24 @@
   applyControl();
   Progress.quests(save);
   const today = new Date();
-  dailyBonus = Progress.daily(save, `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`);
+  if (!gated) dailyBonus = Progress.daily(save, `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`);
   Save.write(storage, save);
   UI.menu(save, go, { level, market });
   $('nick').value = nick;
+  $('nick').readOnly = !!account.me;
+  show('logout', !!account.me);
+  $('logout').onclick = logout;
+  if (gated) Gate.open(account, {
+    onDone: () => location.reload(),
+    onGuest() {
+      gated = false;
+      guest = true;
+      nick = '손님' + Math.floor(1000 + Math.random() * 9000);
+      $('nick').value = nick;
+      $('nick').readOnly = true;
+    }
+  });
+  else setTimeout(() => account.renew().catch(() => {}), 8000);
   Admin.restore(storage).then(a => { if (a && !admin) setAdmin(a); });
   // 새로고침해도 켜져 있던 이벤트가 이어진다. 저장된 것도 서명을 다시 확인한다
   for (const c of Object.values(stored(HELD_SLOT, {})))

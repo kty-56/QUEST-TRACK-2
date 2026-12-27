@@ -632,7 +632,7 @@
     return form;
   }
 
-  const KEYGUIDE = [['WASD', '걷기'], ['마우스', '둘러보기'], ['클릭', '꾹 눌렀다 놓으면 던지기'], ['A D', '달아나는 반대쪽으로 버티기'], ['Enter', '채팅'], ['1~5', '감정표현'],
+  const KEYGUIDE = [['WASD', '걷기'], ['마우스', '둘러보기'], ['클릭', '꾹 눌렀다 놓으면 던지기'], ['A D', '달아나는 반대쪽으로 버티기'], ['Q', '마우스 풀기'], ['Enter', '채팅'], ['1~5', '감정표현'],
     ['B', '도감'], ['V', '살림망'], ['G', '장비'], ['N', '상점'], ['J', '과제'], ['L', '랭킹'], ['M', '지도'], ['Esc', '창 닫기']];
   const TOUCHGUIDE = [['왼쪽 조이스틱', '걷기, 버티기'], ['화면 끌기', '둘러보기'], ['던지기', '꾹 눌렀다 놓기'], ['챔질', '찌가 쑥 들어가면 누르기'], ['감기', '누르면 감고, 놓으면 풀기']];
 
@@ -650,6 +650,7 @@
     const onOff = [[true, '켜기'], [false, '끄기']], touch = document.body.classList.contains('touch');
     return [
       with_(el('div', 'settings'),
+        data.account && line('계정', with_(el('div', 'who'), el('b', '', data.account), button('로그아웃', data.onLogout))),
         choice('조작법', 'control', [['auto', '자동'], ['pc', 'PC'], ['touch', '모바일']]),
         choice('그래픽', 'quality', [['auto', '자동'], ['best', '최고'], ['high', '높음'], ['low', '낮음']]),
         slider('소리 크기', 'volume', 0, 1, .05, n => `${Math.round(n * 100)}%`),

@@ -1,5 +1,5 @@
 /* 브라우저 자동 점검 (Node.js 22+, 크롬, 인터넷 필요)
- * 실행: node tests/browser-smoke.js [스크린샷 저장 폴더] [게임 주소, 이 폴더를 쓰려면 -] [부분: online fish phone, 없으면 전부]
+ * 실행: node tests/browser-smoke.js [스크린샷 저장 폴더] [게임 주소, 이 폴더를 쓰려면 -] [부분: online fish phone account, 없으면 전부]
  * 크롬에 PC 두 사람과 휴대폰 한 사람을 띄워 실제 중계 서버를 거쳐 서로 보이기·채팅·차단·나가기와
  * 낚시(키보드·마우스·터치), 도감·살림망·장비·상점·설정을 확인한다. 부분마다 따로(동시에도) 돌릴 수 있다.
  * 점검용 방(?room=test-...)을 써서 실제 낚시터에는 섞이지 않는다. */
@@ -18,7 +18,7 @@ const CHROME = [
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'w3-shots'));
 const PORT = 9300 + Math.floor(Math.random() * 600);
-const PARTS = process.argv.slice(4).length ? process.argv.slice(4) : ['online', 'fish', 'phone'];
+const PARTS = process.argv.slice(4).length ? process.argv.slice(4) : ['online', 'fish', 'phone', 'account'];
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'w3-chrome-'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -33,7 +33,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
-const KEYS = { KeyW: ['w', 87], KeyB: ['b', 66], Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], Digit1: ['1', 49], KeyV: ['v', 86], KeyG: ['g', 71], KeyD: ['d', 68] };
+const KEYS = { KeyQ: ['q', 81], KeyW: ['w', 87], KeyB: ['b', 66], Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], Digit1: ['1', 49], KeyV: ['v', 86], KeyG: ['g', 71], KeyD: ['d', 68] };
 
 // 받는 길이 끊긴 상황 만들기: __deafen() 을 부르면 그때까지 연 소켓은 아무것도 못 받는다(보내기는 된다)
 const DEAFEN = `(() => {
@@ -74,7 +74,8 @@ async function player(who) {
     if (d.id) { const p = pending[d.id]; delete pending[d.id]; d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); return; }
     if (d.method === 'Runtime.exceptionThrown') errors.push(who + ' 예외: ' + (d.params.exceptionDetails.exception ? d.params.exceptionDetails.exception.description : d.params.exceptionDetails.text));
     if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(who + ' ' + d.params.args.map(a => a.value || a.description).join(' ').slice(0, 800));
-    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(who + ' ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
+    // 이름 명부 서버는 두 곳이고, 하나는 꺼져 있어도 된다
+    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/hivemq|mosquitto/.test(d.params.entry.text + d.params.entry.url)) errors.push(who + ' ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
   };
   const send = (method, params) => new Promise((res, rej) => { pending[++id] = { res, rej }; ws.send(JSON.stringify({ id, method, params: params || {} })); });
   const ev = async expr => {
@@ -339,7 +340,7 @@ async function phone() {
   await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
   await m.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await m.send('Page.navigate', { url });
-  await m.until('!!window.__game && document.querySelectorAll("#places button").length === 4', 40000);
+  await m.until(`!!window.__game && document.querySelectorAll("#places button").length === ${PLACES}`, 40000);
   let ms = await m.state();
   check('휴대폰은 자동으로 터치 조작 + 가벼운 그래픽', ms.control === 'touch' && ms.quality === 'low', [ms.control, ms.quality]);
   await m.shot('11-mobile-menu');
@@ -414,6 +415,86 @@ async function phone() {
   await m.shot('17-portrait-field');
 }
 
+// 가입 · 로그아웃 · 로그인 · 겹치는 닉네임 · Q 로 마우스 풀기
+async function account() {
+  const a = await player('A'), b = await player('B'), room = newRoom(), more = '&account=1', name = '점검' + Math.random().toString(36).slice(2, 7);
+  const fill = (p, nick, pass, again) => p.ev(`(() => { const set = (id, v) => { if (v !== null) document.getElementById(id).value = v; }; set('accNick', ${JSON.stringify(nick)}); set('accPass', ${JSON.stringify(pass)}); set('accAgain', ${JSON.stringify(again === undefined ? null : again)}); document.getElementById('accGo').click(); })()`);
+  const inside = p => p.until("!!window.__game && !document.getElementById('menu').classList.contains('gated') && !document.getElementById('logout').classList.contains('hidden')", 45000);
+  const error = p => p.until("!!document.getElementById('accError').textContent", 30000).then(() => p.ev("document.getElementById('accError').textContent"));
+  const gate = p => p.until("!!window.__game && document.getElementById('menu').classList.contains('gated')", 40000);
+
+  // 전부터 하던 사람: 비밀번호만 만든다
+  await enter(a, name, room);
+  await join(a, name);
+  await a.ev("(() => { const s = JSON.parse(localStorage.getItem('week03.save')); s.coins = 4321; localStorage.setItem('week03.save', JSON.stringify(s)); })()");
+  await Promise.all([enter(a, name, room, more), enter(b, '새 사람', room, more)]);
+  check('하던 사람은 비밀번호만 만든다', await gate(a) && await a.ev(`document.getElementById('accNick').value === '${name}' && document.getElementById('accNick').readOnly && document.getElementById('accGo').textContent === '비밀번호 만들기'`));
+  check('처음 온 사람은 회원가입이 나온다', await gate(b) && await b.ev("document.getElementById('accTitle').textContent === '회원가입' && !document.getElementById('accNick').readOnly"));
+  check('가입 단추가 바로 보인다', await b.ev("document.getElementById('accGo').getBoundingClientRect().bottom <= innerHeight") && await a.ev("document.getElementById('accGo').getBoundingClientRect().bottom <= innerHeight"));
+  await b.shot('30-signup'); await a.shot('31-old-player');
+  await b.ev("__game.go('lake')"); await sleep(900);
+  check('가입 전에는 못 들어간다', (await b.state()).mode === 'menu');
+  await fill(a, null, 'fish1234', 'fish1235');
+  check('비밀번호 두 개가 다르면 알려 준다', (await error(a)).includes('서로 달라'));
+  await fill(a, null, 'fish1234', 'fish1234');
+  check('비밀번호를 만들면 바로 시작한다', await inside(a), await a.ev("document.getElementById('accError').textContent"));
+  let s = await a.state();
+  check('닉네임과 코인이 그대로다', s.nick === name && s.save.coins === 4321, [s.nick, s.save.coins]);
+  await a.shot('32-menu');
+
+  await fill(b, name, 'other123', 'other123');
+  check('이미 있는 닉네임은 못 쓴다', (await error(b)).includes('다른 사람이 쓰고 있어'), await b.ev("document.getElementById('accError').textContent"));
+  await b.shot('33-taken');
+  await fill(b, name + 'B', 'other123', 'other123');
+  check('다른 닉네임으로는 가입된다', await inside(b), await b.ev("document.getElementById('accError').textContent"));
+
+  // Q: 잠긴 마우스가 풀리고, 다시 클릭하면 잡힌다
+  await a.ev("__game.go('lake')");
+  await a.until("__game.state().mode === 'field'"); await sleep(1200);
+  const click = async () => { for (const type of ['mousePressed', 'mouseReleased']) await a.send('Input.dispatchMouseEvent', { type, x: 480, y: 200, button: 'left', clickCount: 1 }); };
+  await click();
+  check('클릭하면 마우스가 잡힌다', await a.until('!!document.pointerLockElement', 4000));
+  await a.key('KeyQ');
+  check('Q 를 누르면 마우스가 풀린다', await a.until('!document.pointerLockElement', 4000));
+  await sleep(1500); await click();
+  check('다시 클릭하면 또 잡힌다', await a.until('!!document.pointerLockElement', 4000));
+  await a.key('Enter'); await a.key('KeyQ');
+  check('채팅 중의 Q 는 글자다', await a.ev("!!document.pointerLockElement && document.getElementById('chatLine').value.toLowerCase() === 'q'"), await a.ev("document.getElementById('chatLine').value"));
+  await a.ev("document.getElementById('chatLine').value = ''"); await a.key('Escape');
+
+  // 로그아웃하고 다시 로그인
+  await a.ev("document.querySelector('#hudButtons [data-open=settings]').click()"); await sleep(400);
+  await a.shot('34-settings');
+  await a.ev("[...document.querySelectorAll('#panelBody button')].find(b => b.textContent === '로그아웃').click()");
+  await sleep(1200);
+  check('로그아웃하면 로그인 창이 나온다', await gate(a) && await a.ev(`document.getElementById('accTitle').textContent === '로그인' && document.getElementById('accNick').value === '${name}'`));
+  check('로그아웃하면 저장이 안 보인다', (await a.state()).save.coins !== 4321);
+  await fill(a, name, 'fish9999');
+  check('틀린 비밀번호는 안 된다', (await error(a)) === '비밀번호가 달라');
+  await a.shot('35-login');
+  await fill(a, name, 'fish1234');
+  check('맞는 비밀번호로 다시 들어온다', await inside(a));
+  s = await a.state();
+  check('하던 데부터 이어진다', s.nick === name && s.save.coins >= 4321, [s.nick, s.save.coins]);
+  await a.send('Page.reload'); await sleep(800);
+  check('새로고침해도 로그인돼 있다', await inside(a) && (await a.state()).nick === name);
+
+  // 휴대폰 크기
+  await b.ev("document.getElementById('logout').click()"); await sleep(1200); await gate(b);
+  await b.ev("document.querySelector('#accTabs [data-view=signup]').click()");
+  for (const [w, h, shot] of [[390, 844, '36-signup-portrait'], [844, 390, '37-signup-landscape']]) {
+    await b.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
+    check(`가입 창이 ${w}×${h} 에서 옆으로 안 넘치고 단추까지 닿는다`, await b.ev("(() => { const m = document.getElementById('menu'), g = document.getElementById('accGo'); g.scrollIntoView({ block: 'nearest' }); const r = g.getBoundingClientRect(), ok = m.scrollWidth <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; m.scrollTop = 0; return ok; })()"));
+    await b.shot(shot);
+  }
+  // 명부에 남긴 점검용 이름을 치운다
+  await a.ev(`Promise.all(['${name}', '${name}B'].flatMap(n => ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'].map(async url => {
+    const c = mqtt.connect(url, { reconnectPeriod: 0, connectTimeout: 6000 }), topic = 'fishchat-7f3k9q/v1/names/${room}/' + await Account.seat(n);
+    await new Promise(r => { setTimeout(r, 7000); c.on('error', r); c.on('connect', () => c.publish(topic, '', { retain: true, qos: 1 }, r)); });
+    c.end(true);
+  })))`);
+}
+
 async function main() {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = process.argv[3] && process.argv[3] !== '-' ? process.argv[3] : 'http://127.0.0.1:' + server.address().port + '/';
@@ -424,7 +505,7 @@ async function main() {
   setTimeout(() => { console.log('시간 초과', errors); chrome.kill(); process.exit(1); }, 420000).unref();
   try {
     for (let i = 0; i < 100; i++) { await sleep(200); try { await fetch(`http://127.0.0.1:${PORT}/json/version`); break; } catch (e) { /* 아직 */ } }
-    for (const part of PARTS) { console.log('[' + part + ']'); await { online, fish, phone }[part](); }
+    for (const part of PARTS) { console.log('[' + part + ']'); await { online, fish, phone, account }[part](); }
     check('콘솔 오류 0', errors.length === 0, errors);
   } finally {
     chrome.kill();

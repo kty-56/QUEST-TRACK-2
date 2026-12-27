@@ -55,6 +55,36 @@ h1 { font: 700 clamp(36px, 4.6vw, 62px)/1.12 var(--serif); letter-spacing: -.035
 #nickRow { display: flex; align-items: center; gap: 12px; }
 #nickRow label { color: var(--mist); white-space: nowrap; }
 #nickRow input { flex: 1; }
+#nickRow input:read-only { padding-inline: 0; background: none; border-color: transparent; font-weight: 700; text-overflow: ellipsis; }
+#logout { padding: 5px 11px; font-size: 14px; white-space: nowrap; }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#account { display: none; flex-direction: column; }
+.gated #account { display: flex; }
+.gated .menu-col > :not(header, #account) { display: none; }
+#accTabs { align-self: flex-start; }
+#account h2 { font-size: 23px; }
+#account label { display: block; margin: 14px 0 6px; color: var(--mist); font-size: 15px; }
+#account input { min-height: 46px; }
+#account input:read-only { background: none; border-color: transparent; padding-inline: 0; font-weight: 700; font-size: 18px; }
+#account input[aria-invalid=true] { border-color: var(--coral); }
+#accLead, #accHint { color: var(--mist); }
+#accTabs + h2 + #accLead { margin-top: 12px; }
+#accTabs.hidden + h2 + #accLead { margin-top: 2px; }
+#accHint { font-size: 14px; margin-top: 14px; }
+.acc-pass { display: flex; gap: 8px; }
+.acc-pass button { min-width: 72px; }
+#accError { color: var(--coral); min-height: 1.5em; margin: 10px 0; }
+#accGo { min-height: 50px; font-size: 17px; }
+#accGuest { min-height: 44px; margin-top: 8px; }
+@media (max-height: 640px) {
+  .gated .menu-col { gap: 12px; padding-block: 14px; }
+  #account label { margin: 8px 0 3px; }
+  #account input { min-height: 42px; padding-block: 6px; }
+  #accError { margin: 5px 0; }
+  #accGo { min-height: 46px; }
+  #accHint { margin-top: 8px; }
+}
+@media (max-height: 460px) and (min-width: 600px) { .gated header .sub, .gated #accLead { display: none; } }
 #places { position: relative; display: flex; flex-direction: column; padding-left: 34px; --row: 66px; }
 .place { height: var(--row); justify-content: flex-start; gap: 14px; text-align: left; padding: 0 12px 0 8px; background: none; border: 0; border-radius: 12px; white-space: normal; }
 .place + .place::before { content: ""; position: absolute; left: 42px; right: 12px; height: 1px; margin-top: calc(var(--row) * -1); background: var(--line); }

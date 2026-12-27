@@ -11,6 +11,7 @@ const Net = require('../js/net.js');
 const Controls = require('../js/controls.js');
 const Boost = require('../js/boost.js');
 const Admin = require('../js/admin.js');
+const Account = require('../js/account.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -1137,4 +1138,101 @@ test('걷기: 물에는 못 들어가고, 부두 위로만 나갈 수 있다', (
   assert.strictEqual(Controls.onDock({ x: dock.x, z: -5 }), true);
   assert.strictEqual(Controls.onDock({ x: 0, z: 5 }), false);
   assert.deepStrictEqual(Controls.walk({ x: 17.5, z: 6 }, 3, 0), { x: 17.5, z: 6 });
+});
+
+// ---- 계정 ----
+const memory = (seed = {}) => {
+  const m = new Map(Object.entries(seed));
+  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, all: () => JSON.stringify([...m]) };
+};
+// 글을 보관해 주는 중계 서버 흉내. down 이면 연결이 안 된다
+function desks(...down) {
+  const kept = {}, live = [];
+  return {
+    kept,
+    connect(url) {
+      const on = {}, subs = new Set(), client = {
+        url, subs, on: (name, f) => { on[name] = f; }, emit: (...a) => on[a[0]] && on[a[0]](...a.slice(1)), end() { live.splice(live.indexOf(client), 1); },
+        subscribe(t, o, done) { subs.add(t); setTimeout(() => { done(null); if (kept[url + t]) client.emit('message', t, kept[url + t]); }, 1); },
+        publish(t, raw, o, done) { if (o.retain) kept[url + t] = raw; for (const c of live) if (c.url === url && c.subs.has(t)) setTimeout(() => c.emit('message', t, raw), 1); done(null); }
+      };
+      live.push(client);
+      setTimeout(() => client.emit(down.includes(url) ? 'close' : 'connect'), 1);
+      return client;
+    }
+  };
+}
+const quick = { urls: ['a', 'b'], base: 'names', listen: 15, settle: 30, patience: 200, extra: 30 };
+const accounts = (storage, mqtt = desks()) => Account.open(storage, { clean: Net.cleanNick, rounds: 1000, ask: (nick, own) => Account.claim({ ...quick, mqtt, nick, own }) });
+
+test('계정: 가입하고, 로그아웃하고, 맞는 비밀번호로만 다시 들어온다', async () => {
+  const s = memory(), mqtt = desks();
+  assert.strictEqual(accounts(s, mqtt).me, null);
+  assert.deepStrictEqual(await accounts(s, mqtt).signup(' 갑돌이 ', 'abcd12', 'abcd12'), { ok: true });
+  const a = accounts(s, mqtt);
+  assert.strictEqual(a.me, '갑돌이');
+  a.logout();
+  assert.strictEqual(accounts(s, mqtt).me, null);
+  assert.strictEqual((await accounts(s, mqtt).login('갑돌이', 'abcd13')).at, 'pass');
+  assert.strictEqual((await accounts(s, mqtt).login('없는이', 'abcd12')).at, 'nick');
+  assert.strictEqual(accounts(s, mqtt).me, null);
+  assert.deepStrictEqual(await accounts(s, mqtt).login('갑돌이', 'abcd12'), { ok: true });
+  assert.strictEqual(accounts(s, mqtt).me, '갑돌이');
+  assert.ok(!s.all().includes('abcd12') && !JSON.stringify(mqtt.kept).includes('abcd12'), '비밀번호 원문은 어디에도 없다');
+  assert.ok(!JSON.stringify(mqtt.kept).includes(JSON.parse(s.getItem('week03.accounts'))[0].hash), '서버에는 비밀번호와 관련된 것이 안 간다');
+});
+
+test('계정: 빈 닉네임, 짧은 비밀번호, 서로 다른 비밀번호는 안 된다', async () => {
+  const a = accounts(memory());
+  assert.strictEqual((await a.signup('  ', 'abcd', 'abcd')).at, 'nick');
+  assert.strictEqual((await a.signup('갑', 'abc', 'abc')).at, 'pass');
+  assert.strictEqual((await a.signup('갑', 'abcd', 'abce')).at, 'again');
+});
+
+test('계정: 전부터 하던 사람은 저장이 이어지고, 다음 계정에는 안 섞인다', async () => {
+  const s = memory({ 'week03.nick': '병식이', 'week03.save': '{"coins":777}', 'week03.settings': '{"volume":0.2}' }), mqtt = desks();
+  assert.strictEqual(accounts(s, mqtt).old, '병식이');
+  assert.strictEqual((await accounts(s, mqtt).signup('병식이', 'pass1', 'pass1')).ok, true);
+  let a = accounts(s, mqtt);
+  assert.strictEqual(a.storage.getItem('week03.save'), '{"coins":777}');
+  a.storage.setItem('week03.save', '{"coins":900}');
+  a.logout();
+  a = accounts(s, mqtt);
+  assert.strictEqual(a.old, '');
+  assert.strictEqual(a.storage.getItem('week03.save'), null, '로그아웃하면 남의 저장이 안 보인다');
+  a.storage.setItem('week03.save', '{"coins":1}');
+  assert.strictEqual((await a.signup('새사람', 'pass2', 'pass2')).ok, true);
+  a = accounts(s, mqtt);
+  assert.strictEqual(a.storage.getItem('week03.save'), null);
+  assert.strictEqual(a.storage.getItem('week03.settings'), '{"volume":0.2}', '기기 설정은 같이 쓴다');
+  await a.login('병식이', 'pass1');
+  assert.strictEqual(accounts(s, mqtt).storage.getItem('week03.save'), '{"coins":900}');
+});
+
+test('닉네임: 다른 기기에서 이미 쓰는 이름은 못 쓴다. 한 서버가 꺼져도 막는다', async () => {
+  const mqtt = desks();
+  assert.strictEqual((await accounts(memory(), mqtt).signup('kim', 'pass1', 'pass1')).ok, true);
+  assert.strictEqual((await accounts(memory(), mqtt).signup('kim', 'pass2', 'pass2')).taken, true);
+  assert.strictEqual((await accounts(memory(), mqtt).signup('Kim', 'pass2', 'pass2')).ok, true, '글자가 다르면 다른 이름');
+  const half = desks('a');
+  half.kept['b' + 'names/' + await Account.seat('kim')] = mqtt.kept['b' + 'names/' + await Account.seat('kim')];
+  assert.strictEqual((await accounts(memory(), half).signup('kim', 'pass2', 'pass2')).taken, true);
+});
+
+test('닉네임: 동시에 만들면 먼저인 쪽 하나만 되고, 명부에도 그쪽이 남는다', async () => {
+  const mqtt = desks(), at = Date.now(), one = await Account.newKey(at - 5), two = await Account.newKey(at);
+  const said = await Promise.all([one, two].map(own => Account.claim({ ...quick, mqtt, nick: '동시', own })));
+  assert.deepStrictEqual(said, ['ok', 'taken']);
+  await new Promise(r => setTimeout(r, 20));
+  for (const raw of Object.values(mqtt.kept)) assert.strictEqual(JSON.parse(raw).k, one.pub);
+});
+
+test('닉네임: 서버에 못 물어보면 가입을 미루고, 가짜 표시에는 안 속는다', async () => {
+  const s = memory();
+  assert.strictEqual((await accounts(s, desks('a', 'b')).signup('갑', 'pass1', 'pass1')).offline, true);
+  assert.strictEqual(accounts(s).me, null);
+  const mqtt = desks(), spot = 'names/' + await Account.seat('갑');
+  mqtt.kept['a' + spot] = JSON.stringify({ k: 'AAAA', at: Date.now(), s: 'AAAA' });
+  mqtt.kept['b' + spot] = 'x';
+  assert.strictEqual((await accounts(s, mqtt).signup('갑', 'pass1', 'pass1')).ok, true);
 });
