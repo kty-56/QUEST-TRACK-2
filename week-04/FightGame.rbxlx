@@ -1,0 +1,834 @@
+<roblox version="4"><Item class="ReplicatedStorage" referent="RBX1"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">FightShared</string><ProtectedString name="Source">-- 서버와 클라이언트가 같이 쓰는 설정. 숫자를 바꾸면 게임 밸런스가 바뀐다.
+local Debris = game:GetService("Debris")
+
+local Shared = {}
+
+Shared.MAX_HEALTH = 100
+Shared.WALK_SPEED = 18
+Shared.DUMMY_COUNT = 2 -- 혼자 연습할 때 때려 볼 인형 수 (0 이면 없음)
+Shared.STUN_TIME = 0.45 -- 맞으면 이만큼 공격을 못 한다
+Shared.COMBO_RESET = 1.0 -- 이 시간 넘게 안 때리면 1타부터 다시
+
+-- 마우스 클릭 연속 공격 (1타 → 4타)
+Shared.Combo = {
+	{ pose = "Jab", damage = 6, hitAt = 0.12, duration = 0.34, range = 6.5, knockback = 8 },
+	{ pose = "Cross", damage = 6, hitAt = 0.12, duration = 0.34, range = 6.5, knockback = 8 },
+	{ pose = "Hook", damage = 8, hitAt = 0.15, duration = 0.40, range = 6.5, knockback = 10 },
+	{ pose = "Kick", damage = 12, hitAt = 0.20, duration = 0.70, range = 7.5, knockback = 45 },
+}
+
+-- armor = 쓰는 동안 맞아도 끊기지 않는다
+Shared.Skills = {
+	Dash = {
+		key = "Q", label = "돌진 펀치", pose = "Dash", cooldown = 6,
+		damage = 18, hitAt = 0.12, activeTime = 0.3, duration = 0.65, range = 6.5,
+		knockback = 50, armor = true, dashSpeed = 80, dashTime = 0.3,
+	},
+	Upper = {
+		key = "E", label = "올려치기", pose = "Upper", cooldown = 8,
+		damage = 18, hitAt = 0.22, duration = 0.6, range = 7,
+		knockback = 8, launch = 60,
+	},
+	Slam = {
+		key = "R", label = "땅울림", pose = "Slam", cooldown = 14,
+		damage = 25, hitAt = 0.5, duration = 1.0, range = 14, around = true,
+		knockback = 40, launch = 35, armor = true,
+	},
+}
+Shared.SkillOrder = { "Dash", "Upper", "Slam" }
+
+-- 캐릭터를 잠깐 밀어낸다. 그 캐릭터의 물리를 맡은 쪽에서 불러야 한다.
+function Shared.push(root, velocity, duration)
+	local humanoid = root.Parent:FindFirstChildOfClass("Humanoid")
+	if velocity.Y &gt; 0 and humanoid then
+		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	end
+
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = root
+
+	local mover = Instance.new("LinearVelocity")
+	mover.Attachment0 = attachment
+	mover.MaxForce = 1000000
+	mover.VectorVelocity = velocity
+	mover.Parent = attachment
+
+	Debris:AddItem(attachment, duration)
+end
+
+return Shared
+</ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">FightPoses</string><ProtectedString name="Source">-- 격투 동작. 애니메이션을 업로드하지 않고 관절 각도를 시간 순서대로 적어 둔 것.
+-- r(앞뒤, 좌우 비틀기, 옆으로 벌리기) 단위는 도(degree).
+--   어깨/엉덩이 앞뒤 + : 앞으로 들기     팔꿈치 + : 굽히기     무릎 - : 굽히기
+--   허리 앞뒤 + : 뒤로 젖히기            허리 비틀기 + : 왼쪽으로 돌리기
+local function r(x, y, z)
+	return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+end
+
+-- 기본 방어 자세에 바꿀 관절만 덮어쓴다
+local function guard(changes)
+	local pose = {
+		RightShoulder = r(50, 0, 10),
+		LeftShoulder = r(50, 0, -10),
+		RightElbow = r(100),
+		LeftElbow = r(100),
+	}
+	for joint, value in changes or {} do
+		pose[joint] = value
+	end
+	return pose
+end
+
+local function move(duration, frames)
+	return { duration = duration, frames = frames }
+end
+
+local jab = guard({ LeftShoulder = r(92), LeftElbow = r(0), Waist = r(-6, -28) })
+local cross = guard({ RightShoulder = r(95), RightElbow = r(0), Waist = r(-10, 38) })
+local kick = guard({ RightHip = r(105), RightKnee = r(-5), Waist = r(20, -15) })
+local chamber = guard({ RightHip = r(60), RightKnee = r(-100), Waist = r(8) })
+local dash = guard({
+	RightShoulder = r(105), RightElbow = r(0), Waist = r(-25, 35),
+	LeftHip = r(40), LeftKnee = r(-35), RightHip = r(-35),
+})
+local crouch = guard({
+	Root = CFrame.new(0, -0.7, 0), Waist = r(-25, -25),
+	RightShoulder = r(-25), RightElbow = r(70),
+	LeftHip = r(45), RightHip = r(45), LeftKnee = r(-80), RightKnee = r(-80),
+})
+local uppercut = guard({ RightShoulder = r(165), RightElbow = r(20), Waist = r(15, 30) })
+local raise = guard({
+	RightShoulder = r(170, 0, 12), LeftShoulder = r(170, 0, -12),
+	RightElbow = r(25), LeftElbow = r(25), Waist = r(22),
+})
+local slam = guard({
+	Root = CFrame.new(0, -1.1, 0), Waist = r(-55),
+	RightShoulder = r(90), LeftShoulder = r(90), RightElbow = r(0), LeftElbow = r(0),
+	LeftHip = r(65), RightHip = r(65), LeftKnee = r(-95), RightKnee = r(-95),
+})
+local hurt = {
+	Waist = r(25), Neck = r(22),
+	RightShoulder = r(-20, 0, 35), LeftShoulder = r(-20, 0, -35),
+}
+
+return {
+	Jab = move(0.34, { { 0, guard() }, { 0.12, jab }, { 0.2, jab }, { 0.34, guard() } }),
+	Cross = move(0.34, { { 0, guard() }, { 0.12, cross }, { 0.2, cross }, { 0.34, guard() } }),
+	Hook = move(0.40, {
+		{ 0, guard() },
+		{ 0.07, guard({ LeftShoulder = r(0, 80) * r(90), LeftElbow = r(40), Waist = r(0, 30) }) },
+		{ 0.15, guard({ LeftShoulder = r(0, -40) * r(90), LeftElbow = r(40), Waist = r(-8, -40) }) },
+		{ 0.26, guard({ LeftShoulder = r(0, -40) * r(90), LeftElbow = r(40), Waist = r(-8, -40) }) },
+		{ 0.40, guard() },
+	}),
+	Kick = move(0.70, { { 0, guard() }, { 0.1, chamber }, { 0.2, kick }, { 0.38, kick }, { 0.52, chamber }, { 0.70, guard() } }),
+	Dash = move(0.65, {
+		{ 0, guard() },
+		{ 0.08, guard({ RightShoulder = r(-40), Waist = r(-10, -35) }) },
+		{ 0.16, dash },
+		{ 0.45, dash },
+		{ 0.65, guard() },
+	}),
+	Upper = move(0.60, { { 0, guard() }, { 0.13, crouch }, { 0.23, uppercut }, { 0.42, uppercut }, { 0.60, guard() } }),
+	Slam = move(1.0, { { 0, guard() }, { 0.3, raise }, { 0.42, raise }, { 0.5, slam }, { 0.75, slam }, { 1.0, guard() } }),
+	Hit = move(0.35, { { 0, {} }, { 0.08, hurt }, { 0.2, hurt }, { 0.35, {} } }),
+}
+</ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX4"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX5"><Properties><string name="Name">FightServer</string><ProtectedString name="Source">-- 서버: 경기장 만들기, 공격 판정, 데미지, KO 점수.
+-- 데미지는 전부 여기서만 계산해서 클라이언트를 조작해도 마음대로 못 때린다.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+
+local Shared = require(ReplicatedStorage:WaitForChild("FightShared"))
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "FightRemote"
+remote.Parent = ReplicatedStorage
+
+Players.RespawnTime = 3
+
+---------------------------------------------------------------- 경기장
+
+local arena = Instance.new("Folder")
+arena.Name = "Arena"
+arena.Parent = workspace
+
+local function part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for key, value in props do
+		p[key] = value
+	end
+	p.Parent = arena
+	return p
+end
+
+part({ Name = "Floor", Size = Vector3.new(120, 2, 120), Position = Vector3.new(0, -1, 0),
+	Color = Color3.fromRGB(58, 62, 74), Material = Enum.Material.Concrete })
+part({ Name = "Ring", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 50, 50),
+	CFrame = CFrame.new(0, 0.02, 0) * CFrame.Angles(0, 0, math.rad(90)),
+	Color = Color3.fromRGB(190, 70, 60), CanCollide = false })
+part({ Name = "RingInner", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 47, 47),
+	CFrame = CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)),
+	Color = Color3.fromRGB(226, 206, 160), CanCollide = false })
+
+for _, side in { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) } do
+	local size = if side.X ~= 0 then Vector3.new(2, 14, 122) else Vector3.new(122, 14, 2)
+	part({ Name = "Wall", Size = size, Position = side * 61 + Vector3.new(0, 7, 0),
+		Color = Color3.fromRGB(90, 160, 220), Material = Enum.Material.ForceField, Transparency = 0.3 })
+end
+
+for i = 1, 6 do
+	local angle = i / 6 * math.pi * 2
+	local position = Vector3.new(math.cos(angle) * 34, 0.5, math.sin(angle) * 34)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(6, 1, 6)
+	spawn.CFrame = CFrame.lookAt(position, Vector3.new(0, 0.5, 0))
+	spawn.Color = Color3.fromRGB(80, 90, 110)
+	spawn.Neutral = true
+	spawn.Duration = 2 -- 태어난 직후 2초 무적
+	spawn.Parent = arena
+end
+
+Lighting.ClockTime = 15
+Lighting.Brightness = 2
+Lighting.OutdoorAmbient = Color3.fromRGB(140, 140, 150)
+
+---------------------------------------------------------------- 공격 판정
+
+local dummies = Instance.new("Folder")
+dummies.Name = "FightDummies"
+dummies.Parent = workspace
+
+local states = {} -- [player] = 콤보 단계, 대기시간
+
+local function alive(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and humanoid.Health &gt; 0 then
+		return humanoid, root
+	end
+	return nil
+end
+
+local function isStunned(character)
+	return workspace:GetServerTimeNow() &lt; (character:GetAttribute("StunnedUntil") or 0)
+end
+
+local function allCharacters()
+	local list = dummies:GetChildren()
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(list, player.Character)
+		end
+	end
+	return list
+end
+
+local function applyHit(player, attacker, attackerRoot, target, spec, direction)
+	local humanoid, root = alive(target)
+	if not humanoid or target:FindFirstChildOfClass("ForceField") then
+		return
+	end
+
+	humanoid:TakeDamage(spec.damage)
+	remote:FireAllClients("Hit", target, spec.damage, root.Position, attacker)
+
+	if humanoid.Health &lt;= 0 then
+		local stats = player:FindFirstChild("leaderstats")
+		if stats then
+			stats.KO.Value += 1
+		end
+		return
+	end
+
+	-- 버티기 기술을 쓰는 중이면 데미지만 받고 밀리지 않는다
+	if workspace:GetServerTimeNow() &lt; (target:GetAttribute("ArmoredUntil") or 0) then
+		return
+	end
+
+	target:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + Shared.STUN_TIME)
+	remote:FireAllClients("Play", target, "Hit")
+
+	local push = direction
+	if spec.around then
+		local away = (root.Position - attackerRoot.Position) * Vector3.new(1, 0, 1)
+		if away.Magnitude &gt; 0.1 then
+			push = away.Unit
+		end
+	end
+	local velocity = push * spec.knockback + Vector3.new(0, spec.launch or 0, 0)
+
+	local targetPlayer = Players:GetPlayerFromCharacter(target)
+	if targetPlayer then
+		remote:FireClient(targetPlayer, "Knockback", velocity)
+	else
+		Shared.push(root, velocity, 0.15)
+	end
+end
+
+-- 앞쪽(around 면 사방)에 있는 상대를 한 번씩만 때린다
+local function sweep(player, attacker, spec, direction, alreadyHit)
+	local _, attackerRoot = alive(attacker)
+	if not attackerRoot then
+		return
+	end
+	for _, target in allCharacters() do
+		local humanoid, root = alive(target)
+		if target ~= attacker and humanoid and not alreadyHit[target] then
+			local offset = root.Position - attackerRoot.Position
+			local flat = offset * Vector3.new(1, 0, 1)
+			local inFront = spec.around or flat.Magnitude &lt; 2.5 or flat.Unit:Dot(direction) &gt; 0.4
+			if flat.Magnitude &lt;= spec.range and math.abs(offset.Y) &lt; 7 and inFront then
+				alreadyHit[target] = true
+				applyHit(player, attacker, attackerRoot, target, spec, direction)
+			end
+		end
+	end
+end
+
+local function perform(player, spec, direction, skillName)
+	local state = states[player]
+	local character = player.Character
+	local stunMark = character:GetAttribute("StunnedUntil")
+	state.busyUntil = os.clock() + spec.duration - 0.05
+
+	if spec.armor then
+		character:SetAttribute("ArmoredUntil", workspace:GetServerTimeNow() + spec.duration)
+	end
+
+	remote:FireAllClients("Play", character, spec.pose)
+	remote:FireClient(player, "Started", spec.duration, skillName, direction)
+
+	task.delay(spec.hitAt, function()
+		if not alive(character) then
+			return
+		end
+		-- 준비 동작 중에 맞으면 공격이 끊긴다
+		if not spec.armor and character:GetAttribute("StunnedUntil") ~= stunMark then
+			return
+		end
+
+		if spec.around then
+			local _, root = alive(character)
+			remote:FireAllClients("Shockwave", root.Position, spec.range)
+		end
+
+		local alreadyHit = {}
+		local stopAt = os.clock() + (spec.activeTime or 0)
+		repeat
+			sweep(player, character, spec, direction, alreadyHit)
+			task.wait(0.05)
+		until os.clock() &gt;= stopAt or not alive(character)
+	end)
+end
+
+remote.OnServerEvent:Connect(function(player, kind, direction, skillName)
+	local state = states[player]
+	local character = player.Character
+	local humanoid, root = alive(character)
+	if not state or not humanoid or isStunned(character) or os.clock() &lt; state.busyUntil then
+		return
+	end
+
+	-- 클라이언트가 보낸 값은 믿지 않고 확인한다
+	if typeof(direction) ~= "Vector3" then
+		return
+	end
+	direction *= Vector3.new(1, 0, 1)
+	if not (direction.Magnitude &gt; 0.1 and direction.Magnitude &lt; 10) then
+		direction = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	end
+	direction = direction.Unit
+
+	if kind == "Attack" then
+		if os.clock() - state.lastAttack &gt; Shared.COMBO_RESET then
+			state.step = 0
+		end
+		state.step = state.step % #Shared.Combo + 1
+		local spec = Shared.Combo[state.step]
+		state.lastAttack = os.clock() + spec.duration
+		perform(player, spec, direction, nil)
+	elseif kind == "Skill" and typeof(skillName) == "string" then
+		local spec = Shared.Skills[skillName]
+		if not spec or os.clock() &lt; (state.cooldowns[skillName] or 0) then
+			return
+		end
+		state.cooldowns[skillName] = os.clock() + spec.cooldown
+		perform(player, spec, direction, skillName)
+	end
+end)
+
+---------------------------------------------------------------- 플레이어
+
+local function onCharacter(player, character)
+	local state = states[player]
+	if state then
+		state.busyUntil, state.step, state.cooldowns = 0, 0, {}
+	end
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.MaxHealth = Shared.MAX_HEALTH
+	humanoid.Health = Shared.MAX_HEALTH
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
+end
+
+local function onPlayer(player)
+	states[player] = { busyUntil = 0, lastAttack = 0, step = 0, cooldowns = {} }
+
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local ko = Instance.new("IntValue")
+	ko.Name = "KO"
+	ko.Parent = stats
+	stats.Parent = player
+
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	if player.Character then
+		player:LoadCharacter() -- 경기장이 생기기 전에 태어났으면 다시 태어난다
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayer, player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	states[player] = nil
+end)
+
+---------------------------------------------------------------- 연습 인형
+
+local function spawnDummy(position)
+	local description = Instance.new("HumanoidDescription")
+	local color = Color3.fromRGB(214, 170, 110)
+	description.HeadColor = color
+	description.TorsoColor = color
+	description.LeftArmColor = color
+	description.RightArmColor = color
+	description.LeftLegColor = color
+	description.RightLegColor = color
+
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+	end)
+	if not ok then
+		warn("연습 인형을 만들지 못했어요:", model)
+		return
+	end
+
+	model.Name = "Dummy"
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	humanoid.DisplayName = "연습 인형"
+	humanoid.MaxHealth = Shared.MAX_HEALTH
+	humanoid.Health = Shared.MAX_HEALTH
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
+	model:PivotTo(CFrame.new(position))
+	model.Parent = dummies
+	model.HumanoidRootPart:SetNetworkOwner(nil)
+
+	humanoid.Died:Connect(function()
+		task.wait(3)
+		model:Destroy()
+		spawnDummy(position)
+	end)
+end
+
+for i = 1, Shared.DUMMY_COUNT do
+	task.spawn(spawnDummy, Vector3.new((i - (Shared.DUMMY_COUNT + 1) / 2) * 10, 4, 0))
+end
+</ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX6"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX7"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX8"><Properties><string name="Name">FightClient</string><ProtectedString name="Source">-- 클라이언트: 조작, 격투 동작 재생, 화면 표시와 타격 효과.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local Shared = require(ReplicatedStorage:WaitForChild("FightShared"))
+local Poses = require(ReplicatedStorage:WaitForChild("FightPoses"))
+local remote = ReplicatedStorage:WaitForChild("FightRemote")
+
+local player = Players.LocalPlayer
+
+local busyUntil = 0
+local attackUntil = 0
+local cooldownUntil = {}
+local holding = false
+
+local function myParts()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and humanoid.Health &gt; 0 then
+		return character, humanoid, root
+	end
+	return nil
+end
+
+local function isStunned(character)
+	return workspace:GetServerTimeNow() &lt; (character:GetAttribute("StunnedUntil") or 0)
+end
+
+---------------------------------------------------------------- 동작 재생
+
+local R6_NAMES = {
+	Waist = "RootJoint",
+	Neck = "Neck",
+	RightShoulder = "Right Shoulder",
+	LeftShoulder = "Left Shoulder",
+	RightHip = "Right Hip",
+	LeftHip = "Left Hip",
+}
+
+local playing = {} -- [character] = 지금 재생 중인 동작
+
+-- 예전 관절(Motor6D)과 새 관절(AnimationConstraint)을 둘 다 찾는다
+local function findJoints(character)
+	local found = {}
+	for _, item in character:GetDescendants() do
+		if item:IsA("AnimationConstraint") or (item:IsA("Motor6D") and not found[item.Name]) then
+			found[item.Name] = item
+		end
+	end
+	return found
+end
+
+local function jointRotation(joint)
+	if joint:IsA("Motor6D") then
+		return joint.C0.Rotation
+	end
+	local attachment = joint.Attachment0
+	return if attachment then attachment.CFrame.Rotation else CFrame.identity
+end
+
+local function play(character, poseName)
+	local move = Poses[poseName]
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not move or not humanoid then
+		return
+	end
+
+	local joints = findJoints(character)
+	local isR6 = humanoid.RigType == Enum.HumanoidRigType.R6
+	local used = {} -- [자세에 쓰는 이름] = 실제 관절
+	for _, frame in move.frames do
+		for name in frame[2] do
+			local realName = if isR6 then R6_NAMES[name] else name
+			if realName and joints[realName] then
+				used[name] = joints[realName]
+			end
+		end
+	end
+
+	playing[character] = { move = move, used = used, start = os.clock(), humanoid = humanoid }
+end
+
+local function sample(frames, t, name)
+	for i = 2, #frames do
+		local before, after = frames[i - 1], frames[i]
+		if t &lt;= after[1] then
+			local alpha = (t - before[1]) / (after[1] - before[1])
+			alpha = 1 - (1 - alpha) * (1 - alpha) -- 빠르게 뻗고 천천히 멈춤
+			local from = before[2][name] or CFrame.identity
+			return from:Lerp(after[2][name] or CFrame.identity, alpha)
+		end
+	end
+	return frames[#frames][2][name] or CFrame.identity
+end
+
+-- 관절의 Transform 은 매 프레임 기본 애니메이션이 덮어쓰므로 물리 계산 직전에 적용한다
+RunService.PreSimulation:Connect(function()
+	local now = os.clock()
+	for character, anim in playing do
+		local t = now - anim.start
+		local duration = anim.move.duration
+		if t &gt;= duration or not character.Parent or anim.humanoid.Health &lt;= 0 then
+			playing[character] = nil
+			-- 연습 인형은 기본 애니메이션이 없어서 직접 원래 자세로 돌린다
+			if not Players:GetPlayerFromCharacter(character) then
+				for _, joint in anim.used do
+					joint.Transform = CFrame.identity
+				end
+			end
+		else
+			local weight = math.clamp(math.min(t / 0.06, (duration - t) / 0.1), 0, 1)
+			for name, joint in anim.used do
+				local rotation = jointRotation(joint)
+				local target = rotation:Inverse() * sample(anim.move.frames, t, name) * rotation
+				joint.Transform = joint.Transform:Lerp(target, weight)
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- 조작
+
+-- 가까운 상대가 있으면 그쪽, 없으면 카메라가 보는 쪽
+local function aimDirection(character, root)
+	local candidates = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character and other.Character ~= character then
+			table.insert(candidates, other.Character)
+		end
+	end
+	local dummies = workspace:FindFirstChild("FightDummies")
+	if dummies then
+		for _, dummy in dummies:GetChildren() do
+			table.insert(candidates, dummy)
+		end
+	end
+
+	local best, bestDistance = nil, 12
+	for _, target in candidates do
+		local targetRoot = target:FindFirstChild("HumanoidRootPart")
+		local humanoid = target:FindFirstChildOfClass("Humanoid")
+		if targetRoot and humanoid and humanoid.Health &gt; 0 then
+			local flat = (targetRoot.Position - root.Position) * Vector3.new(1, 0, 1)
+			if flat.Magnitude &gt; 0.5 and flat.Magnitude &lt; bestDistance then
+				best, bestDistance = flat.Unit, flat.Magnitude
+			end
+		end
+	end
+	if best then
+		return best
+	end
+
+	local look = workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	return if look.Magnitude &gt; 0.1 then look.Unit else root.CFrame.LookVector
+end
+
+local function request(skillName)
+	local character, _, root = myParts()
+	local now = os.clock()
+	if not character or isStunned(character) or now &lt; busyUntil then
+		return
+	end
+	if skillName and now &lt; (cooldownUntil[skillName] or 0) then
+		return
+	end
+
+	busyUntil = now + 0.15
+	local direction = aimDirection(character, root)
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + direction)
+	remote:FireServer(if skillName then "Skill" else "Attack", direction, skillName)
+end
+
+local keys = {}
+for _, name in Shared.SkillOrder do
+	keys[Enum.KeyCode[Shared.Skills[name].key]] = name
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = true
+		request(nil)
+	elseif keys[input.KeyCode] then
+		request(keys[input.KeyCode])
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = false
+	end
+end)
+
+---------------------------------------------------------------- 화면
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FightGui"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function make(class, props, parent)
+	local item = Instance.new(class)
+	for key, value in props do
+		item[key] = value
+	end
+	item.Parent = parent
+	return item
+end
+
+local function corner(parent)
+	make("UICorner", { CornerRadius = UDim.new(0, 10) }, parent)
+end
+
+local healthBack = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.fromOffset(360, 24), BackgroundColor3 = Color3.fromRGB(30, 30, 38),
+}, gui)
+corner(healthBack)
+local healthFill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(90, 200, 100) }, healthBack)
+corner(healthFill)
+local healthText = make("TextLabel", {
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextColor3 = Color3.new(1, 1, 1),
+	TextStrokeTransparency = 0.4, Font = Enum.Font.GothamBold, TextSize = 15,
+}, healthBack)
+
+local bar = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48),
+	Size = UDim2.fromOffset(360, 72), BackgroundTransparency = 1,
+}, gui)
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
+	HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
+}, bar)
+
+local slots = {}
+
+local function addButton(order, title, skillName)
+	local button = make("TextButton", {
+		LayoutOrder = order, Size = UDim2.fromOffset(84, 72), AutoButtonColor = true,
+		BackgroundColor3 = Color3.fromRGB(44, 48, 62), TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold, TextSize = 14, Text = title, ClipsDescendants = true,
+	}, bar)
+	corner(button)
+	button.Activated:Connect(function()
+		request(skillName)
+	end)
+
+	if skillName then
+		local shade = make("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0),
+			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0,
+		}, button)
+		local timer = make("TextLabel", {
+			Size = UDim2.fromScale(1, 0.35), BackgroundTransparency = 1, Text = "",
+			TextColor3 = Color3.fromRGB(255, 220, 90), Font = Enum.Font.GothamBlack, TextSize = 18,
+		}, button)
+		slots[skillName] = { shade = shade, timer = timer }
+	end
+end
+
+addButton(1, "클릭\n공격", nil)
+for i, name in Shared.SkillOrder do
+	local spec = Shared.Skills[name]
+	addButton(i + 1, spec.key .. "\n" .. spec.label, name)
+end
+
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+
+	for name, slot in slots do
+		local left = math.max(0, (cooldownUntil[name] or 0) - now)
+		slot.shade.Size = UDim2.fromScale(1, left / Shared.Skills[name].cooldown)
+		slot.timer.Text = if left &gt; 0 then string.format("%.1f", left) else ""
+	end
+
+	local character, humanoid = myParts()
+	if not character then
+		healthFill.Size = UDim2.fromScale(0, 1)
+		healthText.Text = "쓰러졌어요"
+		return
+	end
+
+	healthFill.Size = UDim2.fromScale(humanoid.Health / humanoid.MaxHealth, 1)
+	healthText.Text = string.format("%d / %d", math.ceil(humanoid.Health), humanoid.MaxHealth)
+
+	-- 공격 중이거나 맞은 직후에는 느려진다
+	local stunned = isStunned(character)
+	local attacking = now &lt; attackUntil
+	humanoid.WalkSpeed = if stunned then 3 elseif attacking then 6 else Shared.WALK_SPEED
+	humanoid.AutoRotate = not attacking
+
+	if holding then
+		request(nil)
+	end
+end)
+
+---------------------------------------------------------------- 타격 효과
+
+local function damageNumber(position, damage)
+	local anchor = make("Part", {
+		Anchored = true, CanCollide = false, CanQuery = false, Transparency = 1,
+		Size = Vector3.one, Position = position + Vector3.new(math.random(-10, 10) / 10, 2, 0),
+	}, workspace)
+	local board = make("BillboardGui", { Size = UDim2.fromOffset(80, 40), AlwaysOnTop = true }, anchor)
+	make("TextLabel", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = tostring(damage),
+		TextColor3 = Color3.fromRGB(255, 210, 60), TextStrokeTransparency = 0,
+		Font = Enum.Font.GothamBlack, TextSize = 20 + damage / 2,
+	}, board)
+	TweenService:Create(board, TweenInfo.new(0.6), { StudsOffset = Vector3.new(0, 3, 0) }):Play()
+	Debris:AddItem(anchor, 0.6)
+end
+
+local function shake()
+	local _, humanoid = myParts()
+	if not humanoid then
+		return
+	end
+	task.spawn(function()
+		for _ = 1, 6 do
+			humanoid.CameraOffset = Vector3.new(math.random(-3, 3), math.random(-3, 3), 0) / 10
+			task.wait(0.02)
+		end
+		humanoid.CameraOffset = Vector3.zero
+	end)
+end
+
+local function shockwave(position, radius)
+	local ring = make("Part", {
+		Anchored = true, CanCollide = false, CanQuery = false, Shape = Enum.PartType.Cylinder,
+		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 170, 70), Transparency = 0.3,
+		Size = Vector3.new(0.4, 2, 2),
+		CFrame = CFrame.new(position - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+	}, workspace)
+	TweenService:Create(ring, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.4, radius * 2, radius * 2), Transparency = 1,
+	}):Play()
+	Debris:AddItem(ring, 0.4)
+end
+
+remote.OnClientEvent:Connect(function(kind, a, b, c, d)
+	if kind == "Play" then
+		play(a, b)
+	elseif kind == "Started" then
+		local duration, skillName, direction = a, b, c
+		local _, _, root = myParts()
+		busyUntil = os.clock() + duration
+		attackUntil = busyUntil
+		if skillName then
+			local spec = Shared.Skills[skillName]
+			cooldownUntil[skillName] = os.clock() + spec.cooldown
+			if spec.dashSpeed and root then
+				Shared.push(root, direction * spec.dashSpeed, spec.dashTime)
+			end
+		end
+	elseif kind == "Knockback" then
+		local _, _, root = myParts()
+		if root then
+			Shared.push(root, a, 0.15)
+		end
+	elseif kind == "Hit" then
+		local target, damage, position, attacker = a, b, c, d
+		damageNumber(position, damage)
+		if target then
+			local flash = make("Highlight", {
+				FillColor = Color3.new(1, 1, 1), FillTransparency = 0.3, OutlineTransparency = 1,
+				DepthMode = Enum.HighlightDepthMode.Occluded,
+			}, target)
+			Debris:AddItem(flash, 0.1)
+		end
+		if target == player.Character or attacker == player.Character then
+			shake()
+		end
+	elseif kind == "Shockwave" then
+		shockwave(a, b)
+	end
+end)
+
+-- 다시 태어나면 대기시간을 처음으로
+player.CharacterAdded:Connect(function()
+	busyUntil, attackUntil, holding = 0, 0, false
+	table.clear(cooldownUntil)
+end)
+</ProtectedString></Properties></Item></Item></Item></roblox>
