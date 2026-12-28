@@ -29,7 +29,7 @@
       if (d.all === 1) return { all: 1 };
       if (typeof d.power === 'string') return POWERS.includes(d.power) && m ? { power: d.power, m } : null;
       if (typeof d.rod === 'string') return /^[a-z]{1,12}$/.test(d.rod) ? { rod: d.rod } : null;
-      if (typeof d.item === 'string') return /^(reel|bait|hat|float):[a-z]{1,12}$/.test(d.item) ? { item: d.item } : null;
+      if (typeof d.item === 'string') return /^(reel|bait|float|top|vest|bot|shoe|glass|hat):[a-z]{1,12}$/.test(d.item) ? { item: d.item } : null;
       if (typeof d.charm === 'string') return /^[a-z]{1,12}$/.test(d.charm) && m ? { charm: d.charm, m } : null;
       if (typeof d.make === 'string') return d.make && d.make.length <= 16 ? { make: d.make, mut: id(d.mut), trait: id(d.trait), shiny: d.shiny === 1 ? 1 : 0, giant: d.giant === 1 ? 1 : 0, ...cm } : null;
       if (typeof d.fish === 'string') return m && named(d.fish) ? { fish: d.fish, m, ...cm } : null;

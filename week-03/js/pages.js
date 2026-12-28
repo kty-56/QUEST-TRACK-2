@@ -18,10 +18,10 @@
     reel: [['speed', '감기', n => Math.round(n * 100)], ['drag', '버팀', n => Math.round(n * 100)]]
   };
   // 관리자 낚싯대는 관리자에게만, 막대의 끝을 정할 때도 뺀다
-  const LISTS = { rod: DATA.rods.filter(r => !r.adminOnly), reel: DATA.reels, bait: DATA.baits, hat: DATA.hats, float: DATA.floats };
+  const LISTS = { rod: DATA.rods.filter(r => !r.adminOnly), reel: DATA.reels, bait: DATA.baits, float: DATA.floats };
   const stock = (kind, admin) => (kind === 'rod' && admin ? DATA.rods : LISTS[kind]);
   const gifts = x => [x.haul > 1 && `감기 ×${x.haul}`, ...(x.boost ? Boost.label(x.boost).split(', ') : [])].filter(Boolean);
-  const KINDS = { rod: '낚싯대', reel: '릴', bait: '미끼', hat: '모자', float: '찌' };
+  const KINDS = { rod: '낚싯대', reel: '릴', bait: '미끼', float: '찌' };
   const best = Object.fromEntries(Object.entries(STATS).map(([kind, rows]) => [kind,
     Object.fromEntries(rows.map(([k]) => [k, Math.max(...LISTS[kind].map(x => Progress.stats(kind, x.id, Progress.MAX_PLUS)[k]))]))]));
 
@@ -209,32 +209,12 @@
     return [head, sorts, with_(el('div', 'slots'), ...slots, ...room), el('p', 'tip', '자물쇠를 누른 물고기는 모두 팔기에서 빠져.')];
   }
 
-  // ---- 내 모습 ----
-  // 상점에서는 모자를 미리 써 볼 수 있다
-  let tryHat = '';
-  const wearing = look => ({ ...look, hat: tryHat || look.hat });
-  const hatName = id => DATA.hats.find(h => h.id === id).name;
-  function mirror(look, tip) {
-    return with_(mark(el('section', 'me'), { key: 'me' }), el('canvas'), with_(el('div'), el('strong', '', '내 캐릭터'), el('b', '', (tryHat && tryHat !== look.hat ? '써 보는 중: ' : '') + hatName(wearing(look).hat)), el('small', '', tip)));
-  }
-  function reflect() {
-    const c = $('panelBody').querySelector('.me canvas');
-    if (c && given.look) Portrait.show(c, wearing(given.look));
-  }
-  function tryOn(id) {
-    if (tryHat === id || openTab !== 'shop') return;
-    tryHat = id;
-    const b = $('panelBody').querySelector('.me b');
-    if (b) b.textContent = (id && id !== given.look.hat ? '써 보는 중: ' : '') + hatName(wearing(given.look).hat);
-    reflect();
-  }
-
   // ---- 장비 ----
-  // 왼쪽에 내 모습과 다섯 칸, 고른 칸의 강화와 바꾸기가 오른쪽에
+  // 왼쪽에 내 모습과 네 칸, 고른 칸의 강화와 바꾸기가 오른쪽에
   let gearKind = 'rod';
 
-  function gearPage({ save, onBuy, onUpgrade, onOpen, admin, free, look, aim }) {
-    const now = Progress.gear(save, !!admin), itemOf = (kind, id) => DATA[kind + 's'].find(x => x.id === id);
+  function gearPage({ save, onBuy, onUpgrade, onOpen, admin, free, aim }) {
+    const now = Progress.gear(save, !!admin), itemOf = (kind, id) => stock(kind, admin).find(x => x.id === id) || LISTS[kind][0];
     const plusTag = n => (n ? el('b', 'plus', `+${n}`) : null);
     const slots = Object.keys(KINDS).map(kind => {
       const x = itemOf(kind, save.use[kind]), b = mark(button('', () => { gearKind = kind; redraw(); }, kind === gearKind ? 'wear on' : 'wear'), { slot: kind, key: 'slot' + kind });
@@ -269,7 +249,7 @@
     const shop = mark(button('', () => { shelfNext = kind; onOpen('shop'); }, 'tile more'), { key: 'toshop' });
     shop.append(icon('shop'), el('span', '', '상점에서'), el('small', '', '더 보기'));
     return [with_(el('div', 'outfit'),
-      with_(el('div', 'wardrobe'), mirror(look, '끌면 돌아가'), with_(el('div', 'wears'), ...slots)),
+      with_(el('div', 'wardrobe'), Closet.mirror(), mark(with_(button('', () => { Closet.open('top'); onOpen('look'); }, 'to-closet'), icon('look'), el('span', '', '옷 갈아입기')), { goto: 'look' }), with_(el('div', 'wears'), ...slots)),
       with_(el('div', 'work'), bench, heading('가진 ' + KINDS[kind], `${mine.length}개`), with_(el('div', 'tiles'), ...tiles, shop)))];
   }
 
@@ -287,7 +267,7 @@
     dragon: '<path d="M32 6c13 6 20 16 18 30-2 13-10 21-18 22-8-1-16-9-18-22C12 22 19 12 32 6z" fill="#8f1f30"/><path d="M32 6c-9 8-12 18-10 30 1 10 5 17 10 22-8-1-16-9-18-22C12 22 19 12 32 6z" fill="#d8495a"/><path d="M20 28c4-4 8-4 12 0 4-4 8-4 12 0M18 38c5-4 9-4 14 0 5-4 9-4 14 0M22 48c4-3 7-3 10 0 3-3 6-3 10 0M25 19c2-3 5-3 7 0 2-3 5-3 7 0" stroke="#ffb45a" stroke-width="2.4"/>'
   };
   const charmArt = c => art(`<svg class="item-art" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHARM_ART[c.id] || CHARM_ART.luck}</svg>`);
-  const SHELVES = [['pick', '추천'], ['rod', '낚싯대'], ['reel', '릴'], ['bait', '미끼'], ['charm', '부적'], ['hat', '모자'], ['float', '찌']];
+  const SHELVES = [['pick', '추천'], ['rod', '낚싯대'], ['reel', '릴'], ['bait', '미끼'], ['charm', '부적'], ['float', '찌'], ['look', '옷']];
   let shelf = 'pick';
 
   // 지금 쓰는 것과 견준 줄
@@ -311,20 +291,19 @@
     if (traits.length) body.append(with_(el('p', 'traits'), ...traits.map(t => el('span', '', t))));
     const foot = wideCard ? with_(el('div', 'good-foot'), lack ? with_(el('p', 'saving'), bar(Number(save.coins) / x.price), el('small', '', `${won(lack)} 코인 더 모으면 살 수 있어`)) : null, b) : b;
     const card = with_(mark(el('div', ['good', wideCard && 'wide', used && 'used', locked && 'locked'].filter(Boolean).join(' ')), { key: `${kind}:${x.id}` }), art(FishArt.item(kind, x)), body, foot);
-    if (kind === 'hat') { card.onpointerenter = () => tryOn(x.id); card.onclick = () => tryOn(x.id); }
     return aimAt(card, aim === `${kind}:${x.id}`);
   }
 
   function shopPage(data) {
-    const { save, admin, free, charms, onCharm, look, aim } = data, next = Progress.advise(save), count = kind => LISTS[kind].filter(x => save.own[kind].includes(x.id)).length;
+    const { save, admin, free, charms, onCharm, onOpen, aim } = data, next = Progress.advise(save), count = kind => LISTS[kind].filter(x => save.own[kind].includes(x.id)).length;
     const shelves = SHELVES.map(([id, name]) => {
-      const b = mark(button('', () => { shelf = id; tryHat = ''; $('panelBody').scrollTop = 0; redraw(); }, id === shelf ? 'selected' : ''), { shelf: id, key: 'shelf' + id });
+      const b = mark(button('', () => { if (id === 'look') { Closet.open('top'); return onOpen('look'); } shelf = id; $('panelBody').scrollTop = 0; redraw(); }, id === shelf ? 'selected' : ''), { shelf: id, key: 'shelf' + id });
       if (aim && aim.startsWith(id + ':') && id !== shelf) b.append(bob());
       return with_(b, el('span', '', name), LISTS[id] ? el('small', '', `${count(id)}/${LISTS[id].length}`) : null);
     });
     const out = [with_(el('div', 'chips shelves'), ...shelves)];
     if (shelf === 'pick') {
-      out.push(lead(next.length ? '지금 쓰는 것 바로 다음에 살 만한 것들이야.' : '낚싯대, 릴, 미끼를 다 모았어. 부적이나 모자를 구경해 봐.'),
+      out.push(lead(next.length ? '지금 쓰는 것 바로 다음에 살 만한 것들이야.' : '낚싯대, 릴, 미끼를 다 모았어. 부적이나 옷을 구경해 봐.'),
         with_(el('div', 'picks'), ...next.map(a => good(a.kind, a.item, data, true))));
       return out;
     }
@@ -339,7 +318,6 @@
     }
     // 살 것을 먼저, 가진 것은 아래로
     const all = stock(shelf, admin), own = all.filter(x => save.own[shelf].includes(x.id)), rest = all.filter(x => !own.includes(x)), size = STATS[shelf] ? 'goods big' : shelf === 'bait' ? 'goods' : 'goods small';
-    if (shelf === 'hat') out.push(mirror(look, '모자를 누르면 써 볼 수 있어'));
     if (rest.length) out.push(with_(mark(el('div', size), { key: 'new' + shelf }), ...rest.map(x => good(shelf, x, data))));
     out.push(mark(heading('가진 ' + KINDS[shelf], `${own.length}개`), { key: 'hown' + shelf }), with_(mark(el('div', size), { key: 'own' + shelf }), ...own.map(x => good(shelf, x, data))));
     return out;
@@ -435,7 +413,7 @@
   const KEYGUIDE = [
     ['낚시', [[['mouse:hold'], '꾹 눌렀다 놓으면 던지기'], [['mouse'], '찌가 쑥 들어가면 채기'], [['mouse:hold'], '누르면 감고, 놓으면 풀기'], [['A', 'D'], '달아나는 반대쪽으로 버티기'], [['F'], '잡은 고기 바로 팔기']]],
     ['움직이기', [[['W', 'A', 'S', 'D'], '걷기'], [['mouse:move'], '둘러보기'], [['Q'], '마우스 풀기, 다시 잡기'], [['E'], '부두 옆에서 배 타기, 내리기'], [['Enter'], '채팅'], [['1', '5'], '감정표현 다섯 가지'], [['H'], '글자 없이 풍경만 보기']]],
-    ['창', [[['M'], '지도'], [['V'], '살림망'], [['N'], '상점'], [['G'], '장비'], [['B'], '도감'], [['J'], '과제'], [['L'], '랭킹'], [['Esc'], '설정, 창 닫기']]]
+    ['창', [[['M'], '지도'], [['V'], '살림망'], [['N'], '상점'], [['G'], '장비'], [['C'], '옷장'], [['B'], '도감'], [['J'], '과제'], [['L'], '랭킹'], [['Esc'], '설정, 창 닫기']]]
   ];
   const TOUCHGUIDE = [
     ['낚시', [[['pad:던지기'], '꾹 눌렀다 놓으면 던지기'], [['pad:챔질'], '찌가 쑥 들어가면 누르기'], [['pad:감기'], '누르면 감고, 놓으면 풀기'], [['stick'], '달아나는 반대쪽으로 밀어서 버티기']]],
@@ -591,7 +569,7 @@
         const gift = what => { if (what) data.onGift(to, what, wide); };
         const number = (value, make) => { const n = Num.read(value); if (n && n !== Infinity) gift(make(n)); else toast(`1 이상의 숫자로 써 줘 (${Num.DIGITS}자리까지)`, 'bad'); };
         const levels = (value, key, top) => { const n = Number(value.replace(/,/g, '')); if (Number.isInteger(n) && n >= 1 && n <= top) gift({ [key]: n }); else toast(`1부터 ${won(top)} 사이 숫자로 써 줘`, 'bad'); };
-        const things = [['릴', 'reel'], ['미끼', 'bait'], ['모자', 'hat'], ['찌', 'float']].map(([label, kind]) => [label, LISTS[kind].filter(x => x.price).map(x => [`${kind}:${x.id}`, x.name])]);
+        const things = [['릴', 'reel'], ['미끼', 'bait'], ['찌', 'float'], ['윗옷', 'top'], ['조끼', 'vest'], ['바지', 'bot'], ['신발', 'shoe'], ['모자', 'hat'], ['안경', 'glass']].map(([label, kind]) => [label, DATA[DATA.SHOP[kind]].filter(x => x.price).map(x => [`${kind}:${x.id}`, x.name])]);
         const aim = (id, label, small) => with_(mark(button(label, () => set('to', id), id === draft.to || (!id && !who && !wide) ? 'selected' : ''), { admin: 'to:' + id, key: 'to' + id }), small && el('small', '', small));
         return [
           heading('누구에게', `이 낚시터에 ${crowd.length}명`),
@@ -659,8 +637,8 @@
   }
 
   // ---- 창 ----
-  const PAGES = { map: mapPage, bag: bagPage, shop: shopPage, gear: gearPage, dex: dexPage, quests: questPage, rank: rankPage, settings: settingsPage, admin: adminPage };
-  const TITLES = { map: '지도', bag: '살림망', shop: '상점', gear: '장비', dex: '도감', quests: '과제', rank: '랭킹', settings: '설정', admin: '관리자' };
+  const PAGES = { map: mapPage, bag: bagPage, shop: shopPage, gear: gearPage, look: data => Closet.page(data, redraw), dex: dexPage, quests: questPage, rank: rankPage, settings: settingsPage, admin: adminPage };
+  const TITLES = { map: '지도', bag: '살림망', shop: '상점', gear: '장비', look: '옷장', dex: '도감', quests: '과제', rank: '랭킹', settings: '설정', admin: '관리자' };
   let openTab = null, given = null, closing, memo = null;
   const redraw = () => { if (openTab) open(openTab, given); };
 
@@ -707,8 +685,8 @@
     const order = Array.from($('tabs').querySelectorAll('button')).map(b => b.dataset.tab), way = Math.sign(order.indexOf(tab) - order.indexOf(openTab)) || 1;
     const same = openTab === tab, fresh = !openTab, body = $('panelBody'), held = body.contains(document.activeElement);
     if (fresh) { dexPlace = 'all'; dexPick = dexMut = ''; clearTimeout(closing); $('panel').classList.remove('closing'); }
-    if (!same) { tryHat = ''; focusOn(tab, data); }
-    openTab = tab;
+    if (!same) { Closet.start(); focusOn(tab, data); }
+    openTab = data.tab = tab;
     given = data;
     show('panel', true);
     document.body.classList.add('paneled');
@@ -733,7 +711,7 @@
       if (aim) aim.scrollIntoView({ block: 'nearest' });
     }
     hang(body);
-    reflect();
+    Closet.reflect(data);
     const lost = held && !body.contains(document.activeElement);
     if (lost || (fresh && !(document.activeElement && document.activeElement.nodeName === 'INPUT'))) $('panel').querySelector('.sheet').focus({ preventScroll: true });
     cheer(data.save);

@@ -1,6 +1,7 @@
 // 장소 · 물고기 · 장비 · 업적. 화면과 무관한 자료만 둔다.
 (function (root) {
   'use strict';
+  const Look = typeof module !== 'undefined' ? require('./look.js') : root.Look;
   // lv: 이 레벨부터 갈 수 있다, pay: 물고기 값 배수, hard: 물고기 힘에 더하는 값, snow: 비가 눈으로 온다
   const places = [
     { id: 'lake', name: '거울 호수', desc: '처음이면 여기부터', lv: 1, pay: 1, hard: 0 },
@@ -607,21 +608,9 @@
     { id: 'cosmic', name: '수제 메탈지그', price: 180000, lv: 30, wait: .5, boost: [.2, .5, 1, 2.6, 3.4, 3.6], big: .4, shiny: 2, desc: '전설이 제일 잘 문다' }
   ];
 
-  const hats = [
-    { id: 'none', name: '모자 없음', price: 0, color: '#3a2c22' },
-    { id: 'straw', name: '밀짚모자', price: 200, color: '#d8b968' },
-    { id: 'cap', name: '캡 모자', price: 200, color: '#2e6fb0' },
-    { id: 'beanie', name: '비니', price: 300, color: '#b8433a' },
-    { id: 'bucket', name: '벙거지', price: 500, color: '#7d8a5a' },
-    { id: 'fedora', name: '중절모', price: 900, color: '#4a3a30' },
-    { id: 'santa', name: '산타 모자', price: 1200, color: '#c9302c' },
-    { id: 'cat', name: '고양이 귀', price: 2500, color: '#e8a0b0' },
-    { id: 'wizard', name: '마법사 모자', price: 4000, color: '#4a3a8a' },
-    { id: 'crown', name: '왕관', price: 6000, color: '#f2c14e' },
-    { id: 'viking', name: '뿔 투구', price: 9000, color: '#8a939a' },
-    { id: 'halo', name: '천사 머리띠', price: 25000, color: '#ffe9a0' },
-    { id: 'horns', name: '도깨비 뿔', price: 60000, color: '#a82a3a' }
-  ];
+  // 옷과 모자는 look.js 에 있다. 종류마다 목록 이름
+  const { tops, vests, bots, shoes, glasses, hats } = Look;
+  const SHOP = { rod: 'rods', reel: 'reels', bait: 'baits', float: 'floats', top: 'tops', vest: 'vests', bot: 'bots', shoe: 'shoes', glass: 'glasses', hat: 'hats' };
 
   const floats = [
     { id: 'red', name: '빨강 찌', price: 0, color: '#e4483b' },
@@ -739,7 +728,7 @@
     return cm >= 1 && cm <= CM_MAX ? cm : null;
   }
 
-  const DATA = { CM_MAX, long, readCm, places, muts, mutOf, paint, traits, traitOf, title, rarity, grades, styles, fish, all, junk, rods, charms, reels, baits, hats, floats, achievements, emotes, emoteNames, MAX_PLUS, BAG_MAX, BAG_HUGE, renamed, kindOf: name => byName.get(Object.hasOwn(renamed, name) ? renamed[name] : name), gradeOf };
+  const DATA = { SHOP, wear: Look.KINDS, tops, vests, bots, shoes, glasses, CM_MAX, long, readCm, places, muts, mutOf, paint, traits, traitOf, title, rarity, grades, styles, fish, all, junk, rods, charms, reels, baits, hats, floats, achievements, emotes, emoteNames, MAX_PLUS, BAG_MAX, BAG_HUGE, renamed, kindOf: name => byName.get(Object.hasOwn(renamed, name) ? renamed[name] : name), gradeOf };
   if (typeof module !== 'undefined') module.exports = DATA;
   else root.DATA = DATA;
 })(this);

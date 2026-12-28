@@ -640,67 +640,41 @@
   };
 
   // ---- 사람 ----
-  const SHIRTS = ['#c8594a', '#3f7fb5', '#4e9a69', '#c79a3b', '#7a6bb5', '#c46b92', '#3f9a9a', '#d07a3a'];
-  const SKIN = ['#f2c9a0', '#e8b48a', '#f5d3b0', '#d9a074'];
-
-  function hatParts(id, color) {
-    if (id === 'straw') return [part(cyl(.56, .56, .04, 18), color, 0, 2.14), part(cyl(.22, .29, .2, 14), color, 0, 2.24), part(cyl(.295, .295, .06, 14), '#8a4b38', 0, 2.17)];
-    if (id === 'cap') return [part(new THREE.SphereGeometry(.29, 16, 8, 0, PI * 2, 0, PI / 2), color, 0, 2.03), part(box(.34, .035, .28), color, 0, 2.07, .34)];
-    if (id === 'beanie') return [part(new THREE.SphereGeometry(.295, 16, 10, 0, PI * 2, 0, PI * .52), color, 0, 2.02, 0, 0, 0, 0, 1, 1.25, 1), part(ball(.08, 8, 6), '#efe7d6', 0, 2.42)];
-    if (id === 'crown') {
-      const list = [part(cyl(.25, .23, .15, 12), color, 0, 2.24)];
-      for (let i = 0; i < 6; i++) list.push(part(cone(.055, .16, 5), color, Math.cos(i * 1.047) * .21, 2.38, Math.sin(i * 1.047) * .21));
-      return list;
-    }
-    if (id === 'bucket') return [part(cyl(.3, .42, .13, 18), color, 0, 2.12), part(cyl(.25, .3, .24, 18), color, 0, 2.28), part(cyl(.303, .303, .04, 18), shade2(color, .7), 0, 2.19)];
-    if (id === 'fedora') return [part(cyl(.45, .45, .03, 22), color, 0, 2.15), part(cyl(.22, .29, .26, 18), color, 0, 2.28), part(cyl(.295, .3, .07, 18), '#c9a35a', 0, 2.19), part(box(.05, .1, .3), shade2(color, .75), 0, 2.4)];
-    if (id === 'santa') return [part(cyl(.3, .3, .1, 18), '#f4f1ea', 0, 2.13), part(cone(.28, .5, 16), color, .04, 2.4, 0, 0, 0, -.22), part(ball(.08, 12, 8), '#f4f1ea', .15, 2.64)];
-    if (id === 'cat') return [part(new THREE.TorusGeometry(.275, .018, 6, 22, PI), '#2a2a30', 0, 1.98), ...[-1, 1].flatMap(k => [part(cone(.095, .2, 4), '#2a2a30', k * .17, 2.27, 0, 0, PI / 4, -k * .22), part(cone(.055, .13, 4), color, k * .17, 2.255, .035, 0, PI / 4, -k * .22)])];
-    if (id === 'wizard') return [part(cyl(.5, .5, .03, 24), color, 0, 2.14), part(cone(.28, .72, 18), color, 0, 2.49, 0, -.12), part(cyl(.285, .29, .06, 18), '#e0b84a', 0, 2.18), part(new THREE.OctahedronGeometry(.055), '#ffe9a0', 0, 2.36, .235)];
-    if (id === 'viking') return [part(new THREE.SphereGeometry(.305, 18, 10, 0, PI * 2, 0, PI / 2), color, 0, 2.03), part(cyl(.31, .31, .07, 18), '#b08a3e', 0, 2.05), part(box(.05, .3, .02), '#b08a3e', 0, 2.17, .27, -.5), ...[-1, 1].flatMap(k => [part(cyl(.05, .07, .18, 10), '#efe6cf', k * .36, 2.17, 0, 0, 0, -k * 1.1), part(cone(.05, .26, 10), '#efe6cf', k * .47, 2.33, 0, 0, 0, -k * .2)])];
-    if (id === 'halo') return [part(new THREE.TorusGeometry(.24, .028, 10, 30), color, 0, 2.5, 0, PI / 2), part(new THREE.TorusGeometry(.24, .012, 8, 30), '#fffbe6', 0, 2.515, 0, PI / 2)];
-    if (id === 'horns') return [-1, 1].flatMap(k => [part(cyl(.05, .075, .2, 9), shade2(color, .7), k * .17, 2.24, -.02, -.25, 0, -k * .45), part(cyl(.032, .05, .18, 9), color, k * .26, 2.4, -.09, -.6, 0, -k * .3), part(cone(.032, .2, 9), '#f0c04c', k * .3, 2.56, -.2, -.7, 0, -k * .05)]);
-    return [];
-  }
-
-  // 어깨에서 돌아가는 팔. 오른손에는 낚싯대가 붙어 있다
   const PEER_ROD = 2.5;
-  function avatar(look) {
-    const n = look.seed, shirt = SHIRTS[n % SHIRTS.length], skin = SKIN[(n >> 3) % SKIN.length], hair = ['#3a2c22', '#1f1c1b', '#6b4a2c', '#8a6a45'][(n >> 5) % 4], vest = ['#6f7a52', '#4c6270', '#8a6a48', '#5b5470'][(n >> 7) % 4];
-    const g = new THREE.Group(), torso = new THREE.Group();
-    const legs = [-.14, .14].map(x => {
-      const hip = new THREE.Group();
-      hip.position.set(x, .86, 0);
-      hip.add(solid([part(cyl(.125, .1, .5, 10), '#3b4455', 0, -.25), part(cyl(.115, .12, .36, 10), '#4d5a48', 0, -.6), part(ball(.12, 10, 8), '#4d5a48', 0, -.76, .06, 0, 0, 0, .95, .62, 1.5)], {}, true));
-      g.add(hip);
-      return hip;
-    });
-    const hat = DATA.hats.find(h => h.id === look.hat) || DATA.hats[0];
-    torso.add(solid([
-      part(cyl(.25, .27, .66, 16), shirt, 0, 1.2), part(ball(.27, 16, 10), shirt, 0, 1.52, 0, 0, 0, 0, 1.12, .62, .88), part(cyl(.262, .286, .5, 16), vest, 0, 1.24, 0, 0, 0, 0, 1, 1, 1.02), part(cyl(.282, .282, .05, 16), '#4a3627', 0, .93),
-      part(box(.13, .12, .05), shade2(vest, .82), -.12, 1.13, .275), part(box(.13, .12, .05), shade2(vest, .82), .12, 1.13, .275), part(box(.03, .46, .02), shade2(vest, .7), 0, 1.24, .292),
-      part(cyl(.1, .1, .14, 10), skin, 0, 1.68), part(ball(.265, 20, 16), skin, 0, 1.92), part(ball(.045, 8, 6), skin, .262, 1.9, 0), part(ball(.045, 8, 6), skin, -.262, 1.9, 0), part(ball(.032, 8, 6), shade2(skin, .92), 0, 1.89, .265),
-      part(new THREE.SphereGeometry(.285, 18, 12, 0, PI * 2, 0, PI * .55), hair, 0, 1.95, -.02, -.35),
-      part(ball(.034, 10, 8), '#22201e', -.09, 1.94, .238, 0, 0, 0, .85, 1.2, .6), part(ball(.034, 10, 8), '#22201e', .09, 1.94, .238, 0, 0, 0, .85, 1.2, .6), part(ball(.01, 6, 5), '#ffffff', -.08, 1.955, .262), part(ball(.01, 6, 5), '#ffffff', .1, 1.955, .262),
-      part(ball(.036, 8, 6), '#e79a8a', -.155, 1.875, .2, 0, 0, 0, 1, .6, .5), part(ball(.036, 8, 6), '#e79a8a', .155, 1.875, .2, 0, 0, 0, 1, .6, .5), part(box(.34, .4, .16), '#7a5c3e', 0, 1.28, -.32), part(box(.36, .1, .18), '#68492f', 0, 1.46, -.32),
-      ...hatParts(hat.id, hat.color)
-    ], {}, true));
-    const arm = s => {
-      const a = new THREE.Group();
-      a.position.set(s * .32, 1.5, 0);
-      a.add(solid([...limb([0, 0, 0], [s * .05, -.29, .02], .088, .072, shirt), ...limb([s * .05, -.29, .02], [s * .02, -.53, .1], .058, .046, skin), part(ball(.066, 10, 8), skin, s * .015, -.59, .12)], {}, true));
-      torso.add(a);
-      return a;
+  // 사람이 든 낚싯대. 손잡이 아래에 스피닝 릴이 달려 있고, 고기가 물면 휜다. 급이 높을수록 좋은 낚싯대로 보인다
+  function peerRod(id) {
+    const L = PEER_ROD, bend = { value: 0 }, rod = DATA.rods.find(r => r.id === id) || DATA.rods[0], fine = DATA.rods.indexOf(rod) / DATA.rods.length;
+    const tone = '#' + new THREE.Color(rod.color).lerp(new THREE.Color('#15191c'), .42).getHexString(), trim = '#' + new THREE.Color(rod.color).lerp(new THREE.Color('#ffffff'), .3).getHexString(), cork = '#c39a6b', dark = '#1d2226', metal = fine > .72 ? '#caa24a' : fine > .4 ? '#c9d0d4' : fine > .12 ? '#59646b' : '#7d868b';
+    const shiny = () => { // 도장한 대와 쇠붙이는 빛이 또렷하게 비친다
+      const m = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8f989c, shininess: 60, emissive: rod.glow ? new THREE.Color(rod.color).multiplyScalar(.3) : 0 });
+      m.onBeforeCompile = s => {
+        s.uniforms.uBend = bend;
+        s.vertexShader = 'uniform float uBend;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float along = clamp( ( position.y - .3 ) / ${(L - .3).toFixed(3)}, 0., 1. ), arc = along * along;
+          transformed.z += uBend * ${(L * .42).toFixed(3)} * arc;
+          transformed.y -= uBend * uBend * ${(L * .16).toFixed(3)} * arc;`);
+      };
+      m.customProgramCacheKey = () => 'peer-rod';
+      return m;
     };
-    const armL = arm(-1), armR = arm(1), rod = new THREE.Group();
-    // 급이 높을수록 좋은 낚싯대를 든 모습으로
-    const lv = look.level || 1, tone = lv >= 18 ? '#b8862b' : lv >= 9 ? '#1f5f8a' : lv >= 3 ? '#2f3b44' : '#a5803f';
-    rod.add(solid([part(cyl(.02, .024, .34, 8), '#8a5a36', 0, -.02), part(cyl(.045, .045, .06, 12), '#9aa3a8', -.03, .16, .05, 0, 0, PI / 2), part(cyl(.006, .019, PEER_ROD - .1, 7), tone, 0, PEER_ROD / 2 + .1)], {}, true));
-    rod.position.set(.015, -.59, .12);
-    armR.add(rod);
-    g.add(torso);
-    return { group: g, legs, torso, armL, armR, rod };
+    const parts = [
+      part(cyl(.0135, .0145, .26, 10), cork, 0, -.19), part(cyl(.016, .0135, .03, 10), dark, 0, -.33), part(cyl(.0125, .0125, .15, 10), dark, 0, .01), part(cyl(.0138, .0138, .018, 10), metal, 0, .09), part(cyl(.0138, .0138, .018, 10), metal, 0, -.06), part(cyl(.0085, .0135, .13, 10), cork, 0, .16),
+      // 릴: 다리, 몸통, 스풀
+      part(box(.008, .06, .055), metal, 0, .015, .04), part(cyl(.021, .024, .055, 12), metal, 0, .012, .085), part(cyl(.026, .026, .012, 14), dark, 0, .045, .085), part(cyl(.021, .021, .032, 14), '#e9ecec', 0, .066, .085), part(cyl(.025, .025, .006, 14), trim, 0, .084, .085),
+      part(cyl(.005, .005, .06, 6), metal, .035, .015, .085, 0, 0, PI / 2)
+    ];
+    const S = 12; // 대: 마디마다 가늘어진다
+    for (let i = 0; i < S; i++) { const a = .22 + (L - .22) * i / S, b = .22 + (L - .22) * (i + 1) / S, r = y => .0082 * (1 - y / L) + .0014; parts.push(part(cyl(r(b), r(a), b - a, 6), tone, 0, (a + b) / 2)); }
+    for (const [y, r] of [[.62, .017], [1.02, .013], [1.4, .0105], [1.74, .0085], [2.04, .007], [2.3, .006], [2.49, .005]]) parts.push(part(new THREE.TorusGeometry(r, .0016, 4, 10), dark, 0, y, r + .004, PI / 2), part(cyl(.0045, .0045, .02, 6), trim, 0, y));
+    const g = new THREE.Group(), pole = new THREE.Mesh(merge(parts, true), shiny()), crank = new THREE.Mesh(merge([part(box(.008, .06, .009), metal, 0, .026), part(cyl(.0085, .0085, .034, 8), dark, .018, .052, 0, 0, 0, PI / 2)], true), shiny());
+    pole.castShadow = true;
+    pole.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, L / 2, .3), L * .8); // 휘어도 화면 밖으로 잘려 나가지 않게
+    crank.position.set(.068, .015, .085);
+    g.add(pole, crank);
+    g.userData = { bend, spin: a => { crank.rotation.x = PI / 2 - a; } };
+    return g;
   }
+
   const shade2 = (color, k) => '#' + new THREE.Color(color).multiplyScalar(k).getHexString();
 
   // ---- 글자판 ----
@@ -2010,7 +1984,7 @@
     part, merge, lit, solid, sway, wind, scatter, forest, box, cyl, cone, ico, ball,
     clump, shade, dice, foliage, pine, broad, birch, bush, leafy, pineLeaf, broadLeaf, birchLeaf, bushLeaf, palmLeaf, palmTree, mireLeaf, mireTree, rock, stem, flower,
     dock, skiff, cabin, lighthouse, sailboat, bridge, dam, bench, campfire, lantern, paperLamp, paperShade, archBridge, pavilion, crystal, gem,
-    avatar, PEER_ROD, texture, shared, sprite, tag, bubble, emoji, fish3d, junk3d, fishShadow, shoal, minnow, beacon,
+    peerRod, PEER_ROD, texture, shared, sprite, tag, bubble, emoji, fish3d, junk3d, fishShadow, shoal, minnow, beacon,
     ROD, rodPoint, rig, palm, limb, cord, grains, drift, flock, birdShape, butterflyShape, duck, heron, seal, snowman, floe, berg, barrel, crate, planks, bendy, dispose
   };
 })(this);

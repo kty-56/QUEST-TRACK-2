@@ -3,8 +3,7 @@
   'use strict';
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
   const Num = typeof module !== 'undefined' ? require('./num.js') : root.Num;
-  const SHOP = { rod: 'rods', reel: 'reels', bait: 'baits', hat: 'hats', float: 'floats' };
-  const { MAX_PLUS, BAG_MAX } = DATA;
+  const { MAX_PLUS, BAG_MAX, SHOP } = DATA;
   const all = () => DATA.all;
   const kindOf = DATA.kindOf;
   const placeOf = id => DATA.places.find(p => p.id === id);
@@ -65,7 +64,7 @@
       const mine = itemOf(kind, save.use[kind]), x = mine.adminOnly && !admin ? DATA.rods[0] : mine, plus = plusOf(save, kind, x.id);
       return { id: x.id, name: x.name, color: x.color, plus, ...stats(kind, x.id, plus), ...(kind === 'rod' ? { haul: x.haul || 1, boost: x.boost || null, tough: !!x.tough, glow: !!x.glow } : {}) };
     };
-    return { rod: forged('rod'), reel: forged('reel'), bait: itemOf('bait', save.use.bait), hat: itemOf('hat', save.use.hat), float: itemOf('float', save.use.float) };
+    return { rod: forged('rod'), reel: forged('reel'), bait: itemOf('bait', save.use.bait), float: itemOf('float', save.use.float) };
   }
 
   // plus 에서 다음 단계로 가는 값. 끝까지 갔으면 null

@@ -1849,20 +1849,30 @@
   }
 
   // ---- 사람 ----
+  const TOP = 1.86; // 모자 쓴 머리끝
   function setPeers(list) {
     const here = new Set(list.map(p => p.id));
     for (const [id, o] of peers) if (!here.has(id)) { removePeer(o); peers.delete(id); }
     for (const p of list) {
       let o = peers.get(p.id);
-      const grown = p.level === '∞' ? 99 : Math.min(99, Number(p.level)), rank = grown >= 18 ? 3 : grown >= 9 ? 2 : grown >= 3 ? 1 : 0; // 든 낚싯대가 바뀌는 레벨
-      if (o && (o.hat !== p.hat || o.rank !== rank || o.scene !== scene)) { removePeer(o); o = null; }
-      if (!o) {
-        const body = Props.avatar({ seed: parseInt(p.id.slice(-4), 36) || 1, hat: p.hat, level: grown });
-        body.group.position.set(p.x, groundY(p.x, p.z), p.z);
-        scene.add(body.group);
-        const skins = o => { const list = []; o.traverse(m => { if (m.isMesh) list.push(m); }); return list; }, pole = skins(body.rod);
-        o = Object.assign(body, { skin: skins(body.group).filter(m => !pole.includes(m)), pole_: pole, seen: 1, poleSeen: 1, scene, hat: p.hat, rank, label: '', tag: null, bubble: null, until: 0, emote: null, emoteUntil: 0, stride: 0, line: null, float: null, cast: 9, reel: 0, show: 0, prize: null, arm: -.7, pole: .45, off: -.15, tip: new THREE.Vector3(), at: new THREE.Vector3(), goal: new THREE.Vector3() });
-        peers.set(p.id, o);
+      const grown = p.level === '∞' ? 99 : Math.min(99, Number(p.level)), rod = DATA.rods.filter(r => !r.adminOnly && (r.lv || 1) <= grown).pop().id; // 낚싯대를 안 알려 준 사람은 레벨로 짐작한다
+      if (o && o.scene !== scene) { removePeer(o); o = null; }
+      const worn = p.look || [p.hat, rod].join('|');
+      if (!o || o.worn !== worn) {
+        // 모습을 보내 주지 않는 사람은 번호로 정한 차림에 모자만 따라 씌운다
+        const look = (p.look && Look.decode(p.look)) || Look.random(parseInt(p.id.slice(-4), 36) || 1);
+        if (!p.look && Look.hats.some(h => h.id === p.hat)) look.use.hat = p.hat;
+        if (!look.use.rod) look.use.rod = rod;
+        const dressed = Look.dress(look);
+        if (o) { o.body.dress(dressed); o.worn = worn; }
+        else {
+          const body = People.make(dressed, { size: quality === 'low' ? 512 : 1024, shadow: quality !== 'low' });
+          body.group.position.set(p.x, groundY(p.x, p.z), p.z);
+          scene.add(body.group);
+          if (quality === 'low') body.group.add(People.blob());
+          o = { body, group: body.group, worn, seen: 1, poleSeen: 1, scene, label: '', tag: null, bubble: null, until: 0, emote: null, emoteUntil: 0, line: null, float: null, cast: 9, reel: 0, show: 0, prize: null, speed: 0, turn: p.yaw, tip: new THREE.Vector3(), goal: new THREE.Vector3(), at: new THREE.Vector3(), pose: { act: 'idle' } };
+          peers.set(p.id, o);
+        }
       }
       if (p.bob && !o.bob) { o.cast = 0; o.goal.set(p.bob[0], 0, p.bob[1]); }
       // 찌가 움직이면 감고 있는 것이다
@@ -1874,13 +1884,14 @@
         if (o.tag) Props.dispose(o.tag);
         o.label = label;
         o.tag = Props.tag(p.nick, p.level);
-        o.tag.position.y = 2.75;
+        o.tag.position.y = TOP + .3;
         o.group.add(o.tag);
       }
     }
   }
 
   function removePeer(o) {
+    o.body.dispose();
     Props.dispose(o.group);
     if (o.line) Props.dispose(o.line);
     if (o.float) Props.dispose(o.float);
@@ -1897,6 +1908,7 @@
     o.heading += Math.atan2(Math.sin(o.boat - o.heading), Math.cos(o.boat - o.heading)) * Math.min(1, dt * 5);
     const x = p.x - Math.sin(o.heading) * .5, z = p.z - Math.cos(o.heading) * .5, gone = Math.hypot(o.x - p.x, o.z - p.z);
     settleBoat(o.hull, x, z, o.heading);
+    o.seat = { x: x + Math.sin(o.heading) * .92, z: z + Math.cos(o.heading) * .92 }; // 뒤쪽 널에 앉는다
     if (gone > .15 && Math.random() < dt * 5) water.ripple(x + Math.sin(o.heading) * 1.9, z + Math.cos(o.heading) * 1.9, .35);
     return true;
   }
@@ -1906,7 +1918,7 @@
     if (!o) return;
     if (o.bubble) Props.dispose(o.bubble);
     o.bubble = Props.bubble(text);
-    o.bubble.position.y = 3.1;
+    o.bubble.position.y = TOP + .5;
     o.group.add(o.bubble);
     o.until = clock + Math.min(14, 5 + text.length * .05);
   }
@@ -1916,6 +1928,7 @@
     if (!o) return;
     if (o.emote) Props.dispose(o.emote);
     o.emote = Props.emoji(face);
+    o.face = face;
     o.group.add(o.emote);
     o.emoteUntil = clock + 2.4;
   }
@@ -1955,37 +1968,51 @@
   const groundY = (x, z) => (Controls.onDock({ x, z }) ? DECK : z < -3.4 ? .06 : LAND); // 물 위를 걷는 관리자도 있다
   const floorY = (c, god) => (god.ghost ? Math.max(groundY(c.x, c.z), height(c.x, c.z)) : groundY(c.x, c.z)); // 유령은 언덕 위로도 오른다
 
-  function posePeer(o, dt, walking) {
-    let arm = -.72, pole = .5, off = -.12, lean = 0, rate = 8;
-    const reeling = o.reel > clock;
-    if (o.cast < .28) { arm = -2.55; pole = -1; off = -.7; lean = -.14; rate = 15; }
-    else if (o.cast < .55) { arm = -1.2; pole = 1.4; off = -.5; lean = .16; rate = 24; }
-    else if (o.prize) { arm = -.5; pole = .25; off = -2.75; lean = -.06; }
-    else if (reeling) { arm = -1.2 + Math.sin(clock * 3.1 + o.x) * .1; pole = .52 + Math.sin(clock * 3.1 + o.x) * .16; off = -1.15 + Math.sin(clock * 15) * .11; lean = -.13; }
-    else if (o.bob) { arm = -1; pole = .98 + Math.sin(clock * .9 + o.x) * .02; off = -.85; }
-    else if (walking) { arm = -.55; pole = .3; off = Math.sin(o.stride) * .5; }
-    o.arm = toward(o.arm, arm, rate, dt); o.pole = toward(o.pole, pole, rate, dt); o.off = toward(o.off, off, rate, dt);
-    o.armR.rotation.x = o.arm;
-    o.armR.rotation.z = o.bob || reeling ? -.16 : 0;
-    o.armL.rotation.x = o.off;
-    o.armL.rotation.z = o.prize ? .25 : reeling || o.bob ? .42 : .06;
-    o.rod.rotation.x = o.pole - o.arm;
-    o.torso.rotation.x = toward(o.torso.rotation.x, lean, 9, dt);
+  // 세상의 자리를 그 사람 몸 기준으로
+  function toBody(o, v, out) {
+    const p = o.group.position, s = o.group.scale.x, a = -o.group.rotation.y, x = (v.x - p.x) / s, z = (v.z - p.z) / s;
+    return out.set(x * Math.cos(a) + z * Math.sin(a), (v.y - p.y) / s, -x * Math.sin(a) + z * Math.cos(a));
+  }
+  function posePeer(o, dt, row) {
+    const s = o.pose, reeling = o.reel > clock, c = camera.position, near = Math.hypot(c.x - o.group.position.x, c.z - o.group.position.z);
+    s.act = o.cast < .3 ? 'back' : o.cast < .62 ? 'fling' : o.prize ? 'show' : reeling ? 'reel' : o.bob ? 'wait' : row && o.speed > .5 ? 'row' : o.speed > .35 ? 'walk' : 'idle';
+    s.speed = row ? 0 : o.speed;
+    s.sit = !!row;
+    s.strain = reeling ? .5 + .5 * Math.sin(clock * 2.3 + o.x) : 0;
+    s.size = o.prize ? o.prize.scale.x : 0;
+    // 눈길: 물고기나 찌를 보고, 할 일이 없으면 가까이 있는 나를 본다
+    let see = null;
+    if (o.prize) see = A.copy(o.prize.position);
+    else if (o.bob && o.cast > .4) see = A.copy(o.float ? o.float.position : o.goal);
+    else if (near < 5) see = A.set(c.x, c.y, c.z);
+    s.at = see ? toBody(o, see, o.at) : null;
+    if (s.at && s.at.z < -.4 && !o.prize) s.at = null; // 등 뒤는 돌아보지 않는다
+    s.emote = o.emote ? o.face : null;
+    s.emoteT = 2.4 - (o.emoteUntil - clock);
+    // 화면 밖이거나 멀면 가끔만 움직인다
+    o.skip = (o.skip || 0) + dt;
+    const far = near / Math.max(1, o.big || 1);
+    if (far > 34 && o.skip < .07) return;
+    o.body.pose(Math.min(.12, o.skip), s);
+    o.skip = 0;
+    o.body.detail(far, quality === 'low' ? .55 : 1);
   }
 
   // 바로 옆 사람의 몸과 낚싯대는 비쳐 보이게. 이름표와 말풍선은 그대로 둔다
   function clearView(o, dt) {
-    const c = camera.position, p = o.group.position, big = Math.max(1, Math.pow(o.big || 1, .6)), away = Math.hypot(p.x - c.x, p.z - c.z) / big, show = (list, k) => { for (const m of list) { m.visible = k > .04; m.material.transparent = k < .99; m.material.opacity = k; } };
+    const c = camera.position, p = o.group.position, big = Math.max(1, Math.pow(o.big || 1, .6)), away = Math.hypot(p.x - c.x, p.z - c.z) / big;
     let body = 1, rod = 1;
     if (away < 6) {
-      body = .05 + .95 * ease(clamp((away - 1) / 1.3, 0, 1));
+      body = .05 + .95 * ease(clamp((away - .7) / .9, 0, 1));
       o.group.updateMatrixWorld();
-      o.rod.localToWorld(A.set(0, 0, 0)); o.rod.localToWorld(B.set(0, Props.PEER_ROD, 0)).sub(A);
+      const r = o.body.rod;
+      r.localToWorld(A.set(0, 0, 0)); r.localToWorld(B.set(0, Props.PEER_ROD, 0)).sub(A);
       const t = clamp(C.copy(c).sub(A).dot(B) / B.lengthSq(), 0, 1); // 낚싯대에서 내 눈에 가장 가까운 곳
-      rod = Math.min(body, .05 + .95 * ease(clamp((A.addScaledVector(B, t).distanceTo(c) / big - .7) / 1.3, 0, 1)));
+      rod = Math.min(body, .05 + .95 * ease(clamp((A.addScaledVector(B, t).distanceTo(c) / big - .5) / 1.1, 0, 1)));
     }
     o.seen = toward(o.seen, body, 8, dt); o.poleSeen = toward(o.poleSeen, rod, 8, dt);
-    show(o.skin, o.seen); show(o.pole_, o.poleSeen);
+    o.body.see = o.seen;
+    for (const m of o.body.rod.children) { m.visible = o.poleSeen > .06; m.material.transparent = o.poleSeen < .99; m.material.opacity = o.poleSeen; }
   }
 
   // 이름표·말풍선은 몸이 아주 작거나 커도 읽히게: 작은 몸에서는 그대로, 큰 몸에서는 몸보다 천천히 커진다
@@ -1997,29 +2024,33 @@
     const k = Math.min(1, dt * 9);
     for (const o of peers.values()) {
       const p = o.group.position;
-      const row = rowPeer(o, dt), walking = !row && Math.hypot(o.x - p.x, o.z - p.z) > .09;
+      if (o.home && o.boat !== undefined) { p.x = o.home.x; p.z = o.home.z; } else o.home = null;
+      const wasX = p.x, wasZ = p.z, row = rowPeer(o, dt);
       p.x += (o.x - p.x) * (row ? Math.min(1, dt * 5) : k);
       p.z += (o.z - p.z) * (row ? Math.min(1, dt * 5) : k);
-      o.stride = walking ? o.stride + dt * 10 : 0;
+      o.speed = toward(o.speed, dt > 0 ? Math.min(6, Math.hypot(p.x - wasX, p.z - wasZ) / dt) : 0, 7, dt);
       o.cast += dt;
-      o.legs[0].rotation.x = Math.sin(o.stride) * .65; o.legs[1].rotation.x = -Math.sin(o.stride) * .65;
       o.high = (o.high || 0) + ((o.up || 0) - (o.high || 0)) * k; // 날고 있는 관리자
       o.big = toward(o.big || 1, o.size, 3, dt);
       if (Math.abs(o.group.scale.x - o.big) > .001) o.group.scale.setScalar(o.big);
-      p.y = (row ? o.hull.position.y - .2 : groundY(p.x, p.z)) + o.high + (walking ? Math.abs(Math.sin(o.stride)) * .06 : Math.sin(clock * 1.6 + p.x) * .012) - Math.max(0, o.big - 1) * .09;
-      o.group.rotation.y = o.yaw + PI;
+      p.y = (row ? o.hull.position.y - .2 : groundY(p.x, p.z)) + o.high - Math.max(0, o.big - 1) * .02;
+      // 몸은 보는 쪽으로 부드럽게 돌아선다
+      o.turn += Math.atan2(Math.sin(o.yaw - o.turn), Math.cos(o.yaw - o.turn)) * Math.min(1, dt * 7);
+      o.group.rotation.y = o.turn + PI;
+      if (row) { o.home = o.home || new THREE.Vector3(); o.home.copy(p); p.x = o.seat.x; p.z = o.seat.z; }
       o.sign = Math.max(1, Math.pow(o.big, .62)) / o.big;
-      posePeer(o, dt, walking);
+      posePeer(o, dt, row);
       clearView(o, dt);
       if (o.bubble && clock > o.until) { Props.dispose(o.bubble); o.bubble = null; }
       if (o.emote) {
         const left = o.emoteUntil - clock;
-        o.emote.position.y = 2.1 + (.8 + (2.4 - left) * .35 + (o.bubble ? .9 : 0)) * o.sign;
+        o.emote.position.y = TOP + (.75 + (2.4 - left) * .3 + (o.bubble ? .9 : 0)) * o.sign;
         fitTag(o, o.emote, Math.min(1, (2.4 - left) * 5) * .9);
         if (left <= 0) { Props.dispose(o.emote); o.emote = null; }
       }
-      if (o.tag) { o.tag.position.y = toward(o.tag.position.y, 2.1 + (o.prize ? 1.25 : .65) * o.sign, 8, dt); fitTag(o, o.tag); }
-      if (o.bubble) { o.bubble.position.y = 2.1 + o.sign; fitTag(o, o.bubble); }
+      const low = row ? .62 : 0; // 앉아 있으면 이름도 내려온다
+      if (o.tag) { o.tag.position.y = toward(o.tag.position.y, TOP - low + .3 * o.sign, 8, dt); fitTag(o, o.tag); }
+      if (o.bubble) { o.bubble.position.y = TOP - low + .55 * o.sign; fitTag(o, o.bubble); }
       if (o.prize) showPrize(o, dt);
       // 남의 찌와 낚싯줄: 휘두른 뒤에 날아가 떨어진다
       if (o.bob && !o.line && o.cast > .42) {
@@ -2031,8 +2062,7 @@
       }
       if (o.line) {
         if (!o.bob) { Props.dispose(o.line); Props.dispose(o.float); o.line = o.float = null; continue; }
-        o.group.updateMatrixWorld();
-        o.rod.localToWorld(o.tip.set(0, Props.PEER_ROD, 0));
+        o.body.tip(o.tip);
         const f = o.float.position;
         if (o.fly < 1) {
           o.fly = Math.min(1, o.fly + dt / .62);
@@ -2061,10 +2091,12 @@
 
   function showPrize(o, dt) {
     const t = clock - o.show, k = ease(clamp(t / .75, 0, 1)), g = o.prize;
-    A.set(o.group.position.x, o.group.position.y + 2.42 * (o.big || 1) + Math.min(.35, g.scale.x * .12), o.group.position.z);
+    // 두 손으로 가슴 앞에 받쳐 든다
+    const big = o.big || 1, a = o.group.rotation.y, out = (.40 + g.scale.x * .03) * big;
+    A.set(o.group.position.x + Math.sin(a) * out, o.group.position.y + (o.body.high * .665 + .035 + Math.min(.2, g.scale.x * .10)) * big, o.group.position.z + Math.cos(a) * out);
     g.position.lerpVectors(o.from, A, k);
     g.position.y += Math.sin(k * PI) * 1.5;
-    g.rotation.set((1 - k) * 2, o.yaw + PI / 2 * (1 - k) + Math.sin(clock * 1.2) * .25 * k, (1 - k) * 1.1);
+    g.rotation.set((1 - k) * 2, a + PI + PI / 2 * (1 - k) + Math.sin(clock * 1.2) * .05 * k, (1 - k) * 1.1);
     wag(g, -clock * 12, .3 + Math.exp(-t * .8), 0);
     if (o.prizeColor && Math.random() < dt * 14) shimmer(g.position, 1, o.prizeColor, g.scale.x * .8, .5, .06);
     if (t > o.prizeLast) { Props.dispose(g); o.prize = null; }

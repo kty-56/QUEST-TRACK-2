@@ -565,17 +565,44 @@ body.paneled #emotes, body.paneled #deck { visibility: hidden; }
 
 /* 장비 */
 .outfit { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 24px; align-items: start; }
-.me { display: flex; align-items: center; gap: 16px; padding: 6px 18px 6px 6px; border-radius: 8px; background: linear-gradient(#24434e, #1a333d); }
-.me canvas { width: 190px; height: 210px; flex: none; touch-action: pan-y; cursor: grab; }
-.me canvas:active { cursor: grabbing; }
-.me div { display: grid; gap: 4px; min-width: 0; }
-.me strong { font-size: 17px; }
-.me b { color: #f2bf62; font-weight: 600; }
-.me small { color: var(--mist); line-height: 1.5; }
-.shelves + .me { position: sticky; top: 46px; z-index: 3; margin-bottom: 14px; box-shadow: 0 10px 20px rgba(5, 18, 24, .5); }
-.wardrobe .me { padding: 4px 10px; justify-content: center; }
-.wardrobe .me div { display: none; }
-.wardrobe .me canvas { width: 200px; height: 214px; }
+/* 거울: 옷장과 장비 창에서 내 모습을 비춘다 */
+.mirror { border-radius: 8px; background: radial-gradient(ellipse 70% 12% at 50% 91%, rgba(6, 18, 22, .38), transparent), linear-gradient(#86a7b2, #b9ccd0 62%, #8d9c97 62.500%, #a7b1a8); overflow: hidden; }
+.mirror canvas { display: block; width: 100%; height: 236px; touch-action: pan-y; cursor: grab; }
+.mirror canvas:active { cursor: grabbing; }
+.to-closet { width: 100%; margin-top: 8px; }
+
+/* 옷장 */
+.closet { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; height: 100%; min-height: 0; }
+.closet-me { display: flex; flex-direction: column; min-height: 0; }
+.closet-me .mirror { flex: 1; min-height: 200px; position: relative; }
+.closet-me .mirror canvas { position: absolute; inset: 0; height: 100%; }
+.closet-foot { display: grid; gap: 10px; align-content: start; min-height: 158px; padding-top: 14px; }
+.closet-foot > strong { font-size: 14px; color: var(--mist); font-weight: 600; margin-bottom: -4px; }
+.now-worn { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.now-worn strong { font: 400 23px/1.25 var(--head); }
+.now-worn small { color: var(--mist); font-size: 14px; }
+.closet-foot .saving small { color: var(--mist); }
+.closet-foot .lock { background: var(--well); color: var(--mist); }
+.quiet { background: none; color: var(--mist); font-weight: 500; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatches button { --dye: #888; flex: none; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; background: var(--dye); border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 -5px 9px rgba(0, 0, 0, .18); }
+body.touch #panelBody .swatches button { width: 40px; height: 40px; min-height: 40px; }
+@media (hover: hover) { .swatches button:hover:not(:disabled) { background: var(--dye); transform: scale(1.12); } }
+.swatches .on { outline: 2.500px solid var(--brass); outline-offset: 2.500px; }
+.closet-rack { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.closet-rack .shelves { flex: none; position: static; }
+.closet-rack > .seg { align-self: flex-start; margin-bottom: 12px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); grid-auto-rows: max-content; gap: 8px; align-content: start; overflow: hidden auto; min-height: 0; padding: 3px; margin: -3px; overscroll-behavior: contain; }
+.look { flex-direction: column; gap: 1px; padding: 8px 6px 10px; border-radius: 7px; background: var(--card); font-weight: 400; white-space: normal; line-height: 1.35; }
+.look strong { font-size: 14.500px; }
+.look small { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; font-size: 13px; color: var(--mist); }
+.look .cost { color: var(--text); font-weight: 600; }
+.look .shut .icon { width: 14px; height: 14px; }
+.look.on, .look.on:hover:not(:disabled) { background: var(--card); box-shadow: inset 0 0 0 2px var(--brass); }
+.look .using { color: var(--gold); font-weight: 600; }
+.thumb { display: block; width: 100%; max-width: 128px; aspect-ratio: 1; background: url(assets/people/thumbs.webp?v=17) 0 0 / 800% auto; }
+.thumb.none { position: relative; background: none; }
+.thumb.none::before { content: ""; position: absolute; inset: 27%; border: 2.500px solid var(--faint); border-radius: 50%; background: linear-gradient(45deg, transparent calc(50% - 1.300px), var(--faint) 0 calc(50% + 1.300px), transparent 0); opacity: .7; }
 .wears { display: grid; gap: 4px; margin-top: 10px; }
 .wear { justify-content: flex-start; gap: 12px; padding: 6px 12px 6px 8px; background: none; text-align: left; border-radius: 7px; }
 .wear .item-art { width: 44px; height: 44px; }
@@ -747,7 +774,8 @@ html.light button.bad { color: #8f2417; }
 @container (max-width: 760px) {
   .atlas { grid-template-columns: minmax(0, 1fr) 224px; }
   .outfit { grid-template-columns: 214px minmax(0, 1fr); gap: 16px; }
-  .wardrobe .me canvas { width: 170px; height: 180px; }
+  .closet { grid-template-columns: 236px minmax(0, 1fr); gap: 16px; }
+  .mirror canvas { height: 200px; }
   .good.wide { grid-template-columns: 90px minmax(0, 1fr) 190px; gap: 14px; }
   .good.wide > .item-art { width: 84px; height: 84px; }
 }
@@ -769,8 +797,20 @@ html.light button.bad { color: #8f2417; }
   .spot h4 { font-size: 22px; }
   .outfit { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .wardrobe { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; }
-  .wardrobe .me { padding: 0; }
-  .wardrobe .me canvas { width: 116px; height: 148px; }
+  .wardrobe .mirror canvas { height: 148px; }
+  .wardrobe .to-closet { order: 3; grid-column: 1 / -1; margin: 0; }
+  /* 옷장: 위에 거울과 고른 옷, 아래에 옷걸이 */
+  .closet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .closet-me { display: grid; grid-template-columns: 46% minmax(0, 1fr); gap: 14px; }
+  .closet-me .mirror { min-height: 236px; }
+  .closet-foot { min-height: 0; padding: 0; align-content: center; }
+  .now-worn { flex-direction: column; gap: 0; }
+  .now-worn strong { font-size: 20px; }
+  .closet-rack > .seg { margin: 4px 0 8px; }
+  .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .looks.faces { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .look { padding: 4px 2px 8px; }
+  .look strong { font-size: 13.5px; }
   .wears { grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0; }
   .wear { flex-direction: column; gap: 2px; padding: 5px 2px 7px; text-align: center; }
   .wear .item-art { width: 38px; height: 38px; margin: auto; }
@@ -820,6 +860,18 @@ html.light button.bad { color: #8f2417; }
   .setting .code { max-width: none; flex-basis: 100%; }
   .code { flex-wrap: wrap; }
   .code input { flex: 1 1 140px; }
+}
+
+/* 눕힌 휴대폰: 거울을 낮추고 옷 칸을 줄인다 */
+@media (max-height: 500px) {
+  .closet { grid-template-columns: 196px minmax(0, 1fr); gap: 14px; }
+  .closet-me .mirror { min-height: 128px; }
+  .closet-foot { min-height: 0; gap: 7px; padding-top: 8px; }
+  .now-worn strong { font-size: 18px; }
+  .looks { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .look { padding: 4px 2px 8px; }
+  .look strong { font-size: 13.5px; }
+  body.touch #panelBody .swatches button { width: 32px; height: 32px; min-height: 32px; }
 }
 
 /* ---- 창은 기록장이다: 짙은 물빛 표지에 색인이 꽂혀 있고, 고른 색인은 종이와 이어진다.
