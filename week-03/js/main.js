@@ -4,7 +4,7 @@
   const { $, show, text } = UI;
   const BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const ROOT_TOPIC = 'fishchat-7f3k9q/v1';
-  const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place', FRESH_SLOT = 'week03.fresh', FIT_SLOT = 'week03.fit';
+  const NICK_SLOT = 'week03.nick', SETTINGS_SLOT = 'week03.settings', CONTROL_SLOT = 'week03.control', PLACE_SLOT = 'week03.place', FRESH_SLOT = 'week03.fresh';
   const HELD_SLOT = 'week03.held', LUCK_SLOT = 'week03.luck', GIFT_SLOT = 'week03.gifts', CHARM_SLOT = 'week03.charms', FREE_SLOT = 'week03.free', GOD_SLOT = 'week03.god', KICK_SLOT = 'week03.kicked', LOOK_SLOT = 'week03.look', BLOCK_SLOT = 'week03.blocked';
 
   let storage;
@@ -77,7 +77,7 @@
   // noLock: 마우스를 못 잡는 환경, tamed: 한 번이라도 잡혔는지, freed: Q 로 풀어 둔 상태
   let noLock = false, tamed = false, freed = false;
   let sentPose = '', sentAt = 0, stick = { fwd: 0, side: 0 }, stickId = null, lookId = null, lookX = 0, lookY = 0;
-  let contest = Env.contest(Date.now()), board = new Map(), best = new Map(), buzzTick = 0, dailyBonus = 0;
+  let contest = Env.contest(Date.now()), board = new Map(), best = new Map(), buzzTick = 0, slowSince = 0, lowered = false, dailyBonus = 0;
   let trip = 0, restUntil = 0, cardTimer = 0, market = Env.market(Date.now()), skipped = false;
   let lesson = null, note = null, slips = 0, fresh = null, swarm = null; // 첫 낚시 안내, 방금 놓친 까닭, 잇달아 놓친 수, 카드에 뜬 고기, 물고기 떼
   const noLesson = testing && !params.has('lesson');
@@ -164,32 +164,7 @@
   const panelOpen = () => !!Pages.tab();
   const frozen = () => frozenUntil > Date.now();
   const move = () => frozen() ? { fwd: 0, side: 0 } : (stick.fwd || stick.side ? stick : Controls.keys(keys));
-  // 자동 화질: 처음 켤 때 컴퓨터의 빠르기를 재서 정하고 기억한다. 휴대폰은 늘 가벼운 것
-  // cap: 렉 때문에 내린 뒤에는 그 위로 저절로 올리지 않는다
-  let fit = 'high', cap = 2, roomier = false;
-  const quality = () => params.get('quality') || (settings.quality === 'auto' ? (coarse ? 'low' : fit) : settings.quality);
-  const points = () => { const wide = Math.min(window.devicePixelRatio || 1, 1.6); return Math.round(window.innerWidth * window.innerHeight * wide * wide); };
-  const fitting = () => settings.quality === 'auto' && !coarse && !params.has('quality');
-  function measure() {
-    if (!fitting()) return;
-    const kept = stored(FIT_SLOT, {});
-    if (!Pace.LADDER.includes(kept.q) || !(Math.abs(Math.log(kept.p / points())) < .35) || !(Date.now() - kept.at < 12096e5)) return refit(Pace.guess(Pace.probe(), points()));
-    fit = kept.q;
-    if (kept.cap >= 0) cap = kept.cap;
-  }
-  function refit(q) {
-    fit = q;
-    storage.setItem(FIT_SLOT, JSON.stringify({ q, cap, p: points(), at: Date.now() }));
-  }
-  // 한참 넉넉했으면 다시 재 보고 한 단계 올린다. 가림막 뒤에서 부른다
-  function climb() {
-    if (!roomier || !fitting()) return;
-    roomier = false;
-    const up = Pace.LADDER.indexOf(fit) + 1;
-    if (up > cap || Pace.LADDER.indexOf(Pace.guess(Pace.probe(), points())) < up) return;
-    refit(Pace.LADDER[up]);
-    World.regrade(quality());
-  }
+  const quality = () => params.get('quality') || (settings.quality === 'auto' ? (coarse || lowered ? 'low' : 'high') : settings.quality);
   function sky() {
     const now = Date.now(), set = skySet, time = set && Boost.hourOf(set.time);
     return {
@@ -643,7 +618,7 @@
     if (key === 'scale') UI.setScale(value);
     if (key === 'shake') steady();
     if (key === 'theme') paintTheme(true);
-    if (key === 'quality') { if (value === 'best') UI.toast('렉 걸리면 높음으로 바꿔'); if (value === 'auto') { storage.setItem(FIT_SLOT, '{}'); cap = 2; measure(); } if (quality() !== before) { World.fine = 1; World.setQuality(quality()); } }
+    if (key === 'quality') { if (value === 'best') UI.toast('렉 걸리면 높음으로 바꿔'); lowered = false; if (quality() !== before) World.setQuality(quality()); }
     if (!quiet) openPanel('settings');
   }
 
@@ -916,10 +891,7 @@
     if (!force && !admin && level < next.lv) return UI.toast(`${josa(next.name, '은', '는')} Lv.${next.lv}부터 갈 수 있어`, 'bad');
     Sound.unlock();
     const mine = ++trip; // 가림막이 도는 사이에 또 누르면 마지막 것만
-    return UI.fade(() => {
-      climb();
-      return World.ready(id).then(() => { if (mine === trip) enter(next); });
-    });
+    return UI.fade(() => { if (mine === trip) enter(next); });
   }
 
   function enter(next) {
@@ -936,7 +908,6 @@
     board = new Map();
     best = new Map();
     World.load(id);
-    if (pace) pace.rest(performance.now(), 3500); // 막 열었을 때는 그림을 올리느라 잠깐 느리다
     clearTimeout(cardTimer);
     Object.assign(fishing, Fishing.create());
     UI.clearChat();
@@ -1139,7 +1110,7 @@
   function stepAboard() {
     if (!canBoard()) return;
     const did = World.board();
-    if (did === 'far') return UI.toast('물가에 가까이 대면 내릴 수 있어');
+    if (did === 'far') return UI.toast('부두나 물가에 가까이 대면 내릴 수 있어');
     if (!did) return;
     Sound.play('land');
     UI.hideCard();
@@ -1464,23 +1435,21 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#menu button, #tabs button, #hudButtons button, .seg button, .chips button, .wear')) Sound.play('click'); });
 
   // ---- 루프 ----
-  // 버벅이면 먼저 해상도를 낮추고, 여유가 생기면 도로 올린다. 다 낮춰도 버벅이면 화질을 한 단계 내린다
-  let smooth = 16.7, pace = null, eased = 1; // eased: 화질을 내린 직후에 시작할 해상도
+  // 버벅이면 먼저 해상도를 조금씩 낮추고, 그래도 3초 넘게 버벅이면 가벼운 그래픽으로 바꾼다
+  let smooth = 16, checkAt = 0;
   function watch(raw, now) {
+    if (params.has('quality') || lowered || document.hidden || quality() === 'low') return;
     if (raw < 400) smooth += (raw - smooth) * .05; // 장소를 불러올 때의 긴 멈춤은 뺀다
-    const q = quality(), spent = World.spent();
-    if (params.has('quality') || document.hidden) return;
-    if (!pace || pace.of !== q) { pace = Object.assign(Pace.create(q, eased), { of: q }); pace.rest(now, 3000); World.fine = pace.scale; eased = 1; }
-    const tell = pace.step(raw, spent, now);
-    if (!tell) return;
-    if (tell.scale) World.fine = tell.scale;
-    else if (!fitting()) return;
-    else if (tell.better) roomier = true; // 다음 장소를 열 때 올린다
-    else {
-      eased = pace.scale * 1.2;
-      cap = Pace.LADDER.indexOf(q) - 1;
-      refit(Pace.LADDER[cap]);
-      World.setQuality(quality());
+    if (now > checkAt) {
+      checkAt = now + 1500;
+      if (smooth > 24) World.coarser();
+    }
+    if (settings.quality !== 'auto') return;
+    if (raw < 42) { slowSince = 0; return; }
+    slowSince = slowSince || now;
+    if (now - slowSince > 3000) {
+      lowered = true;
+      World.setQuality('low');
       UI.toast('렉이 있어서 그래픽을 낮췄어');
     }
   }
@@ -1538,16 +1507,13 @@
     })
   };
 
-  async function boot() {
+  function boot() {
     Sound.setVolume(settings.volume);
     Sound.setAmbient(settings.ambient);
     Sound.setMusic(settings.music);
     UI.setScale(settings.scale);
-    measure();
     World.init($('view'), quality());
-    const first = DATA.places.some(p => p.id === storage.getItem(PLACE_SLOT) && p.lv <= level) ? storage.getItem(PLACE_SLOT) : 'lake';
-    await World.ready(first, k => $('boot').style.setProperty('--load', .6 + k * .4));
-    World.load(first);
+    World.load(DATA.places.some(p => p.id === storage.getItem(PLACE_SLOT) && p.lv <= level) ? storage.getItem(PLACE_SLOT) : 'lake');
     applyControl();
     // 전부터 하던 사람과 점검용 방은 안내 없이 할 일부터
     if ((save.guide.learned && !Guide.GOALS.some(g => g.id === save.guide.goal)) || (!save.guide.learned && noLesson)) Guide.begin(save);

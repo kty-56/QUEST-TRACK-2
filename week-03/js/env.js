@@ -57,7 +57,7 @@
     const i = DATA.places.findIndex(p => p.id === place), at = ms + i * 61000, n = Math.floor(at / SCHOOL_MS), into = at - n * SCHOOL_MS; // 낚시터마다 모이는 때가 다르다
     if (into >= SCHOOL_LAST) return null;
     let x = -13 + dice(n * 5 + i + .3) * 26;
-    x = (typeof module !== 'undefined' ? require('./controls.js') : root.Controls).dodge(place, x);
+    if (Math.abs(x - 5.5) < 3.4) x = x < 5.5 ? 2 : 9;
     return { x: Math.round(x * 10) / 10, z: Math.round((-9 - dice(n * 5 + i + 77.7) * 4.5) * 10) / 10, left: Math.ceil((SCHOOL_LAST - into) / 1000) };
   }
   const inSchool = (spot, at) => !!spot && !!at && Math.hypot(at.x - spot.x, at.z - spot.z) <= SCHOOL_R;

@@ -19,7 +19,6 @@ const Look = require('../js/look.js');
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const PLACES = ['lake', 'river', 'reservoir', 'sea', 'blossom', 'glacier', 'reef', 'oasis', 'volcano', 'swamp', 'cave', 'temple', 'wreck', 'cloud'];
 const Num = require('../js/num.js');
-const Pace = require('../js/pace.js');
 const rod = (id, plus) => Progress.stats('rod', id, plus);
 const reel = (id, plus) => Progress.stats('reel', id, plus);
 const bait = id => DATA.baits.find(b => b.id === id);
@@ -1255,20 +1254,18 @@ test('놓친 까닭: 저마다 까닭과 고치는 법이 있고, 휴대폰에�
   }
 });
 
-test('물고기 떼: 낚시터마다 시계로 정해지고, 던져서 닿고, 발판과 안 겹치고, 쉬는 때가 있다', () => {
+test('물고기 떼: 낚시터마다 시계로 정해지고, 던져서 닿고, 부두와 안 겹치고, 쉬는 때가 있다', () => {
   for (const { id } of DATA.places) {
-    Controls.use(id);
     let on = 0, spots = new Set();
     for (let m = 0; m < 600; m++) {
       const s = Env.school(m * 20000, id);
       if (!s) continue;
       on++;
       spots.add(s.x + ',' + s.z);
-      assert.ok(Math.abs(s.x) <= 13 && s.z <= -9 && s.z >= -13.5 && s.left > 0 && s.left <= 210 && Controls.gap(s) >= 1.9, `${id} ${JSON.stringify(s)}`);
+      assert.ok(Math.abs(s.x) <= 13 && s.z <= -9 && s.z >= -13.5 && s.left > 0 && s.left <= 210 && Math.abs(s.x - 5.5) >= 3.4 - .05, JSON.stringify(s));
     }
     assert.ok(on / 600 > .65 && on / 600 < .75 && spots.size > 30, `${id} ${on} ${spots.size}`);
   }
-  Controls.use('lake');
   assert.ok(Env.inSchool({ x: 0, z: -10 }, { x: 2, z: -11 }) && !Env.inSchool({ x: 0, z: -10 }, { x: 5, z: -10 }) && !Env.inSchool(null, { x: 0, z: 0 }));
 });
 
@@ -1372,134 +1369,16 @@ test('키보드: 대각선도 속도는 1, 반대 키는 상쇄', () => {
   assert.ok(Math.abs(Math.hypot(d.fwd, d.side) - 1) < 1e-9);
 });
 
-test('걷기: 물에는 못 들어가고, 발판 위로만 나갈 수 있다', () => {
-  Controls.use('lake');
+test('걷기: 물에는 못 들어가고, 부두 위로만 나갈 수 있다', () => {
   assert.deepStrictEqual(Controls.walk({ x: 0, z: 6 }, 0, -1), { x: 0, z: 5 });
   assert.deepStrictEqual(Controls.walk({ x: 0, z: -3 }, 0, -2), { x: 0, z: -3 }, '물가에서 멈춘다');
   assert.deepStrictEqual(Controls.walk({ x: 0, z: -3 }, 1, -2), { x: 1, z: -3 }, '물가를 따라 미끄러진다');
-  const x = Controls.SPOTS.lake.ways[0][0];
-  assert.deepStrictEqual(Controls.walk({ x, z: -3 }, 0, -2), { x, z: -5 }, '발판');
-  assert.deepStrictEqual(Controls.walk({ x, z: -8 }, 3, 0), { x, z: -8 }, '발판에서 안 빠진다');
-  assert.strictEqual(Controls.onDock({ x, z: -5 }), true);
+  const dock = Controls.DOCK;
+  assert.deepStrictEqual(Controls.walk({ x: dock.x, z: -3 }, 0, -2), { x: dock.x, z: -5 }, '부두');
+  assert.deepStrictEqual(Controls.walk({ x: dock.x, z: -8 }, 3, 0), { x: dock.x, z: -8 }, '부두에서 안 빠진다');
+  assert.strictEqual(Controls.onDock({ x: dock.x, z: -5 }), true);
   assert.strictEqual(Controls.onDock({ x: 0, z: 5 }), false);
   assert.deepStrictEqual(Controls.walk({ x: 17.5, z: 6 }, 3, 0), { x: 17.5, z: 6 });
-});
-
-test('발판: 장소마다 모양이 다르고, 뭍에서 물 쪽 끝까지 끊기지 않으며, 배는 끝에서 닿는 곳에 있다', () => {
-  const ids = DATA.places.map(p => p.id), shapes = new Set();
-  assert.deepStrictEqual(Object.keys(Controls.SPOTS).sort(), ids.slice().sort());
-  for (const id of ids) {
-    Controls.use(id);
-    const spot = Controls.SPOTS[id], S = .1, key = p => `${Math.round(p.x / S)},${Math.round(p.z / S)}`, seen = new Set(), tip = Controls.tip();
-    shapes.add(JSON.stringify(spot.ways));
-    let q = [{ x: 0, z: 0 }]; seen.add(key(q[0]));
-    let near = 9, boat = 9;
-    while (q.length) {
-      const next = [];
-      for (const p of q) for (const [a, b] of [[S, 0], [-S, 0], [0, S], [0, -S]]) {
-        const n = { x: p.x + a, z: p.z + b };
-        if (n.z > 1 || seen.has(key(n)) || !(Controls.onDock(n) || n.z >= Controls.SHORE) || Math.abs(n.x) > 18) continue;
-        const got = Controls.walk(p, a, b);
-        assert.ok(Math.hypot(got.x - n.x, got.z - n.z) < 1e-6, id);
-        seen.add(key(n)); next.push(n);
-        near = Math.min(near, Math.hypot(n.x - tip.x, n.z - tip.z)); boat = Math.min(boat, Math.hypot(n.x - spot.boat[0], n.z - spot.boat[1]));
-      }
-      q = next;
-    }
-    assert.ok(near < .3, `${id}: 끝까지 간다 (${near.toFixed(2)})`);
-    assert.ok(boat < Controls.BOAT.reach, `${id}: 배에 닿는다 (${boat.toFixed(2)})`);
-    assert.ok(Controls.afloat({ x: spot.boat[0], z: spot.boat[1] }), `${id}: 배가 발판에 안 걸린다`);
-    const down = Controls.landing({ x: spot.boat[0], z: spot.boat[1] });
-    assert.ok(down && (Controls.onDock(down) || down.z >= Controls.SHORE), `${id}: 배에서 내린다`);
-    // 감아 올리는 고기와 물고기 떼는 발판 밑으로 안 들어간다
-    const out = Controls.shove({ x: tip.x, z: tip.z }, .4);
-    assert.ok(Controls.gap(out) >= .4 - 1e-6, `${id}: 고기를 옆으로 민다`);
-    for (let x = -12; x <= 12; x += .5) assert.ok(Controls.gap({ x: Controls.dodge(id, x), z: tip.z }) > 1.5, `${id}: 떼가 비켜 간다`);
-  }
-  assert.strictEqual(shapes.size, ids.length, '똑같은 발판은 없다');
-  Controls.use('lake');
-});
-
-test('부딪히기: 기둥 앞에서 옆으로 비켜 가고, 안에 놓였어도 빠져나온다', () => {
-  Controls.use('lake');
-  Controls.block([[0, 3, .5]]);
-  let p = { x: .1, z: 6 };
-  for (let i = 0; i < 200; i++) { p = Controls.walk(p, 0, -.05); assert.ok(Math.hypot(p.x, p.z - 3) >= .7 - 1e-6, '안 파고든다'); }
-  assert.ok(p.z < 2, '돌아서 지나간다');
-  assert.strictEqual(Controls.open({ x: 0, z: 3.4 }), false);
-  assert.strictEqual(Controls.open({ x: 0, z: 4 }, .1), true);
-  assert.strictEqual(Controls.open({ x: 0, z: 4 }, .4), false, '여유를 두고 고른다');
-  let q = { x: 0, z: 3.1 };
-  for (let i = 0; i < 40; i++) q = Controls.walk(q, 0, .05);
-  assert.ok(q.z > 4, '안에서 나온다');
-  Controls.use('lake');
-  assert.strictEqual(Controls.open({ x: 0, z: 3 }), true, '장소가 바뀌면 지운다');
-});
-
-// ---- 그래픽 속도 ----
-test('화질 고르기: 빠른 컴퓨터는 높음, 느릴수록 낮은 화질, 못 쟀으면 높음부터', () => {
-  const full = 1920 * 1080;
-  assert.strictEqual(Pace.guess(0, full), 'high');
-  assert.strictEqual(Pace.guess(.6, full * 2.25), 'high');
-  assert.strictEqual(Pace.guess(Pace.REF, 1.44e6), 'high');
-  assert.strictEqual(Pace.guess(Pace.REF * 2, full), 'low');
-  assert.strictEqual(Pace.guess(Pace.REF * 1.3, full), 'mid');
-  assert.strictEqual(Pace.guess(99, full), 'low');
-});
-
-// 장면을 넣어 보며 돌리는 가짜 컴퓨터. cost(해상도 배율) 는 그래픽카드가 쓰는 시간, sync 는 화면이 새로 그려지는 간격
-function drive(pace, cost, seconds, { sync = 16.67, seen = true, from = 0 } = {}) {
-  let now = from; const said = [];
-  while (now < from + seconds * 1000) {
-    const g = cost(pace.scale, now), gap = Math.ceil(g / sync - .02) * sync;
-    now += gap;
-    const tell = pace.step(gap, seen ? g : 0, now);
-    if (tell) said.push(Object.assign({ at: Math.round((now - from) / 1000) }, tell));
-    if (tell && (tell.worse || tell.better)) break;
-  }
-  return said;
-}
-test('해상도 조절: 넉넉하면 그대로, 모자라면 60장면이 나올 때까지만 내리고 오르락내리락하지 않는다', () => {
-  assert.deepStrictEqual(drive(Pace.create('high'), () => 9, 60), [], '넉넉하면 안 건드린다');
-  for (const seen of [true, false]) {
-    const p = Pace.create('high'), said = drive(p, s => 21 * s * s, 90, { seen });
-    assert.ok(p.scale < .92 && p.scale >= .7 && 21 * p.scale * p.scale < 16.67, `60장면 (${p.scale})`);
-    assert.ok(!said.some(t => t.worse), '화질은 그대로');
-    assert.ok(said.length < 12, `자꾸 바뀌지 않는다 (${said.length})`);
-  }
-});
-test('해상도 조절: 한가한 그래픽카드가 느긋하게 그리는 것은 느린 것이 아니다', () => {
-  const p = Pace.create('low');
-  for (let now = 0; now < 90000; now += 16.67) { const tell = p.step(16.67, 16.2, now); assert.ok(!tell || tell.better, JSON.stringify(tell)); }
-  assert.strictEqual(p.scale, 1);
-});
-test('해상도 조절: 어쩌다 멈칫하는 것과 막 들어왔을 때 버벅이는 것에는 안 흔들린다', () => {
-  const p = Pace.create('high');
-  let now = 0, n = 0;
-  while (now < 60000) { const gap = n++ % 240 === 100 ? 120 : n % 240 === 102 ? 90 : 16.67; now += gap; assert.strictEqual(p.step(gap, 0, now), null, `${now}`); }
-  const q = Pace.create('high'); now = 0; q.step(16, 0, now); q.rest(now, 3000);
-  while (now < 2900) { now += 45; assert.strictEqual(q.step(45, 0, now), null); }
-  assert.strictEqual(q.scale, 1);
-  assert.ok(drive(q, s => 30 * s * s, 6, { from: now, seen: false }).length, '그 뒤에도 느리면 내린다');
-});
-test('화질 내리기: 해상도를 다 내려도 느리면 한 단계 내리고, 낮음 아래로는 안 간다', () => {
-  for (const seen of [true, false]) {
-    const said = drive(Pace.create('high'), s => 60 * s * s, 40, { seen });
-    assert.ok(said.length && said[said.length - 1].worse && said[said.length - 1].at <= 15, JSON.stringify(said));
-  }
-  assert.ok(!drive(Pace.create('low'), s => 80 * s * s, 60).some(t => t.worse));
-});
-test('절전으로 30장면에 묶이면 흐리게 두지 않고, 잠깐 느렸다 돌아오면 해상도도 돌아온다', () => {
-  const p = Pace.create('high'), said = drive(p, () => 6, 60, { sync: 33.33, seen: false });
-  assert.strictEqual(p.scale, 1);
-  assert.ok(!said.some(t => t.worse), JSON.stringify(said));
-  const q = Pace.create('high');
-  drive(q, s => 26 * s * s, 10); assert.ok(q.scale < .9);
-  drive(q, s => 10 * s * s, 120, { from: 10000 }); assert.strictEqual(q.scale, 1);
-});
-test('아주 넉넉한 컴퓨터가 낮은 화질이면 올려도 된다고 알려 준다', () => {
-  assert.ok(drive(Pace.create('mid'), () => 3, 60).some(t => t.better));
-  assert.ok(!drive(Pace.create('high'), () => 3, 60).some(t => t.better), '높음 위로는 사람이 고른다');
 });
 
 // ---- 계정 ----
@@ -1635,8 +1514,7 @@ test('닉네임: 서버에 못 물어보면 가입을 미루고, 가짜 표시�
 });
 
 test('배: 미는 쪽으로 가고, 부두·뭍·바위에 막히고, 가까이 대야 내린다', () => {
-  Controls.use('lake');
-  const { BOAT, sail, afloat, landing } = Controls, at = (x, z) => ({ x, z, yaw: 0, vx: 0, vz: 0 }), run = (b, px, pz, time, solid) => { let hit = 0; for (let t = 0; t < time; t += 1 / 60) hit = Math.max(hit, sail(b, px, pz, 1 / 60, solid)); return hit; };
+  const { BOAT, sail, afloat, landing, DOCK } = Controls, at = (x, z) => ({ x, z, yaw: 0, vx: 0, vz: 0 }), run = (b, px, pz, time, solid) => { let hit = 0; for (let t = 0; t < time; t += 1 / 60) hit = Math.max(hit, sail(b, px, pz, 1 / 60, solid)); return hit; };
   const b = at(BOAT.x, BOAT.z);
   assert.ok(afloat(b), '매어 둔 자리는 물 위');
   run(b, 0, -1, 3);
@@ -1650,7 +1528,7 @@ test('배: 미는 쪽으로 가고, 부두·뭍·바위에 막히고, 가까이 
   run(b, 1, 0, 30); run(b, 0, -1, 30);
   assert.ok(b.x <= 26 && b.z >= -29);
   const c = at(BOAT.x, BOAT.z);
-  assert.ok(run(c, -1, 0, 4) > 0 && c.x > Controls.SPOTS.lake.ways[0][0] + Controls.SPOTS.lake.ways[0][4], '부두에 부딪힌다');
+  assert.ok(run(c, -1, 0, 4) > 0 && c.x > DOCK.x + DOCK.half, '부두에 부딪힌다');
   assert.ok(landing(c) && Controls.onDock(landing(c)), '부두로 내린다');
   const d = at(-8, -8);
   run(d, 0, 1, 5);

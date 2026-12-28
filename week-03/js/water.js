@@ -134,7 +134,7 @@
       gl_FragColor = vec4(col, max(max(mix(0.42 - reef * 0.2, 1.0, smoothstep(0.0, 0.75, depth)), shine), white));
     }`;
 
-  function create({ mirror, fine = 1, deep, shallow, amp, flow, sky, wood, tall, clear = -11.5, reef, ember }) { // clear: 여기부터 바닥이 안 비친다. ember: 용암이 있는 쪽(도)
+  function create({ mirror, deep, shallow, amp, flow, sky, wood, tall, clear = -11.5, reef, ember }) { // clear: 여기부터 바닥이 안 비친다. ember: 용암이 있는 쪽(도)
     const uniforms = {
       grain: Sky.grain, mirror: { value: null }, useMirror: { value: mirror ? 1 : 0 }, time: { value: 0 }, amp: { value: amp }, rain: { value: 0 }, night: { value: 0 }, busy: { value: 0 },
       deep: { value: new THREE.Color(deep) }, shallow: { value: new THREE.Color(shallow) }, 
@@ -144,7 +144,7 @@
     };
     for (const k of ['zenith', 'middle', 'horizon', 'away', 'sunDir', 'murk', 'dim']) uniforms[k] = sky.uniforms[k];
     const shade = new THREE.Color(wood || '#000000');
-    const geo = new THREE.PlaneGeometry(440, 280, Math.round(176 * fine), Math.round(140 * fine));
+    const geo = new THREE.PlaneGeometry(440, 280, 176, 140);
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true }));
     mesh.position.set(0, 0, -141.8); // z -1.8 부터. 땅이 0 보다 높은 곳은 저절로 가려진다
