@@ -1,0 +1,39 @@
+// node chess-game/tests/ui2.test.js [주소] [스크린샷 폴더]  — 시계, 엔진 패널, 설정, 종료, 저장
+require('./browser.js')(async ({ ok, ev, until, shot, click, clickOn, sq, setPos, cdp, sleep }) => {
+  await clickOn('#levels label:nth-child(6)'); await clickOn('#times label:nth-child(3)'); await shot('b1-setup'); await clickOn('#setupForm .primary');
+  ok('마스터 · 5분+3초로 시작', await ev('G.level===5&&G.clock.left[0]===300000&&G.clock.inc===3000'));
+  await sleep(300); ok('첫 수 전에는 시계가 멈춤', await ev('G.clock.left[0]') === 300000);
+  await clickOn('.tabs [data-tab=engine]'); ok('엔진 탭', await ev('!$("#engine").hidden&&$("#record").hidden'));
+  // 책에 없는 수를 둬서 봇이 직접 생각하게 한다
+  await click(await sq('a2')); await click(await sq('a4'));
+  ok('봇이 생각하는 중 정보', await until('eng&&eng.running&&eng.d&&eng.d.depth>=6')); await shot('b2-thinking');
+  const a = await ev('({n:eng.d.nodes,ms:eng.d.ms,nps:eng.d.nps,arrows:$("#arrows").children.length,t:$("#eBody").textContent})');
+  ok('NPS = 노드 ÷ 시간', Math.abs(a.nps - a.n / a.ms * 1000) < a.nps * 0.02, a); ok('생각하는 수 화살표', a.arrows > 0);
+  ok('봇이 답함', await until('G.moves.length===2', 20000)); await until('G.moves[1].note');
+  ok('마지막 정보의 최선 수 = 실제로 둔 수', await ev('!eng.running&&eng.d.lines[0].move===G.moves[1].m'));
+  ok('봇 시계가 줄고 3초가 더해짐', await ev('G.clock.left[1]>285000&&G.clock.left[1]<303000'), await ev('G.clock.left'));
+  const c = await ev('G.clock.left[0]'); await sleep(500); ok('내 시계가 흐름', c - await ev('G.clock.left[0]') > 350);
+  // 이 판 분석
+  await clickOn('#eLive'); ok('분석: 줄 3개', await until('eng.src==="live"&&eng.d&&eng.d.lines.length===3&&eng.d.depth>5', 20000)); await shot('b3-live');
+  await clickOn('#nPrev'); ok('수를 옮기면 분석도 따라감', await until('eng.src==="live"&&eng.ply===1&&eng.d&&eng.d.depth>5')); await clickOn('#eLive'); ok('분석 멈춤', await ev('!liveOn'));
+  await clickOn('#nLast'); await clickOn('.tabs [data-tab=record]');
+  // 시간 초과
+  await ev('G.clock.left[0]=350,0'); ok('시간 초과면 끝', await until('G.end&&G.end.type==="time"&&G.end.winner===1', 3000)); ok('결과 창', await until('!$("#over").hidden')); await sleep(300); await shot('b4-time');
+  await clickOn('#oReview');
+  // 설정
+  await clickOn('#bSet'); await clickOn('#themes label:nth-child(2)'); await clickOn('.checks label:nth-child(4)'); await sleep(100); await shot('b5-settings'); await clickOn('#setClose');
+  ok('판 색 바뀜', (await ev('getComputedStyle(sqEls[0]).backgroundColor')) === 'rgb(165, 113, 74)', await ev('getComputedStyle(sqEls[0]).backgroundColor'));
+  await cdp('Page.reload'); await sleep(600); await until('typeof G!=="undefined"&&G'); ok('설정이 남음', await ev('OPT.theme==="walnut"&&!OPT.coords'));
+  await clickOn('#setupForm .primary');
+  // 메이트 연출 + 그래프
+  await setPos(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6']); await click(await sq('h5')); await click(await sq('f7'));
+  ok('진 킹이 쓰러짐', await until('document.querySelector(".fallen")!==null')); await sleep(1100); ok('평가가 와도 킹은 누워 있음', await ev('document.querySelector(".fallen")!==null')); await shot('b6-fall'); ok('결과와 그래프', await until('!$("#over").hidden&&$("#overCard .graph")!==null')); await until('G.moves[6].note'); await sleep(200); await shot('b7-over');
+  await clickOn('#oReview'); await clickOn('#graph .graph'); ok('그래프를 누르면 그 수로', await ev('view>0&&view<7'), await ev('view'));
+  // 예전 버전 저장 이어받기
+  await ev(`localStorage.removeItem('chess-game-v2'),localStorage.setItem('chess-game-v1',JSON.stringify({G:{level:4,me:0,moves:[],end:null},sound:false})),0`); await ev('save=()=>{},0'); await cdp('Page.reload'); await sleep(600); await until('typeof G!=="undefined"&&G');
+  ok('예전 저장 이어받기', await ev('G.level===5&&OPT.sound===false'));
+  for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 640]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await ev('showTab("engine")'); await sleep(120);
+    const r = await ev('({over:document.documentElement.scrollWidth-innerWidth,oy:document.documentElement.scrollHeight-innerHeight,b:$("#board").getBoundingClientRect().bottom,n:$("#bNew").getBoundingClientRect().bottom})'); ok(`컴퓨터 화면 ${w}x${h}`, r.over <= 0 && r.oy <= 0 && r.b <= h && r.n <= h, r); await shot('b-pc' + w);
+  }
+});

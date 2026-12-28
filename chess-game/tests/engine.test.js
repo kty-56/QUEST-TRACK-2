@@ -1,12 +1,11 @@
 // node chess-game/tests/engine.test.js
-// node chess-game/tests/engine.test.js match 3 4   → 4단계와 3단계가 4판 (창을 여러 개 띄워 동시에 돌리면 빠르다)
+// 난이도끼리·예전 엔진과의 대국은 match.js, 전술 문제는 tactics.js
 const { createChessEngine } = require('../js/engine.js');
 const { buildChessBook } = require('../js/book.js');
 const E = createChessEngine();
 let fail = 0;
 const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n + (c ? '' : '  ' + x)); if (!c) fail++; };
 
-if (process.argv[2] !== 'match') {
 // 1. 규칙: 알려진 perft 값과 비교
 for (const [n, fen, d, want] of [
   ['시작판', E.START, 4, 197281],
@@ -43,20 +42,4 @@ is('나이트 포크 Nc7+', kind('r3k2r/pp3ppp/8/3N4/8/8/PP3PPP/3q1RK1 w kq - 0 
 is('유일한 수', kind('k5r1/8/8/8/8/8/8/1r5K w - - 0 1', 'Kh2'), 'forced');
 is('조용한 전개', kind('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 3', 'Nf6'), 'best', 'excellent', 'good');
 
-}
-// 5. 난이도 순서: 위 단계가 아래 단계를 이기는지 (match 를 붙였을 때만)
-if (process.argv[2] === 'match') {
-  E.LEVELS[3].ms = 100; E.LEVELS[4].ms = 350; // 시험용으로 비율만 유지
-  for (const lo of process.argv[3] ? [process.argv[3] - 1] : [0, 1, 2, 3]) {
-    let s = 0; const N = +process.argv[4] || 4;
-    for (let g = 0; g < N; g++) {
-      const ms = []; E.setFen(E.START); let r = null;
-      for (let i = 0; i < 4; i++) { const l = E.legal(); const m = l[Math.random() * l.length | 0]; E.make(m); ms.push(m); }
-      while (!(r = E.result()) && ms.length < 160) { const m = E.botMove((ms.length + g) % 2 ? lo : lo + 1); E.make(m); ms.push(m); }
-      s += !r || r.winner < 0 ? 0.5 : (r.winner + g) % 2 ? 0 : 1;
-    }
-    console.log(`     ${lo + 2}단계 : ${lo + 1}단계 = ${s} : ${N - s}`);
-    if (N > 2) ok(`난이도 ${lo + 2} > ${lo + 1}`, s > N / 2, s);
-  }
-}
 console.log(fail ? `\n${fail}개 실패` : '\n모두 통과'); process.exit(fail ? 1 : 0);
