@@ -35,7 +35,7 @@ const server = http.createServer((req, res) => {
 });
 
 const KEYS = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], ArrowRight: ['ArrowRight', 39], Digit1: ['1', 49] };
-for (const c of 'QWEADSCBNMVGFHTJL') KEYS['Key' + c] = [c.toLowerCase(), c.charCodeAt(0)];
+for (const c of 'QWEADSBNMVGFHTJL') KEYS['Key' + c] = [c.toLowerCase(), c.charCodeAt(0)];
 
 // 받는 길이 끊긴 상황 만들기: __deafen() 을 부르면 그때까지 연 소켓은 아무것도 못 받는다(보내기는 된다)
 const DEAFEN = `(() => {
@@ -228,7 +228,7 @@ async function hands() {
   await enter(p, '손맛', room, '&quality=low');
   await p.press('#start');
   check('시작을 누르면 마우스가 바로 잡힌다', await p.until(`__game.state().mode === 'field' && ${locked}`, 9000), [(await p.state()).mode, await p.ev(locked)]);
-  for (const [code, name] of [['KeyM', 'map'], ['KeyV', 'bag'], ['KeyN', 'shop'], ['KeyG', 'gear'], ['KeyC', 'look'], ['KeyB', 'dex'], ['KeyJ', 'quests'], ['KeyL', 'rank']]) {
+  for (const [code, name] of [['KeyM', 'map'], ['KeyV', 'bag'], ['KeyN', 'shop'], ['KeyG', 'gear'], ['KeyB', 'dex'], ['KeyJ', 'quests'], ['KeyL', 'rank']]) {
     await p.key(code);
     const open = await p.until(`${tab} === '${name}' && !document.pointerLockElement`, 3000);
     await sleep(120); await p.key(code);
@@ -242,18 +242,6 @@ async function hands() {
   check('Q 로 앞 탭', await p.until(`${tab} === 'settings'`, 2000), await p.ev(tab));
   await p.press('[data-pause=resume]');
   check('계속하기를 누르면 닫히고 잡힌다', await p.until(`!${tab} && ${locked}`, 3000));
-
-  // 옷장: 거울로 입어 보고, 사서 입고, 색을 바꾼다
-  await p.ev('__game.state().save.coins = 5000');
-  await p.key('KeyC'); await p.until("!!document.querySelector('.closet .mirror canvas')", 3000); await sleep(300);
-  check('거울에 내 모습이 보인다', await p.until("(() => { const c = document.querySelector('.mirror canvas'), d = c.getContext('2d').getImageData(c.width / 2 - 8, c.height / 2, 16, 16).data; return d.every((v, i) => i % 4 !== 3 || v > 200); })()", 6000));
-  await p.press('[data-closet=top]'); await sleep(250); await p.press('[data-look="top:hoodie"]'); await sleep(250);
-  const tried = (await p.state()).save, before = [tried.use.top, tried.own.top.includes('hoodie'), tried.coins];
-  await p.press('[data-item="top:hoodie"]'); await sleep(250); await p.press('[data-color="2"]'); await sleep(250);
-  const dressed = (await p.state()).save;
-  check('입어 보기만 하면 안 사지고, 사면 바로 입는다', !before[1] && before[0] !== 'hoodie' && before[2] === 5000 && dressed.use.top === 'hoodie' && dressed.coins === 5000 - 1500, [before, dressed.use.top, dressed.coins]);
-  check('옷 색을 고른다', dressed.style.c.top === 2, dressed.style);
-  await p.key('KeyC'); await p.until(`!${tab} && ${locked}`, 3000);
 
   // 지도에서 바로 옮겨 간다. 낚시터에서 나가지 않는다
   await p.key('KeyM'); await sleep(500);
@@ -309,8 +297,6 @@ async function online() {
   check('서로 보인다', await a.until("__game.state().peers.some(p => p.nick === '을순이') && __game.state().shown === 1")
     && await b.until("__game.state().peers.some(p => p.nick === '갑돌이') && __game.state().shown === 1"), [await a.state(), await b.state()]);
 
-  const wear = await a.ev('Look.encode(__game.state().save.style, __game.state().save.use)');
-  check('상대가 입은 옷 그대로 보인다', wear.length > 20 && await b.until(`__game.state().peers[0].look === ${JSON.stringify(wear)}`, 4000), [wear, (await b.state()).peers[0]]);
   const z0 = (await b.state()).peers[0].z;
   await a.key('KeyW', 'down'); await a.until('__game.state().pos.z < -1.5'); await a.key('KeyW', 'up');
   check('움직이면 상대 화면에도 반영', await b.until(`__game.state().peers[0].z < ${z0 - 1.5}`), (await b.state()).peers);

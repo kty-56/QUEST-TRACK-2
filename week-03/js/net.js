@@ -45,7 +45,7 @@
     const b = d.b;
     return {
       kind: 'pose', id, nick, x: clamp(d.x, -70, 70), z: clamp(d.z, -90, 45), ...(isNum(d.v) ? { up: clamp(d.v, 0, 25) } : {}), ...(isNum(d.g) ? { size: clamp(d.g, .1, 30) } : {}), ...(isNum(d.o) ? { boat: d.o } : {}), yaw: d.y,
-      level: d.l === -1 ? '∞' : Num.tally(d.l) || 1, hat: idOr(d.h, 'none'), look: typeof d.u === 'string' && d.u.length < 160 ? d.u : '', float: idOr(d.c, 'red'),
+      level: d.l === -1 ? '∞' : Num.tally(d.l) || 1, hat: idOr(d.h, 'none'), float: idOr(d.c, 'red'),
       bob: Array.isArray(b) && isNum(b[0]) && isNum(b[1]) ? [clamp(b[0], -40, 40), clamp(b[1], -40, 16)] : null
     };
   }
@@ -187,7 +187,7 @@
       },
       pose(nick, p) {
         if (!ready()) return;
-        pose = { topic, data: { id, n: cleanNick(nick), x: round(p.x), z: round(p.z), y: round(p.yaw), v: p.up > .3 ? round(p.up) : undefined, g: p.size && p.size !== 1 ? p.size : undefined, o: Number.isFinite(p.boat) ? round(p.boat) : undefined, l: Num.pack('', p.level), h: p.hat, u: p.look || undefined, c: p.float, b: p.bob ? p.bob.map(round) : undefined } };
+        pose = { topic, data: { id, n: cleanNick(nick), x: round(p.x), z: round(p.z), y: round(p.yaw), v: p.up > .3 ? round(p.up) : undefined, g: p.size && p.size !== 1 ? p.size : undefined, o: Number.isFinite(p.boat) ? round(p.boat) : undefined, l: Num.pack('', p.level), h: p.hat, c: p.float, b: p.bob ? p.bob.map(round) : undefined } };
         pump();
       },
       // 투명해질 때: 나간 것처럼 알리고 이 자리에 남는다

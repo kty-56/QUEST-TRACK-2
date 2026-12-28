@@ -13,7 +13,6 @@ const Boost = require('../js/boost.js');
 const Admin = require('../js/admin.js');
 const Account = require('../js/account.js');
 const Guide = require('../js/guide.js');
-const Look = require('../js/look.js');
 
 // 늘 같은 순서의 난수
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -733,9 +732,9 @@ test('이상한 메시지는 버린다', () => {
   for (const raw of ['', '{', 'null', '[]', '{"id":"x"}', pose(A, { x: 'a' }), pose('<script>'), 'x'.repeat(9000)])
     assert.strictEqual(Net.decode(raw), null, raw.slice(0, 30));
   assert.deepStrictEqual(Net.decode(pose(A, { x: 999, z: -999 })),
-    { kind: 'pose', id: A, nick: '철수', x: 70, z: -90, yaw: 0, level: 1, hat: 'none', look: '', float: 'red', bob: null });
+    { kind: 'pose', id: A, nick: '철수', x: 70, z: -90, yaw: 0, level: 1, hat: 'none', float: 'red', bob: null });
   assert.deepStrictEqual(Net.decode(pose(A, { l: 7, h: 'straw', c: 'gold', b: [3, -900] })),
-    { kind: 'pose', id: A, nick: '철수', x: 1, z: 2, yaw: 0, level: 7, hat: 'straw', look: '', float: 'gold', bob: [3, -40] });
+    { kind: 'pose', id: A, nick: '철수', x: 1, z: 2, yaw: 0, level: 7, hat: 'straw', float: 'gold', bob: [3, -40] });
   assert.deepStrictEqual(msg({ t: '하이' }), { kind: 'chat', id: A, nick: '철수', text: '하이' });
   assert.deepStrictEqual(msg({ f: '붕어', s: 30, r: 1 }), { kind: 'catch', id: A, nick: '철수', fish: '붕어', cm: 30, rarity: 1 });
   assert.deepStrictEqual(msg({ e: 2 }), { kind: 'emote', id: A, nick: '철수', emote: 2 });
@@ -1600,89 +1599,4 @@ test('할 일: 새로 생긴 낚시터와 신화까지 이어지고, 사라진 �
   for (const p of DATA.places) if (!['lake', 'reservoir'].includes(p.id)) assert.ok(Guide.GOALS.some(g => g.id === p.id), p.id);
   assert.ok(Guide.GOALS.some(g => g.id === 'mythic'));
   assert.strictEqual(Guide.GOALS.some(g => g.id === 'dex275'), false);
-});
-
-// ---- 옷장 ----
-test('옷마다 남녀 모양·그림·사진이 다 있다', () => {
-  const fs = require('fs'), dir = require('path').join(__dirname, '../assets/people/'), list = JSON.parse(fs.readFileSync(dir + 'list.json', 'utf8')), pic = new Set(fs.readdirSync(dir + 'tex'));
-  for (const g of 'mf') {
-    assert.ok(list.parts[g].body && fs.existsSync(`${dir}${g}/body.bin`), g);
-    for (const kind of Look.KINDS) for (const x of Look.LISTS[kind]) if (x.id !== 'none') {
-      assert.ok(list.parts[g][x.id] && fs.existsSync(`${dir}${g}/${x.id}.bin`), `${g} ${x.id} 모양`);
-      assert.ok(pic.has(x.id + '.webp') && (!list.masked.includes(x.id) || pic.has(x.id + '-m.webp')), x.id + ' 그림');
-    }
-    for (const h of Look.hairs) if (h.id !== 'none') assert.ok(list.parts[g][h.id] && pic.has(h.id + '.webp'), h.id);
-    for (let i = 1; i <= Look.faces; i++) assert.ok(pic.has(`skin-${g}${i}.webp`), g + i);
-  }
-  assert.strictEqual(new Set(Look.THUMBS).size, 2 * Look.faces + Look.hairs.length + Look.KINDS.reduce((n, k) => n + Look.LISTS[k].filter(x => x.id !== 'none').length, 0));
-  assert.ok(fs.existsSync(dir + 'thumbs.webp'));
-  for (const kind of Look.KINDS) for (const x of Look.LISTS[kind]) {
-    assert.ok(/^[a-z]{1,12}$/.test(x.id) && x.name && x.price >= 0, x.id);
-    for (const c of x.colors || []) assert.ok(/^#[0-9a-f]{6}$/.test(c.color) && c.name, x.id);
-  }
-});
-
-test('차림새는 짧은 글자로 보내고 그대로 되살린다', () => {
-  for (let i = 1; i < 300; i++) {
-    const look = Look.random(i * 7919);
-    look.use.rod = 'pro';
-    const text = Look.encode(look.style, look.use);
-    assert.ok(text.length < 160, text);
-    assert.deepStrictEqual(Look.decode(text), look, text);
-    assert.strictEqual(Net.decode(pose(A, { u: text })).look, text);
-  }
-  // 가장 긴 것도 들어간다
-  const longest = k => Look.LISTS[k].reduce((a, x) => (x.id.length > a.id.length ? x : a)).id, use = Object.fromEntries(Look.KINDS.map(k => [k, longest(k)]));
-  use.rod = DATA.rods.reduce((a, x) => (x.id.length > a.length ? x.id : a), '');
-  assert.ok(Look.encode({ ...Look.blank(), hair: 'ponytail', c: Object.fromEntries(Look.KINDS.map(k => [k, 98])) }, use).length < 160);
-});
-
-test('남이 보낸 이상한 차림새는 버리거나 기본 옷으로 바꾼다', () => {
-  for (const bad of ['', 'x', null, 5, {}, 'm000.short1-0', 'z000' + '.a-0'.repeat(7) + '.bamboo', 'm000' + '.a-0'.repeat(60)]) assert.strictEqual(Look.decode(bad), null, String(bad));
-  const odd = Look.decode('m999.<b>-9999.없는옷-3.none-0.<img>-1.sneak--5.none-0.constructor-0.<script>');
-  assert.deepStrictEqual([odd.style.g, odd.style.face, odd.style.tone, odd.style.hair, odd.style.dye], ['m', 0, 0, 'short1', 0]);
-  assert.deepStrictEqual(odd.use, { top: 'tee', vest: 'none', bot: 'jeans', shoe: 'sneak', glass: 'none', hat: 'none', rod: '' });
-  assert.ok(Look.dress(odd).top[1].startsWith('#'));
-  assert.strictEqual(Net.decode(pose(A, { u: 'x'.repeat(300) })).look, '');
-  assert.strictEqual(Net.decode(pose(A, { u: { a: 1 } })).look, '');
-});
-
-test('늘 윗옷과 바지를 입고 있다', () => {
-  for (const use of [{}, { top: 'none', bot: 'none' }, { top: '없음', bot: undefined }]) {
-    const d = Look.dress({ style: Look.blank(), use });
-    assert.ok(d.top && d.bot && DATA.tops.some(x => x.id === (d.top[0])) || d.top[0] === '없음', JSON.stringify(use));
-    assert.ok(d.bot);
-  }
-  assert.ok(!DATA.tops.some(x => x.id === 'none') && !DATA.bots.some(x => x.id === 'none'));
-});
-
-test('옷장이 생기기 전 저장도 이어받고, 새 옷은 사서 입고 색을 기억한다', () => {
-  const s = Save.load(mem(JSON.stringify({ v: 3, coins: 1000, xp: 0, own: { rod: ['bamboo'], hat: ['none', 'crown'] }, use: { hat: 'crown' } })));
-  assert.deepStrictEqual([s.use.hat, s.use.top, s.use.bot, s.use.shoe, s.style], ['crown', 'tee', 'jeans', 'sneak', null]);
-  assert.ok(s.own.top.includes('tee') && s.own.top.includes('crew') && !s.own.top.includes('shirt'));
-  assert.strictEqual(Progress.buy(s, 'top', 'coat'), 'locked');
-  assert.strictEqual(Progress.buy(s, 'top', 'shirt'), 'bought');
-  assert.deepStrictEqual([s.coins, s.use.top], [1000 - DATA.tops.find(x => x.id === 'shirt').price, 'shirt']);
-  s.style = Look.tidy({ g: 'f', hair: 'bob', c: { top: 2 } });
-  s.hue['top:shirt'] = 2;
-  const box = mem();
-  Save.write(box, s);
-  assert.deepStrictEqual(Save.load(box), s);
-  // 깨진 값은 바로잡는다
-  box.setItem(Save.KEY, JSON.stringify({ ...s, style: { g: 'x', face: 77, hair: '<b>', c: { top: -3 } }, hue: { 'top:shirt': 1e9, 'top:coat': 3, x: 1 } }));
-  const fixed = Save.load(box);
-  assert.deepStrictEqual([fixed.style, fixed.hue], [Look.blank(), {}]);
-});
-
-test('모습과 낚싯대를 같이 보낸다', () => {
-  const f = fakeMqtt(), link = Net.link({ mqtt: f.mqtt, url: 'x', root: 'r', id: B, gap: 0, later: () => {}, onMessage() {}, onStatus() {} });
-  f.client.connected = true;
-  link.join('lake');
-  f.handlers.connect();
-  const look = Look.random(5), text = Look.encode(look.style, { ...look.use, rod: 'carbon' });
-  link.pose('나', { x: 0, z: 1, yaw: 0, level: 3, hat: 'none', look: text, float: 'red', bob: null });
-  const [, sent] = f.sent.pop(), got = Net.decode(JSON.stringify(sent));
-  assert.strictEqual(sent.u, text);
-  assert.strictEqual(Look.decode(got.look).use.rod, 'carbon');
-  for (const [item, ok] of [['top:coat', 1], ['shoe:boots', 1], ['glass:round', 1], ['skin:x', 0]]) assert.strictEqual(!!Boost.parse('gift', JSON.stringify({ item })), !!ok, item);
 });

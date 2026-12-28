@@ -42,7 +42,6 @@
   const room = Net.createRoom(myId, blocked.map(b => b.face));
 
   const save = Save.load(storage);
-  if (!save.style) save.style = Look.random(parseInt(myId.slice(-4), 36)).style; // 아직 안 꾸민 사람도 저마다 다르게 생겼다
   const fishing = Fishing.create();
   const keys = {};
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -212,8 +211,8 @@
   function sendPose(force) {
     if (!link || mode !== 'field' || (admin && god.hidden)) return;
     const p = World.position(), now = Date.now(), bob = World.bobber();
-    const state = { x: p.x, z: p.z, yaw: p.yaw, up: p.up, boat: p.boat, size: size(), level: level === Infinity ? -1 : Progress.level(save.xp).exact, look: Look.encode(save.style, save.use), hat: save.use.hat, float: save.use.float, bob };
-    const sign = [p.x, p.z, p.yaw, p.up, p.boat === undefined ? 99 : p.boat, ...(bob || [])].map(v => v.toFixed(1)).join() + [state.level, state.look, state.float, state.size].join();
+    const state = { x: p.x, z: p.z, yaw: p.yaw, up: p.up, boat: p.boat, size: size(), level: level === Infinity ? -1 : Progress.level(save.xp).exact, hat: save.use.hat, float: save.use.float, bob };
+    const sign = [p.x, p.z, p.yaw, p.up, p.boat === undefined ? 99 : p.boat, ...(bob || [])].map(v => v.toFixed(1)).join() + [state.level, state.hat, state.float, state.size].join();
     if (!force && sign === sentPose && now - sentAt < 2000) return; // 가만히 있으면 2초마다
     sentPose = sign;
     sentAt = now;
@@ -320,17 +319,12 @@
     sendPose(true);
   }
 
-  // 상점에 있는 것을 전부 갖는다
-  function ownAll() {
-    for (const [kind, list] of Object.entries(DATA.SHOP)) for (const x of DATA[list]) if (!x.adminOnly && !save.own[kind].includes(x.id)) save.own[kind].push(x.id);
-  }
-
   // 같은 선물을 다시 보내 두 번 받는 일이 없게 받은 표를 적어 둔다
   function take(c) {
     const gift = Boost.parse('gift', c.text), got = stored(GIFT_SLOT, {});
     if (!gift || got[c.sig]) return;
     const rodGift = gift.rod && DATA.rods.find(r => r.id === gift.rod && !r.adminOnly);
-    const [kind, thing] = (gift.item || ':').split(':'), itemGift = gift.item && DATA.SHOP[kind] && DATA[DATA.SHOP[kind]].find(x => x.id === thing && !x.adminOnly), charmGift = gift.charm && DATA.charms.find(x => x.id === gift.charm), made = gift.make && Fishing.craft({ ...gift, name: gift.make }, Math.random);
+    const [kind, thing] = (gift.item || ':').split(':'), itemGift = gift.item && DATA[kind + 's'].find(x => x.id === thing), charmGift = gift.charm && DATA.charms.find(x => x.id === gift.charm), made = gift.make && Fishing.craft({ ...gift, name: gift.make }, Math.random);
     if ((gift.item && !itemGift) || (gift.charm && !charmGift) || (gift.make && !made) || (gift.rod && !rodGift) || (gift.fish && !Progress.kindOf(gift.fish))) return;
     for (const sig of Object.keys(got)) if (Date.now() - got[sig] > 15 * 60000) delete got[sig];
     got[c.sig] = Date.now();
@@ -346,7 +340,7 @@
     if (gift.fish) { given = { fish: gift.fish, cm: gift.cm || 0, until: Date.now() + gift.m * 60000 }; what = `${gift.m}분 동안 ${gift.cm ? DATA.long(gift.cm) + '짜리 ' : ''}${gift.fish}만 물어`; }
     if (gift.level) { save.xp = Progress.xpFor(gift.level); what = `이제 레벨 ${won(gift.level)}`; }
     if (gift.money) { save.coins = gift.money; what = `코인이 ${won(gift.money)}`; }
-    if (gift.all) { ownAll(); what = '상점 장비와 옷 전부'; }
+    if (gift.all) { for (const [k, list] of [['rod', DATA.rods], ['reel', DATA.reels], ['bait', DATA.baits], ['hat', DATA.hats], ['float', DATA.floats]]) for (const x of list) if (!x.adminOnly && !save.own[k].includes(x.id)) save.own[k].push(x.id); what = '상점 장비 전부'; }
     if (gift.power) { lent[gift.power] = Date.now() + gift.m * 60000; what = `${gift.m}분 동안 ${{ fly: '하늘 날기', water: '물 위 걷기', ghost: '벽 통과', tough: '줄 안 끊기기', instant: '던지면 바로 입질', yank: '채면 바로 끌어올리기' }[gift.power]}`; }
     keep();
     UI.toast('관리자 선물! ' + what, 'gold');
@@ -680,6 +674,7 @@
     Progress.quests(save);
     const task = lesson ? null : Guide.goal(save);
     Pages.open(tab, {
+      look: { seed: parseInt(myId.slice(-4), 36) || 1, hat: save.use.hat, level: level === Infinity ? 99 : level },
       save, room: power().room, gear, level: admin ? Infinity : level, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
       goal: task, aim: lesson ? 'sell:all' : task ? task.at : '', lesson: !!lesson,
       touch: control === 'touch', canScale: !document.body.classList.contains('compact'), nick,
@@ -712,9 +707,10 @@
       },
       onUnlock() {
         if (!admin) return;
-        ownAll();
+        for (const [kind, list] of [['rod', DATA.rods], ['reel', DATA.reels], ['bait', DATA.baits], ['hat', DATA.hats], ['float', DATA.floats]])
+          for (const x of list) if (!x.adminOnly && !save.own[kind].includes(x.id)) save.own[kind].push(x.id);
         keep();
-        UI.toast('장비와 옷을 전부 열었어', 'gold');
+        UI.toast('장비를 전부 열었어', 'gold');
         openPanel('admin');
       },
       onDex() {
@@ -810,27 +806,15 @@
         openPanel('admin');
       },
       onDrop() { Admin.drop(storage); setAdmin(null); setLuck(1, 0); if (save.use.rod === 'admin') save.use.rod = 'bamboo'; keep(); UI.toast('관리자를 껐어'); openPanel('settings'); },
-      // 몸·얼굴·머리와 옷 색. 옷마다 고른 색을 기억해 두었다가 다시 입으면 그 색으로 돌아온다
-      onStyle(part) {
-        if (part.g && part.g !== save.style.g && ['short1', 'ponytail'].includes(save.style.hair)) part.hair = part.g === 'f' ? 'ponytail' : 'short1';
-        save.style = Look.tidy({ ...save.style, ...part });
-        for (const kind of DATA.wear) save.hue[`${kind}:${save.use[kind]}`] = save.style.c[kind];
-        Sound.play('click');
-        keep();
-        sendPose(true);
-        openPanel('look');
-      },
-      onBuy(kind, id, color) {
+      onBuy(kind, id) {
         const result = Progress.buy(save, kind, id, { admin: !!admin, free: power().free });
-        if (result === 'poor') { UI.toast('코인이 모자라', 'bad'); return false; }
-        if (result === 'locked') { UI.toast('아직 레벨이 모자라', 'bad'); return false; }
-        if (DATA.wear.includes(kind)) { if (color !== undefined) save.hue[`${kind}:${id}`] = color; save.style.c[kind] = save.hue[`${kind}:${id}`] || 0; }
+        if (result === 'poor') return UI.toast('코인이 모자라', 'bad');
+        if (result === 'locked') return UI.toast('아직 레벨이 모자라', 'bad');
         Sound.play(result === 'bought' ? 'buy' : 'click');
         settle();
         keep();
         sendPose(true);
         openPanel(Pages.tab());
-        return true;
       },
       onUpgrade(kind, id) {
         const result = Progress.upgrade(save, kind, id, { free: power().free });
@@ -1231,7 +1215,7 @@
   }
 
   // ---- 키보드 ----
-  const PANEL_KEYS = { KeyM: 'map', KeyB: 'dex', KeyV: 'bag', KeyG: 'gear', KeyC: 'look', KeyN: 'shop', KeyJ: 'quests', KeyL: 'rank', KeyK: 'admin' };
+  const PANEL_KEYS = { KeyM: 'map', KeyB: 'dex', KeyV: 'bag', KeyG: 'gear', KeyN: 'shop', KeyJ: 'quests', KeyL: 'rank', KeyK: 'admin' };
   let paused = 0; // Esc 로 마우스가 풀려 설정이 열린 때
   document.addEventListener('keydown', e => {
     if (gated) return;

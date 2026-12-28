@@ -4,8 +4,7 @@
   const DATA = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
   const Num = typeof module !== 'undefined' ? require('./num.js') : root.Num;
   const KEY = 'week03.save';
-  const Look = typeof module !== 'undefined' ? require('./look.js') : root.Look;
-  const { SHOP } = DATA;
+  const SHOP = { rod: 'rods', reel: 'reels', bait: 'baits', hat: 'hats', float: 'floats' };
   // 예전에는 릴이 낚싯대에 붙어 있었다. 가진 낚싯대만큼 릴도 챙겨 줘야 감는 속도가 줄지 않는다
   const OLD_REEL = {
     carbon: 'light', swift: 'marine', long: 'light', pro: 'marine', clover: 'marine', merchant: 'marine', scholar: 'marine',
@@ -14,10 +13,8 @@
 
   const blank = () => ({
     v: 3, coins: 0, xp: 0, dex: {},
-    // 값이 0 인 옷은 처음부터 갖고 있다
-    own: { rod: ['bamboo'], reel: ['basic'], bait: ['worm'], float: ['red'], ...Object.fromEntries(DATA.wear.map(kind => [kind, DATA[SHOP[kind]].filter(x => !x.price).map(x => x.id)])) },
-    use: { rod: 'bamboo', reel: 'basic', bait: 'worm', float: 'red', ...Object.fromEntries(DATA.wear.map(kind => [kind, DATA[SHOP[kind]][0].id])) },
-    style: null, hue: {}, // 몸·얼굴·머리와 입은 옷 색 (look.js, 아직 안 골랐으면 비어 있다), 옷마다 고른 색
+    own: { rod: ['bamboo'], reel: ['basic'], bait: ['worm'], hat: ['none'], float: ['red'] },
+    use: { rod: 'bamboo', reel: 'basic', bait: 'worm', hat: 'none', float: 'red' },
     plus: {}, bag: [], lastU: 0, quests: [], lastQuest: '', ach: [],
     stats: { total: 0, perfect: 0, earned: 0, wins: 0, night: 0, sold: 0, dodge: 0, big: 0, shiny: 0, mutant: 0, trait: 0, boat: 0, quests: 0 }, daily: '',
     guide: { learned: false, goal: '' } // 첫 낚시 안내를 마쳤는지, 지금 할 일이 무엇인지 (guide.js)
@@ -64,8 +61,6 @@
         for (const id of raw.own[kind]) if (known(id) && !s.own[kind].includes(id)) s.own[kind].push(id);
       if (isObj(raw.use) && s.own[kind].includes(raw.use[kind])) s.use[kind] = raw.use[kind];
     }
-    if (isObj(raw.style)) s.style = Look.tidy(raw.style);
-    if (isObj(raw.hue)) for (const kind of DATA.wear) for (const id of s.own[kind]) if (within(raw.hue[`${kind}:${id}`], 1, 98)) s.hue[`${kind}:${id}`] = raw.hue[`${kind}:${id}`];
     if (raw.v === 2) {
       s.own.reel = [...new Set(s.own.rod.map(id => OLD_REEL[id] || 'basic'))];
       s.use.reel = OLD_REEL[s.use.rod] || 'basic';
