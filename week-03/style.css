@@ -433,6 +433,8 @@ body.paneled #emotes, body.paneled #deck { visibility: hidden; }
 #veil svg:first-child { bottom: 100%; margin-bottom: -1px; fill: #17596a; }
 #veil svg:last-child { top: 100%; margin-top: -1px; fill: #07212b; }
 #veil.on { visibility: visible; pointer-events: auto; transform: none; transition: transform .34s cubic-bezier(.3, .1, .2, 1); }
+#veil b { position: absolute; left: 0; right: 0; top: 46%; color: #dff3f1; font-weight: 600; font-size: 17px; text-align: center; opacity: 0; transition: opacity .3s; }
+#veil.wait b { opacity: 1; }
 #veil.off { visibility: visible; transform: translateY(calc(-100% - 64px)); transition: transform .5s cubic-bezier(.6, 0, .5, 1); }
 
 /* ---- 창 ---- */

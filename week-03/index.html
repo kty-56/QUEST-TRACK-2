@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07181f">
   <title>온라인 낚시터</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
   <!-- 글꼴 서버가 느리거나 막혀도 게임은 바로 뜬다 -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
@@ -26,7 +26,7 @@
     (function () {
       var n = 0, box = document.getElementById('boot');
       document.addEventListener('load', function (e) {
-        if (e.target.tagName === 'SCRIPT') box.style.setProperty('--load', Math.min(1, ++n / 32));
+        if (e.target.tagName === 'SCRIPT') box.style.setProperty('--load', Math.min(.6, ++n / 39 * .6));
       }, true);
     })();
   </script>
@@ -229,39 +229,46 @@
     <div id="levelUp" class="hidden" role="status"></div>
     <div id="toasts" role="status"></div>
   </div>
-  <div id="veil" aria-hidden="true"><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 60V28c100-30 200-30 300 0s200 30 300 0 200-30 300 0 200 30 300 0v32z"/></svg><b></b><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 0v32c100 30 200 30 300 0s200-30 300 0 200 30 300 0 200-30 300 0V0z"/></svg></div>
+  <div id="veil" aria-hidden="true"><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 60V28c100-30 200-30 300 0s200 30 300 0 200-30 300 0 200 30 300 0v32z"/></svg><b>낚시터를 불러오는 중</b><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 0v32c100 30 200 30 300 0s200-30 300 0 200 30 300 0 200-30 300 0V0z"/></svg></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.18.1/dist/mqtt.min.js"></script>
-  <script src="js/num.js?v=17"></script>
-  <script src="js/look.js?v=17"></script>
-  <script src="js/data.js?v=17"></script>
-  <script src="js/env.js?v=17"></script>
-  <script src="js/boost.js?v=17"></script>
-  <script src="js/fishing.js?v=17"></script>
-  <script src="js/save.js?v=17"></script>
-  <script src="js/progress.js?v=17"></script>
-  <script src="js/guide.js?v=17"></script>
-  <script src="js/net.js?v=17"></script>
-  <script src="js/admin.js?v=17"></script>
-  <script src="js/account.js?v=17"></script>
-  <script src="js/gate.js?v=17"></script>
-  <script src="js/controls.js?v=17"></script>
-  <script src="js/fishart.js?v=17"></script>
-  <script src="js/dom.js?v=17"></script>
-  <script src="js/props.js?v=17"></script>
-  <script src="js/people.js?v=17"></script>
-  <script src="js/portrait.js?v=17"></script>
-  <script src="js/sky.js?v=17"></script>
-  <script src="js/water.js?v=17"></script>
-  <script src="js/post.js?v=17"></script>
-  <script src="js/scenery.js?v=17"></script>
-  <script src="js/world.js?v=17"></script>
-  <script src="js/sound.js?v=17"></script>
-  <script src="js/show.js?v=17"></script>
-  <script src="js/closet.js?v=17"></script>
-  <script src="js/pages.js?v=17"></script>
-  <script src="js/ui.js?v=17"></script>
-  <script src="js/main.js?v=17"></script>
+  <script src="js/num.js?v=18"></script>
+  <script src="js/look.js?v=18"></script>
+  <script src="js/data.js?v=18"></script>
+  <script src="js/env.js?v=18"></script>
+  <script src="js/boost.js?v=18"></script>
+  <script src="js/fishing.js?v=18"></script>
+  <script src="js/save.js?v=18"></script>
+  <script src="js/progress.js?v=18"></script>
+  <script src="js/guide.js?v=18"></script>
+  <script src="js/net.js?v=18"></script>
+  <script src="js/admin.js?v=18"></script>
+  <script src="js/account.js?v=18"></script>
+  <script src="js/gate.js?v=18"></script>
+  <script src="js/pace.js?v=18"></script>
+  <script src="js/controls.js?v=18"></script>
+  <script src="js/fishart.js?v=18"></script>
+  <script src="js/dom.js?v=18"></script>
+  <script src="js/stuff.js?v=18"></script>
+  <script src="js/clad.js?v=18"></script>
+  <script src="js/rocks.js?v=18"></script>
+  <script src="js/props.js?v=18"></script>
+  <script src="js/people.js?v=18"></script>
+  <script src="js/portrait.js?v=18"></script>
+  <script src="js/sky.js?v=18"></script>
+  <script src="js/water.js?v=18"></script>
+  <script src="js/post.js?v=18"></script>
+  <script src="js/trees.js?v=18"></script>
+  <script src="js/floor.js?v=18"></script>
+  <script src="js/scenery.js?v=18"></script>
+  <script src="js/places.js?v=18"></script>
+  <script src="js/world.js?v=18"></script>
+  <script src="js/sound.js?v=18"></script>
+  <script src="js/show.js?v=18"></script>
+  <script src="js/closet.js?v=18"></script>
+  <script src="js/pages.js?v=18"></script>
+  <script src="js/ui.js?v=18"></script>
+  <script src="js/main.js?v=18"></script>
 </body>
 </html>

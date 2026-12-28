@@ -278,11 +278,15 @@
       veilTimer = setTimeout(change, covered ? 0 : still.matches ? 140 : 360);
     });
   }
-  function change() {
+  async function change() {
+    // 새 장소의 사진 재료를 받느라 오래 걸리면 가림막에 그렇게 적는다
+    const slow = setTimeout(() => $('veil').classList.add('wait'), 600);
     while (jobs.length) {
       const job = jobs.shift();
-      try { job.done(job.fn()); } catch (e) { job.fail(e); }
+      try { job.done(await job.fn()); } catch (e) { job.fail(e); }
     }
+    clearTimeout(slow);
+    $('veil').classList.remove('wait');
     veil = 'covered';
     veilTimer = setTimeout(() => {
       veil = 'open';
