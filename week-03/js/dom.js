@@ -90,22 +90,24 @@
   }
 
   // ---- 물고기 그림 ----
-  // 도감은 칸이 백 개가 넘는다. 보이는 칸부터, 한 장면에 조금씩만 그린다
-  const waiting = [];
+  // 도감은 칸이 사백 개가 넘는다. 지금 보이는 칸만, 한 장면에 조금씩 그린다. 빨리 내려서 지나친 칸은 차례에서 뺀다
+  const waiting = new Set();
   const eyes = 'IntersectionObserver' in window ? new IntersectionObserver(list => {
-    for (const e of list) if (e.isIntersecting) { eyes.unobserve(e.target); queue(e.target); }
+    for (const e of list) if (e.isIntersecting) queue(e.target); else waiting.delete(e.target);
   }, { rootMargin: '160px' }) : null;
   function queue(canvas) {
-    if (!waiting.length) setTimeout(paint, 0);
-    waiting.push(canvas);
+    if (!canvas.brush) return;
+    if (!waiting.size) setTimeout(paint, 0);
+    waiting.add(canvas);
   }
   function paint() {
-    const until = performance.now() + 6;
-    while (waiting.length && performance.now() < until) {
-      const c = waiting.shift();
-      if (c.isConnected && c.brush) { c.brush(); c.brush = null; }
+    const until = performance.now() + 7;
+    for (const c of waiting) {
+      waiting.delete(c);
+      if (c.isConnected && c.brush) { c.brush(); c.brush = null; if (eyes) eyes.unobserve(c); }
+      if (performance.now() > until) break;
     }
-    if (waiting.length) setTimeout(paint, 12);
+    if (waiting.size) setTimeout(paint, 8);
   }
   function fishArt(kind, { dark, shiny, mut = '', w = 300, h = 160, fill = .92 } = {}) {
     const c = mark(el('canvas'), { art: [kind.name, dark ? 1 : 0, shiny ? 1 : 0, mut, w].join() });

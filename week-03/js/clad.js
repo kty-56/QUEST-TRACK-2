@@ -60,7 +60,7 @@
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.46, 0.5, 0.4), cladWet);
         float cladLum = dot(diffuseColor.rgb, vec3(0.333));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.52, 0.2) * (0.35 + cladLum * 1.2), uMoss * smoothstep(0.5, 0.95, cladUp * 0.5 + (1.0 - cladH) * 0.45 + sin(vAt.x * 2.1 + vAt.z * 1.7) * 0.12));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.99), uFrost * smoothstep(0.55, 0.8, cladUp + (cladH - 0.5) * 0.35) * (1.0 - cladWet));`;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.99) * (0.86 + 0.2 * cladH) * mix(vec3(0.93, 0.97, 1.0), vec3(1.0), 0.5 + 0.5 * sin(vAt.x * 1.3 + sin(vAt.z * 1.9) * 1.6)), uFrost * smoothstep(0.55, 0.8, cladUp + (cladH - 0.5) * 0.35) * (1.0 - cladWet));`;
   const place = more => `#include <begin_vertex>
         vec4 cladAt = vec4(transformed, 1.0); vec3 cladN = normal;
         #ifdef USE_INSTANCING

@@ -1,7 +1,7 @@
 // 장소 · 물고기 · 장비 · 업적. 화면과 무관한 자료만 둔다.
 (function (root) {
   'use strict';
-  const Look = typeof module !== 'undefined' ? require('./look.js') : root.Look;
+  const node = typeof module !== 'undefined', Look = node ? require('./look.js') : root.Look, Forms = node ? require('./forms.js') : root.Forms;
   // lv: 이 레벨부터 갈 수 있다, pay: 물고기 값 배수, hard: 물고기 힘에 더하는 값, snow: 비가 눈으로 온다
   const places = [
     { id: 'lake', name: '거울 호수', desc: '처음이면 여기부터', lv: 1, pay: 1, hard: 0 },
@@ -91,8 +91,11 @@
 
   // weight: 같은 등급 안에서 나오는 정도, when: 나오는 시간대, weather: 나오는 날씨, far: 이만큼은 멀리 던져야, lv: 이 레벨부터 나온다
   // art: [모양, 등색, 배색, 지느러미색, 무늬]. 물고기가 아닌 모양: squid 오징어, octopus 문어, serpent 바다뱀, turtle 거북, whale 고래, jelly 해파리, ray 가오리. 끝에 tusk(뿔), heads(머리 셋)를 더할 수 있다
-  const f = (name, r, minCm, maxCm, weight, style, art, cond) =>
-    Object.assign({ name, rarity: r, minCm, maxCm, weight, style, art: { shape: art[0], back: art[1], belly: art[2], fin: art[3], mark: art[4] || 'none', ...(art[5] && { extra: art[5] }) } }, cond);
+  // 종마다의 생김새는 forms.js 에 있다. form.c 가 있으면 그 색(등·배·지느러미)을 쓴다
+  const f = (name, r, minCm, maxCm, weight, style, art, cond) => {
+    const form = Forms[name], [back, belly, fin] = (form && form.c) || art.slice(1);
+    return Object.assign({ name, rarity: r, minCm, maxCm, weight, style, art: { shape: art[0], back, belly, fin, mark: art[4] || 'none', ...(art[5] && { extra: art[5] }), ...(form && { form }) } }, cond);
+  };
 
   const fish = {
     lake: [

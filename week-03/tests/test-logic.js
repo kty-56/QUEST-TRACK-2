@@ -1828,3 +1828,19 @@ test('모습과 낚싯대를 같이 보낸다', () => {
   assert.strictEqual(Look.decode(got.look).use.rod, 'carbon');
   for (const [item, ok] of [['top:coat', 1], ['shoe:boots', 1], ['glass:round', 1], ['skin:x', 0]]) assert.strictEqual(!!Boost.parse('gift', JSON.stringify({ item })), !!ok, item);
 });
+
+test('모든 물고기는 제 생김새가 있고, 서로 똑같이 생긴 물고기가 없다', () => {
+  const Breed = require('../js/breed.js'), beasts = new Set(), seen = new Map(), names = { body: 'BODY', dor: 'DORSAL', an: 'ANAL', tail: 'TAIL', snout: 'SNOUT' };
+  for (const f of Object.values(DATA.fish).flat()) {
+    const form = f.art.form, { c, eyeC, dorC, ...build } = form || {};
+    assert.ok(form, f.name + ' 의 생김새가 없다');
+    // 색만 다른 물고기도 똑같이 생긴 것으로 친다
+    const key = f.art.shape + JSON.stringify(Object.entries({ ...build, pat: (build.pat || []).map(([kind, , o]) => [kind, o]) }).sort(([a], [b]) => a < b ? -1 : 1));
+    assert.ok(!seen.has(key), f.name + ' 와 ' + seen.get(key) + ' 의 생김새가 같다');
+    seen.set(key, f.name);
+    if (build.body) for (const [k, table] of Object.entries(names)) { const v = Array.isArray(build[k]) ? build[k][0] : build[k]; if (v) assert.ok(v === 'none' || v in Breed[table], `${f.name}: ${k} ${v}`); }
+    else beasts.add(f.art.shape);
+    for (const [kind] of build.pat || []) assert.ok(kind in Breed.PAT, f.name + ': 무늬 ' + kind);
+  }
+  assert.ok(seen.size > 400 && beasts.size > 5);
+});

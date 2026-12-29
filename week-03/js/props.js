@@ -728,41 +728,17 @@
   }
 
   // ---- 물고기 ----
-  // 몸의 윤곽을 머리끝에서 꼬리자루까지 일곱 자리에서 정하고 그 사이를 부드럽게 잇는다. 몸길이는 1.
-  // dorsal·anal: [시작, 끝, 높이들, 뒤로 눕는 정도], tail: [길이, 갈라짐, 높이], eye: [자리, 높이, 크기]
-  const AT = [0, .07, .2, .4, .62, .85, 1];
-  const FISH = {
-    slim: { top: [.004, .04, .072, .094, .08, .042, .03], bot: [.004, .036, .07, .094, .076, .04, .028], wid: [.004, .03, .048, .054, .042, .02, .009], dorsal: [[.42, .56, [.03, .1, .078, .05, .02], .55]], anal: [[.68, .84, [.02, .075, .05, .035, .015], .5]], tail: [.16, .62, 1.05], eye: [.105, .22, .019] },
-    oval: { top: [.004, .062, .13, .168, .14, .068, .05], bot: [.004, .05, .105, .148, .118, .06, .046], wid: [.004, .046, .076, .088, .066, .028, .013], dorsal: [[.33, .74, [.03, .115, .1, .085, .078, .04], .35]], anal: [[.72, .85, [.03, .085, .065, .03], .5]], tail: [.18, .42, 1], eye: [.12, .3, .021] },
-    trout: { top: [.004, .046, .088, .118, .1, .058, .046], bot: [.004, .044, .085, .114, .094, .054, .043], wid: [.004, .036, .058, .066, .05, .024, .013], dorsal: [[.4, .55, [.03, .098, .085, .06, .03], .4], [.8, .85, [.01, .04, .02], 1.2]], anal: [[.7, .82, [.02, .08, .055, .02], .5]], tail: [.15, .22, 1.05], eye: [.105, .26, .02] },
-    deep: { top: [.004, .075, .18, .215, .165, .066, .048], bot: [.004, .062, .14, .185, .14, .06, .044], wid: [.004, .044, .072, .08, .056, .024, .012], dorsal: [[.24, .56, [.03, .1, .125, .115, .1, .085], .2], [.56, .82, [.075, .115, .1, .05], .5]], anal: [[.62, .82, [.04, .11, .085, .04], .45]], tail: [.16, .26, 1], eye: [.125, .34, .027] },
-    long: { top: [.004, .024, .036, .038, .035, .026, .014], bot: [.004, .022, .034, .036, .033, .024, .013], wid: [.004, .022, .031, .032, .028, .016, .006], dorsal: [[.32, 1, [.004, .024, .03, .032, .03, .024], .25]], anal: [[.46, 1, [.004, .022, .026, .026, .022], .25]], tail: [.07, -.5, .34], eye: [.055, .34, .009], wave: 13, swim: 1.5 },
-    flat: { top: [.004, .07, .17, .215, .19, .088, .05], bot: [.004, .062, .16, .21, .185, .086, .048], wid: [.004, .026, .036, .038, .03, .016, .009], dorsal: [[.05, .94, [.01, .05, .07, .078, .07, .05, .02], .15]], anal: [[.2, .94, [.02, .06, .076, .072, .05, .02], .15]], tail: [.15, -.2, .85], eye: [.1, .34, .02] },
-    tuna: { top: [.004, .05, .108, .142, .108, .034, .016], bot: [.004, .046, .102, .136, .1, .032, .015], wid: [.004, .042, .076, .09, .064, .024, .013], dorsal: [[.28, .47, [.08, .1, .07, .045, .015], .35], [.54, .63, [.03, .13, .05, .015], .95]], anal: [[.6, .69, [.03, .125, .05, .015], .95]], tail: [.16, .74, 1.5], eye: [.1, .16, .018], finlets: true },
-    sword: { top: [.014, .036, .09, .108, .084, .034, .018], bot: [.012, .032, .08, .096, .072, .03, .016], wid: [.012, .032, .056, .064, .046, .021, .012], dorsal: [[.13, .62, [.09, .2, .17, .12, .09, .07, .05, .03], .5], [.8, .85, [.01, .03, .01], .9]], anal: [[.58, .68, [.02, .095, .04, .01], .85]], tail: [.17, .76, 1.55], eye: [.11, .1, .019], bill: .26 },
-    catfish: { top: [.02, .052, .074, .078, .064, .044, .034], bot: [.018, .05, .076, .08, .058, .036, .03], wid: [.036, .078, .088, .07, .044, .02, .01], dorsal: [[.26, .33, [.02, .08, .05, .01], .35]], anal: [[.44, .98, [.02, .055, .06, .055, .045, .02], .3]], tail: [.1, .04, .95], eye: [.085, .62, .009], barbels: [[.03, .2, .16, .05], [.02, .14, .06, -.1]], swim: 1.25 },
-    sturgeon: { top: [.004, .024, .06, .076, .06, .03, .02], bot: [.004, .014, .046, .06, .048, .026, .018], wid: [.006, .03, .056, .066, .048, .02, .011], dorsal: [[.74, .86, [.02, .085, .05, .015], .7]], anal: [[.79, .87, [.02, .065, .03, .01], .7]], tail: [.18, .72, 1.05, .55], eye: [.13, .34, .009], barbels: [[.075, .06, .02, -.055], [.09, .055, .012, -.05]], plates: true },
-    ribbon: { top: [.006, .03, .05, .052, .044, .024, .003], bot: [.006, .028, .046, .048, .04, .02, .003], wid: [.005, .013, .018, .018, .014, .007, .002], dorsal: [[.07, .99, [.012, .034, .036, .034, .03, .024, .01], .1]], anal: [], tail: [0, 0, 0], eye: [.06, .2, .015], wave: 9, swim: 1.1 }
-  };
+  // 생김새(몸매·지느러미·무늬)는 breed.js 가 정한다. 도감 그림과 같은 값을 쓴다
+  const { SPAN, SNOUT, body, even, clamp, finTall, tailEdge } = Breed;
   const MARKS = ['none', 'scales', 'stripes', 'spots', 'blotch', 'band', 'patch', 'plates'];
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  // 정해 둔 값들 사이를 부드럽게
-  function along(list, at, t) {
-    const last = list.length - 1;
-    let i = 0;
-    while (i < last - 1 && at(i + 1) < t) i++;
-    const k = clamp((t - at(i)) / (at(i + 1) - at(i)), 0, 1), a = list[Math.max(0, i - 1)], b = list[i], c = list[i + 1], d = list[Math.min(last, i + 2)];
-    return Math.max(0, b + .5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a))));
-  }
-  // 주둥이는 뾰족하지 않고 뭉툭하게 부풀어야 살아 있는 고기로 보인다
-  const body = (list, t) => (t < AT[1] ? list[0] + (list[1] - list[0]) * Math.pow(t / AT[1], .52) : along(list, i => AT[i], t));
-  const even = (list, u) => along(list, i => i / (list.length - 1), u);
-
-  // 꼭짓점마다 skin = (0 몸·1 지느러미·2 눈·3 속살, 몸에서 어디인지, 위아래 어디인지)
-  function fishShape(shape) {
-    const F = FISH[shape], pos = [], skin = [], index = [], RING = 18, SEG = 30, ROOT = -.36, xAt = t => .5 - t * (.5 - ROOT);
-    const put = (x, y, z, k, u, v) => { pos.push(x, y, z); skin.push(k, u, v); return pos.length / 3 - 1; };
+  // 꼭짓점마다 skin = (0 몸·1 지느러미·2 눈·3 속살·6 초롱, 몸에서 어디인지, 위아래 어디인지), dye = 지느러미 색
+  function fishShape(art) {
+    const F = Breed.frame(art), pos = [], skin = [], dyes = [], index = [], RING = 22, SEG = 34, ROOT = .5 - SPAN, xAt = t => .5 - t * SPAN, tint = key => Breed.rgb(Breed.dye(art, key)).map(v => v / 255);
+    let hue = [0, 0, 0];
+    const put = (x, y, z, k, u, v) => { pos.push(x, y, z); skin.push(k, u, v); dyes.push(...hue); return pos.length / 3 - 1; };
+    // 고리들을 이어 관을 만든다. ring(i, 각도) → [x, y, z, k, u, v]
+    const tube = (n, m, ring) => { const from = pos.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j < m; j++) put(...ring(i / n, j / m * PI * 2)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = from + i * m, q = (j + 1) % m; index.push(p + j, p + q, p + m + j, p + q, p + m + q, p + m + j); } };
     for (let i = 0; i <= SEG; i++) {
       const t = Math.pow(i / SEG, 1.5), top = body(F.top, t), bot = body(F.bot, t), wid = body(F.wid, t);
       for (let j = 0; j < RING; j++) {
@@ -771,6 +747,7 @@
         if (i < SEG) { const p = i * RING, q = (j + 1) % RING; index.push(p + j, p + q, p + RING + j, p + q, p + RING + q, p + RING + j); }
       }
     }
+    const end = put(ROOT - .003, 0, 0, 0, 1, 0); for (let j = 0; j < RING; j++) index.push(SEG * RING + j, SEG * RING + (j + 1) % RING, end); // 꼬리자루 끝을 막는다
     // 얇은 막: 밑선의 점들과 바깥으로 뻗는 방향을 받아 격자로 만든다
     function membrane(n, base, tip, rays = 1) {
       const from = pos.length / 3;
@@ -780,46 +757,52 @@
       }
       for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const p = from + i * 4 + j; index.push(p, p + 4, p + 1, p + 1, p + 4, p + 5); }
     }
-    for (const [list, side] of [[F.dorsal, 1], [F.anal, -1]]) for (const [t0, t1, heights, lean] of list) {
-      const spiny = shape === 'deep' && side > 0 && t0 < .3;
-      membrane(Math.max(6, Math.round((t1 - t0) * 34)), u => { const t = t0 + (t1 - t0) * u; return [xAt(t), side * (body(side > 0 ? F.top : F.bot, t) - .008), 0]; }, (u, b) => {
-        const h = even(heights, u) * (spiny && Math.round(u * 11) % 2 ? .8 : 1);
-        return [b[0] - lean * h, b[1] + side * (h + .006), 0];
-      }, (t1 - t0) * 3);
+    // 실처럼 늘어진 지느러미 끝
+    const strand = (x, y, z, dx, dy, w = .005) => membrane(10, u => [x - dx * u, y + dy * Math.sin(u * 2.4), z], (u, b) => [b[0], b[1] + w * (1.15 - u), z], .3);
+    for (const [list, side, key] of [[F.dorsal, 1, 'dorC'], [F.anal, -1, 'anC']]) {
+      hue = tint(key);
+      for (const fin of list) {
+        const [t0, t1, , lean, edge] = fin, n = edge ? 2 * Math.max(5, Math.round((t1 - t0) * 30)) : Math.max(8, Math.round((t1 - t0) * 34));
+        membrane(n, u => { const t = t0 + (t1 - t0) * u; return [xAt(t), side * (body(side > 0 ? F.top : F.bot, t) - .008), 0]; }, (u, b) => { const h = finTall(fin, u); return [b[0] - lean * h, b[1] + side * (h + .006), 0]; }, (t1 - t0) * 3);
+      }
+      if (side > 0 && F.thread && list[0]) { const [t0, t1, , lean] = list[0], t = t0 + (t1 - t0) * .16, h = finTall(list[0], .16); strand(xAt(t) - lean * h, body(F.top, t) + h - .008, 0, F.thread, .03, .008); }
     }
-    if (F.tail[0]) {
-      const [len, fork, tall, lift = 0] = F.tail, root = body(F.top, 1);
-      membrane(16, u => [ROOT + .03, (1 - u * 2) * root * .9, 0], u => {
-        const v = 1 - u * 2, e = Math.abs(v);
-        const reach = fork >= 0 ? 1 - fork * (1 - Math.pow(e, 1.15)) : 1 + fork * e * e;
-        return [ROOT + .03 - (len + .03) * reach * (v < 0 ? 1 - lift : 1), v * tall * .16 * (.55 + .45 * e) * (v < 0 ? 1 - lift * .6 : 1 + lift * .3), 0];
-      }, 1.6);
+    hue = tint('dorC'); if (F.adi) membrane(5, u => [xAt(.81 + u * .045), body(F.top, .84) - .006, 0], (u, b) => [b[0] - .03, b[1] + .036 * Math.sin(.5 + u * 2.2), 0], .3);
+    if (F.tail) {
+      hue = tint('tailC');
+      const root = body(F.top, 1), low = body(F.bot, 1);
+      membrane(28, u => [ROOT + .03, (1 - u * 2) * (u < .5 ? root : low) * .9, 0], u => { const [dx, dy] = tailEdge(F.tail, 1 - u * 2); return [ROOT - dx, dy, 0]; }, 1.6);
     }
     // 가슴·배지느러미는 양쪽에 비스듬히
-    const big = shape === 'tuna' || shape === 'sword' ? 1.45 : shape === 'long' ? .4 : shape === 'ribbon' ? .45 : shape === 'flat' ? .75 : 1;
+    const [pk, ps = 1] = F.pec, big = ps * (F.name === 'long' ? .5 : F.name === 'ribbon' ? .45 : F.name === 'flat' ? .75 : 1), pelvic = F.pel === 'none' || /^(long|ribbon)$/.test(F.name) ? 0 : F.pel > 0 ? F.pel : 1;
     for (const s of [-1, 1]) {
-      const t0 = .235, y0 = -body(F.bot, t0) * .3, z0 = body(F.wid, t0) * .92;
-      membrane(6, u => [xAt(t0 + u * .03), y0 - u * .028 * big, s * z0], (u, b) => [b[0] - (.13 - u * .055) * big, b[1] - (.012 + u * .062) * big, s * (z0 + .05 * big * (1 - u * .4))], .8);
-      if (shape === 'long' || shape === 'ribbon' || shape === 'sword') continue;
-      const t1 = shape === 'sturgeon' ? .62 : shape === 'deep' || shape === 'flat' ? .3 : .47, y1 = -body(F.bot, t1) * .9, z1 = body(F.wid, t1) * .35;
-      membrane(5, u => [xAt(t1 + u * .045), y1, s * z1], (u, b) => [b[0] - .075 + u * .02, b[1] - .062 + u * .035, s * (z1 + .01)], .7);
+      const t0 = pk === 'low' ? .2 : .235, y0 = -body(F.bot, t0) * (pk === 'low' ? .62 : .3), z0 = body(F.wid, t0) * (pk === 'low' ? .74 : .92);
+      hue = tint('pecC');
+      if (pk === 'wing') membrane(14, u => [xAt(t0 + u * .05), -y0 * .5 - u * .012, s * z0], (u, b) => { const l = ps * (.42 - u * .25); return [b[0] - l * (.42 + u * .5), b[1] + .07 * ps * (1 - u), s * (z0 + l * (.86 - u * .3))]; }, 1.3);
+      else if (pk === 'fan' || pk === 'low') membrane(12, u => [xAt(t0 + .015 + u * .015), y0 + .016 - u * .034, s * z0], (u, b) => { const a = -1 + u * 2.3, l = .13 * ps; return [b[0] - Math.cos(a) * l, b[1] - Math.sin(a) * l, s * (z0 + l * (pk === 'low' ? .75 : .5))]; }, 1.1);
+      else if (pk !== 'none') membrane(6, u => [xAt(t0 + u * .03), y0 - u * .028 * big, s * z0], (u, b) => [b[0] - (.13 - u * .055) * big, b[1] - (.012 + u * .062) * big, s * (z0 + .05 * big * (1 - u * .4))], .8);
+      if (!pelvic) continue;
+      hue = tint('anC');
+      const t1 = F.name === 'sturgeon' ? .62 : /^(trout|slim|tuna|pike|shark)$/.test(F.name) ? .48 : .3, y1 = -body(F.bot, t1) * .9, z1 = body(F.wid, t1) * .35;
+      if (F.pel === 'thread') strand(xAt(t1), y1, s * z1, .3, -.12);
+      else membrane(5, u => [xAt(t1 + u * .045), y1, s * z1], (u, b) => [b[0] - (.075 - u * .02) * pelvic, b[1] - (.062 - u * .035) * pelvic, s * (z1 + .01)], .7);
     }
     if (F.finlets) for (let i = 0; i < 6; i++) for (const side of [1, -1]) {
+      hue = tint(side > 0 ? 'dorC' : 'anC');
       const t = .7 + i * .045, y = side * body(side > 0 ? F.top : F.bot, t);
-      membrane(2, u => [xAt(t + u * .022), y * .94, 0], (u, b) => [b[0] - .022, y + side * .016 * (1 - u * .7), 0], .2);
+      membrane(2, u => [xAt(t + u * .022), y * .94, 0], (u, b) => [b[0] - .022, y + side * .02 * (1 - u * .7), 0], .2);
     }
-    if (F.bill) {
-      const from = pos.length / 3;
-      for (let i = 0; i <= 6; i++) for (let j = 0; j < 8; j++) { const k = i / 6, a = j / 8 * PI * 2; put(.49 + k * F.bill, Math.sin(a) * .013 * (1 - k * .93) + k * .008, Math.cos(a) * .011 * (1 - k * .93), 0, 0, .8); }
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const p = from + i * 8, q = (j + 1) % 8; index.push(p + j, p + 8 + j, p + q, p + q, p + 8 + j, p + 8 + q); }
+    // 주둥이: 머리에서 부드럽게 이어져 나온다
+    if (F.snout) {
+      const [ry, rz, tip, drop] = SNOUT[F.snout[0]] || SNOUT.cone, len = F.snout[1], saw = F.snout[0] === 'saw', x0 = xAt(.05), up = body(F.top, .05), low = body(F.bot, .05), w = body(F.wid, .05);
+      tube(14, 12, (u, a) => { const c = Math.sin(a), shut = u > .99 ? 0 : 1; return [x0 + (.5 + len - x0) * u, -drop * u * u + c * Breed.taper(c > 0 ? up : low, ry, tip, u) * shut, Math.cos(a) * Breed.taper(w, rz, tip, u) * shut, 0, .05 * (1 - u), c]; });
+      if (saw) for (let i = 2; i < 11; i++) for (const s of [-1, 1]) { const x = x0 + (.5 + len - x0) * i / 11, z = s * rz * .8, a = put(x - .006, 0, z, 3, 0, 1), c = put(x + .006, 0, z, 3, 0, 1), d = put(x, 0, z + s * .022, 3, 0, 1); index.push(a, c, d); }
     }
-    for (const [t, len, out, drop] of F.barbels || []) for (const s of [-1, 1]) {
-      const from = pos.length / 3, z0 = body(F.wid, t) * .7;
-      for (let i = 0; i <= 7; i++) for (let j = 0; j < 4; j++) {
-        const k = i / 7, a = j / 4 * PI * 2, r = .0045 * (1 - k * .8);
-        put(xAt(t) - len * k * k * .7 + .02 * Math.sin(k * PI) + Math.cos(a) * r, drop * Math.sin(k * 2.4) - .01, s * (z0 + out * Math.sin(k * 1.9)) + Math.sin(a) * r, 0, .1, .8);
-      }
-      for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) { const p = from + i * 4, q = (j + 1) % 4; index.push(p + j, p + 4 + j, p + q, p + q, p + 4 + j, p + 4 + q); }
+    if (F.horn) { const x0 = xAt(.075), y0 = body(F.top, .075) * .8; tube(7, 9, (u, a) => [x0 + F.horn * 1.3 * u - .01, y0 + .03 * u + Math.sin(a) * .024 * (1 - u * .92), Math.cos(a) * .02 * (1 - u * .92), 0, .08, .75]); }
+    // 수염
+    for (const [t, len, i] of F.barbs) for (const s of [-1, 1]) {
+      const z0 = body(F.wid, t) * .7, whisker = F.name === 'catfish' && !i, out = whisker ? len * .85 : len * .25, drop = whisker ? .05 : -.42 * len, y0 = whisker ? -.01 : -body(F.bot, t) * .75;
+      tube(7, 4, (k, a) => { const r = .0045 * (1 - k * .8); return [xAt(t) - len * k * k * .7 + .02 * Math.sin(k * PI) + Math.cos(a) * r, y0 + drop * Math.sin(k * 2.2), s * (z0 + out * Math.sin(k * 1.9)) + Math.sin(a) * r, 0, .1, .8]; });
     }
     // 철갑상어 등과 옆구리의 뼈판
     if (F.plates) for (const [v, n] of [[1, 13], [.18, 20], [-.62, 11]]) for (const s of v === 1 ? [1] : [-1, 1]) for (let i = 0; i < n; i++) {
@@ -829,16 +812,26 @@
       const c = put(x - size * .5, y + ny * up, z + nz * up, 3, 0, 1), ring = [[size, 0], [0, size * .7], [-size, 0], [0, -size * .7]].map(([dx, dy]) => (v === 1 ? put(x + dx, y - .004, z + dy, 3, 0, 0) : put(x + dx, y + dy, z * .97, 3, 0, 0)));
       ring.forEach((p, k) => index.push(c, p, ring[(k + 1) % 4]));
     }
+    // 살갗의 어느 자리: 자리 t, 등(1)~배(-1) v, 옆 s
+    const spot = (t, v, s) => { const c = Math.sqrt(Math.max(0, 1 - v * v)); return [xAt(t), (v > 0 ? body(F.top, t) : body(F.bot, t)) * v, s * body(F.wid, t) * Math.pow(c, .85), v, s * c]; };
+    if (F.spikes) for (let i = 0; i < 74; i++) {
+      const [x, y, z, ny, nz] = spot(.12 + (i * .618 % 1) * .7, -.92 + (i * .3819 % 1) * 1.88, i % 2 ? 1 : -1), l = F.spikes, r = .007;
+      const c = put(x - l * .35, y + ny * l, z + nz * l, 3, 0, 1), ring = [0, 2.1, 4.2].map(a => put(x + Math.cos(a) * r, y * .98 + Math.sin(a) * r * nz, z * .98 - Math.sin(a) * r * ny, 3, 0, .1)); ring.forEach((p, k) => index.push(c, p, ring[(k + 1) % 3]));
+    }
+    if (F.mouth === 'fang') for (const s of [-1, 1]) for (const [t, v, d] of [[.015, -.24, -1], [.038, -.42, -1], [.07, -.48, -1], [.1, -.44, -1], [.027, -.52, 1], [.058, -.62, 1]]) { const [x, y, z] = spot(t, v, s), l = clamp(body(F.bot, .2) * .24, .014, .04); index.push(put(x - .006, y, z * 1.02, 3, 0, 1), put(x + .006, y, z * 1.02, 3, 0, 1), put(x, y + d * l, z * 1.06 + s * .003, 3, 0, 1)); }
+    if (F.lure) { // 초롱
+      const x0 = xAt(.1), y0 = body(F.top, .1) * .9, at = u => [x0 + (.5 - x0 + .02) * u, y0 + .11 * Math.sin(u * 2.2)], [lx, ly] = at(1);
+      tube(9, 5, (u, a) => { const [x, y] = at(u); return [x + Math.cos(a) * .005, y + Math.sin(a) * .005, Math.sin(a) * .005, 0, .1, .9]; });
+      hue = Breed.rgb(Breed.ink(art, F.lure === true ? '#c8fff0' : F.lure)).map(v => v / 255); tube(8, 10, (u, a) => [lx + Math.cos(u * PI) * .022, ly + Math.sin(u * PI) * Math.sin(a) * .022, Math.sin(u * PI) * Math.cos(a) * .022, 6, 1, 0]);
+    }
     // 눈: 가자미류는 두 눈이 한쪽에 몰려 있다
     const [et, ev, er] = F.eye;
-    for (const [s, t, v] of shape === 'flat' ? [[1, et, ev], [1, et + .035, -.12]] : [[1, et, ev], [-1, et, ev]]) {
-      const from = pos.length / 3, y = v * body(F.top, t), z = s * (body(F.wid, t) * Math.pow(Math.max(0, 1 - v * v), .425) - er * .3), ex = xAt(t);
-      for (let i = 0; i <= 6; i++) for (let j = 0; j < 12; j++) { const a = i / 6 * PI * .5, b = j / 12 * PI * 2; put(ex + Math.sin(a) * Math.cos(b) * er, y + Math.sin(a) * Math.sin(b) * er, z + s * Math.cos(a) * er * .72, 2, Math.cos(a), 0); }
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) { const p = from + i * 12, q = (j + 1) % 12; index.push(p + j, p + 12 + j, p + q, p + q, p + 12 + j, p + 12 + q); }
+    for (const [s, t, v] of F.oneSide ? [[1, et, ev], [1, et + .035, -.12]] : [[1, et, ev], [-1, et, ev]]) {
+      const y = v * body(v > 0 ? F.top : F.bot, t), z = s * (body(F.wid, t) * Math.pow(Math.max(0, 1 - v * v), .425) - er * .3), ex = xAt(t);
+      tube(6, 14, (k, b) => { const a = k * PI * .5; return [ex + Math.sin(a) * Math.cos(b) * er, y + Math.sin(a) * Math.sin(b) * er, z + s * Math.cos(a) * er * .72, 2, Math.cos(a), 0]; });
     }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('skin', new THREE.Float32BufferAttribute(skin, 3));
+    for (const [name, list] of [['position', pos], ['skin', skin], ['dye', dyes]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
     geo.setIndex(index);
     geo.computeVertexNormals();
     // 감긴 방향이 조각마다 달라서, 몸은 가운데에서 바깥을 보게 맞춘다
@@ -866,10 +859,12 @@
     };
   }
   function molder() {
-    const pos = [], skin = [], index = [], T = new THREE.Vector3(), U = new THREE.Vector3(), S = new THREE.Vector3();
-    const put = (x, y, z, k, u, v) => { pos.push(x, y, z); skin.push(k, u, v); return pos.length / 3 - 1; };
+    const pos = [], skin = [], dyes = [], index = [], T = new THREE.Vector3(), U = new THREE.Vector3(), S = new THREE.Vector3();
+    const put = (x, y, z, k, u, v) => { pos.push(x, y, z); skin.push(k, u, v); dyes.push(...(typeof o.hue === 'function' ? o.hue(x, y, z) : o.hue)); return pos.length / 3 - 1; };
     const o = {
-      put, index,
+      put, index, hue: [0, 0, 0], // hue: kind 6(제 색을 가진 조각)의 색. 자리마다 다르면 함수로
+      ink(hex, art) { o.hue = Breed.rgb(Breed.ink(art, hex)).map(v => v / 255); },
+      ball(x, y, z, r, glow = 0, sy = 1) { o.tube(7, 10, u => [x + Math.cos(u * PI) * r, y, z], u => { const k = Math.sin(u * PI) * r + 1e-5; return [k * sy, k * sy, k]; }, { kind: 6, t: () => glow }); },
       // 길을 따라 고리를 세운다. size(u) = [등 쪽, 배 쪽, 옆 굵기]
       tube(n, ring, path, size, { kind = 0, t = u => u, up = [0, 1, 0], v = s => s } = {}) {
         const from = pos.length / 3;
@@ -899,7 +894,7 @@
       },
       done() {
         const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('skin', new THREE.Float32BufferAttribute(skin, 3));
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('skin', new THREE.Float32BufferAttribute(skin, 3)); g.setAttribute('dye', new THREE.Float32BufferAttribute(dyes, 3));
         g.setIndex(index); g.computeVertexNormals();
         return g;
       }
@@ -907,146 +902,199 @@
     return o;
   }
 
+  // o 는 forms.js 의 form. 도감 그림(fishart.js 의 BEAST)과 같은 이름을 쓴다
   const SHAPES = {
-    // 삼각 지느러미가 달린 몸통이 앞, 머리와 다리가 뒤. 긴 촉수 둘은 끝이 넓다
-    squid(f) {
-      const R = list => u => even(list, u);
-      const mantle = R([.002, .034, .058, .074, .082, .084, .078, .07]);
-      f.tube(26, 20, u => [.5 - u * .56, 0, 0], u => { const r = mantle(u); return [r, r, r * .92]; }, { t: u => .2 + u * .5, v: s => s * .7 + .25 });
-      f.tube(6, 20, u => [-.06 - u * .012, 0, 0], u => { const r = .07 - u * .02; return [r, r, r * .92]; }, { v: () => -.6 });
+    // 지느러미가 달린 몸통이 앞, 머리와 다리가 뒤. 긴 촉수 둘은 끝이 넓다
+    squid(f, o, art) {
+      const R = list => u => even(list, u), fat = o.fat || 1, A = o.arms || 1, [kind, k = 1] = o.fins || ['tri', 1];
+      const mantle_ = R([.002, .034, .058, .074, .082, .084, .078, .07]), mantle = u => mantle_(u) * fat;
+      f.tube(26, 20, u => [.5 - u * .56, 0, 0], u => { const r = mantle(u); return [r, r, r * .92]; }, { t: u => u * .48, v: s => s * .7 + .25 });
+      f.tube(6, 20, u => [-.06 - u * .012, 0, 0], u => { const r = (.07 - u * .02) * fat; return [r, r, r * .92]; }, { v: () => -.6 });
       const head = R([.046, .05, .054, .05, .04]);
-      f.tube(8, 18, u => [-.045 - u * .1, 0, 0], u => { const r = head(u); return [r * .9, r * .9, r]; }, { t: u => .7 + u * .2, v: s => s * .6 + .1 });
+      f.tube(8, 18, u => [-.045 - u * .1, 0, 0], u => { const r = head(u) * Math.sqrt(fat); return [r * .9, r * .9, r]; }, { t: u => .7 + u * .2, v: s => s * .6 + .1 });
+      // 지느러미: [시작 x, 끝 x, 높이]
+      const FIN = { tri: [.485, .185, u => .15 * Math.pow(Math.sin(Math.pow(u, .72) * PI), .8)], skirt: [.485, -.05, u => (.052 + .014 * Math.sin(u * 46)) * Math.min(1, u * 7)], sail: [.49, .0, u => .2 * Math.pow(Math.sin(Math.pow(u, .85) * PI), .9)], round: [.5, .33, u => .1 * Math.sqrt(Math.max(0, Math.sin(u * PI)))], flag: [.475, .13, u => .2 * Math.min(1, u * 9) * (.9 + .1 * Math.sin(u * 15))] }[kind];
+      if (o.stripe) { const a = Breed.rgb(Breed.dye(art, 'x')).map(v => v / 255), b = Breed.rgb(Breed.ink(art, o.stripe)).map(v => v / 255); f.hue = x => (Math.sin(x * 80) > 0 ? a : b); }
       for (const s of [-1, 1]) {
-        f.sheet(12, 6, (u, v) => { const x = .485 - u * .3, r = mantle((.5 - x) / .56) * .8, w = .15 * Math.pow(Math.sin(Math.pow(u, .72) * PI), .8); return [x - v * .035 * (1 - u), s * (r + w * v), .012 * Math.sin(u * 5 + v * 3) * v]; }, 1.4);
-        f.eye(-.085, .008, s * .044, [0, .05, s], .023, .8);
+        f.sheet(kind === 'skirt' ? 60 : 22, 6, (u, v) => { const x = FIN[0] - u * (FIN[0] - FIN[1]), r = mantle((.5 - x) / .56) * .8, w = FIN[2](u) * k; return [x - v * .035 * (1 - u), s * (r + w * v), (kind === 'flag' ? .03 : .012) * Math.sin(u * (kind === 'flag' ? 11 : 5) + v * 3) * v]; }, 1.4, o.stripe ? 6 : 1);
+        f.eye(-.085, .008, s * .044 * Math.sqrt(fat), [0, .05, s], .023 * (o.eye || 1), .8);
       }
+      if (o.spikes) for (let i = 0; i < 16; i++) { const u = .12 + (i % 8) * .1, a = i < 8 ? .5 : PI - .5, r = mantle(u), x = .5 - u * .56; f.horn(q => [x - q * .012, Math.sin(a) * (r * .9 + q * .034), Math.cos(a) * (r * .84 + q * .03)], .009); }
       for (let i = 0; i < 8; i++) {
-        const a = (i + .5) / 8 * PI * 2, y = Math.sin(a), z = Math.cos(a), L = .25 + (i % 3) * .025, w = i * 1.9;
+        const a = (i + .5) / 8 * PI * 2, y = Math.sin(a), z = Math.cos(a), L = (.25 + (i % 3) * .025) * (.5 + A * .5), w = i * 1.9;
         f.tube(16, 8, u => { const r = .026 + .055 * Math.sin(u * 2.2) + .008 * Math.sin(u * 9 + w); return [-.13 - L * u, y * r + .012 * Math.sin(u * 7 + w) * u, z * r + .012 * Math.cos(u * 6 + w) * u]; }, u => { const r = .0165 * Math.pow(1 - u, .7) + .0008; return [r, r, r]; }, { up: [0, y, z], t: u => 1.02 + u * .9 });
       }
-      for (const s of [-1, 1]) f.tube(26, 8, u => [-.13 - .37 * u, -.01 + .03 * Math.sin(u * 6 + s), s * (.016 + .05 * Math.sin(u * 2.6)) + .012 * Math.sin(u * 8)], u => { const r = .0066 + .0135 * smooth(.78, .88, u) * smooth(1.02, .94, u); return [r * .7, r * .7, r]; }, { up: [0, 0, s], t: u => (u > .76 ? 1.1 + u : .8), v: (q, u) => (u > .76 ? q : .1) });
+      for (const s of [-1, 1]) f.tube(26, 8, u => [-.13 - .37 * A * u, -.01 + .03 * Math.sin(u * 6 + s), s * (.016 + .05 * Math.sin(u * 2.6)) + .012 * Math.sin(u * 8)], u => { const r = .0066 + .0135 * smooth(.78, .88, u) * smooth(1.02, .94, u); return [r * .7, r * .7, r]; }, { up: [0, 0, s], t: u => (u > .76 ? 1.1 + u : .8), v: (q, u) => (u > .76 ? q : .1) });
     },
     // 불룩한 자루 머리, 불거진 눈두덩, 막으로 이어진 여덟 다리
-    octopus(f) {
-      const bag = [.15, .15, .15, .152, .15, .138, .112, .084, .078];
-      f.tube(28, 24, u => [.5 - u * .43, .035 * Math.sin((1 - u) * 1.9), 0], u => { const r = u < .45 ? .15 * Math.sqrt(Math.max(0, 1 - Math.pow((.45 - u) / .45, 2.2))) + .001 : even(bag, u); return [r * 1.02, r * .96, r * .94]; }, { t: u => .2 + u * .5, v: s => s * .75 + .3 });
+    octopus(f, o, art) {
+      const bag = [.15, .15, .15, .152, .15, .138, .112, .084, .078], [hx, hy] = o.size || [1, 1], A = o.arms || 1, W = o.thick || 1, wide = 1 + (o.web || 0) * .5, X = u => .07 + .43 * hx * (1 - u), rad = u => (u < .45 ? .15 * Math.sqrt(Math.max(0, 1 - Math.pow((.45 - u) / .45, 2.2))) + .001 : even(bag, u)) * mixed(hy, 1, smooth(.7, 1, u));
+      f.tube(28, 24, u => [X(u), .035 * Math.sin((1 - u) * 1.9), 0], u => { const r = rad(u); return [r * 1.02, r * .96, r * .94]; }, { t: u => u * .52, v: s => s * .75 + .2 });
       for (const s of [-1, 1]) {
-        f.tube(9, 12, u => [.155 - u * .085, .062, s * .066], u => { const r = .034 * Math.sqrt(Math.max(0, Math.sin(u * PI))) + .001; return [r, r, r]; }, { t: () => .6, v: q => q * .5 + .5 });
-        f.eye(.112, .07, s * .088, [.1, .25, s], .021, .8);
+        if (!o.jar) f.tube(9, 12, u => [.155 - u * .085, .062, s * .066], u => { const r = .034 * Math.sqrt(Math.max(0, Math.sin(u * PI))) * (o.eye || 1) + .001; return [r, r, r]; }, { t: () => .6, v: q => q * .5 + .5 });
+        f.eye(o.jar ? .1 : .112, .07, s * (.088 + ((o.eye || 1) - 1) * .02), [.1, .25, s], .021 * (o.eye || 1), .8);
+        if (o.ears) { const x = X(.38), r = rad(.38); f.sheet(12, 5, (u, v) => [x + .07 - u * .12 - v * .04, .05 + Math.sin(u * 5) * .012 * v + .05 * v, s * (r * .8 + v * .15 * o.ears * Math.pow(Math.sin(Math.min(1, u * .9 + .1) * PI), .6))], 1.4); }
+        if (o.horns) f.horn(q => [X(.42) + .05 * q + .06 * q * q, rad(.42) * .8 + .17 * q - .03 * q * q, s * (.055 + .06 * q)], .026);
       }
+      if (o.spikes) for (let i = 0; i < 20; i++) { const u = .16 + (i % 5) * .13, a = .35 + Math.floor(i / 5) * .8, r = rad(u), x = X(u); f.horn(q => [x + q * .012, .035 * Math.sin((1 - u) * 1.9) + Math.sin(a) * (r * .94 + q * .045), Math.cos(a) * (r * .88 + q * .04)], .015, 0); }
+      if (o.jar) { f.ink(o.jar, art); f.tube(30, 26, u => [.145 + u * .37, .03, 0], u => { const r = u > .97 ? .001 : even([.135, .108, .12, .178, .205, .212, .2, .165, .13, .1], u); return [r, r, r]; }, { kind: 6, t: () => 0 }); for (const x of [.23, .27, .43]) f.tube(4, 26, u => [x + u * .012, .03, 0], () => { const r = even([.135, .108, .12, .178, .205, .212, .2, .165, .13, .1], (x - .145) / .37) + .006; return [r, r, r]; }, { kind: 6, t: () => 0 }); }
       // 다리 사이의 막
-      const N = 40, web = (a, u) => { const lobe = .5 + .5 * Math.cos(a * 8), r = mixed(.07, .165, Math.pow(u, .9)) * (1 - u * .22 * (1 - lobe)); return [.09 - u * (.1 + .07 * lobe), Math.sin(a) * r * .94, Math.cos(a) * r]; };
+      const N = 40, web = (a, u) => { const lobe = .5 + .5 * Math.cos(a * 8), r = mixed(.07, .165 * wide, Math.pow(u, .9)) * (1 - u * .22 * (1 - lobe)); return [.09 - u * (.1 + .07 * lobe) * wide * wide, Math.sin(a) * r * .94, Math.cos(a) * r]; };
       f.sheet(N, 7, (p, v) => web(p * PI * 2 + PI / 8, v), 5, 0);
       for (let i = 0; i < 8; i++) {
-        const a = (i + .5) / 8 * PI * 2, y = Math.sin(a), z = Math.cos(a), L = .44 + .05 * Math.sin(i * 2.3), w = i * 2.1, curl = .05 + .03 * Math.sin(i * 1.7);
+        const a = (i + .5) / 8 * PI * 2, y = Math.sin(a), z = Math.cos(a), L = (.44 + .05 * Math.sin(i * 2.3)) * A, w = i * 2.1, curl = .05 + .03 * Math.sin(i * 1.7);
         f.tube(30, 10, u => { const r = .05 + .16 * Math.sin(Math.min(1, u * 1.25) * 1.75) - .06 * u * u + curl * Math.sin(u * 7 + w) * u; return [.075 - L * 1.25 * u + .05 * Math.sin(u * 5 + w) * u, y * r + z * .04 * Math.sin(u * 5.2 + w) * u, z * r - y * .04 * Math.sin(u * 5.2 + w) * u]; },
-          u => { const r = .037 * Math.pow(1 - u, .85) + .0016; return [r, r, r]; }, { up: [0, y, z], t: u => 1.02 + u * .95 });
+          u => { const r = (.037 * Math.pow(1 - u, .85) + .0016) * W; return [r, r, r]; }, { up: [0, y, z], t: u => 1.02 + u * .95 });
       }
     },
-    // 치켜든 목, 용을 닮은 머리. 신화가 아닌 뱀은 뿔과 갈기 없이
-    serpent(f, kin) {
-      const wild = kin === 'snake' || kin === 'mosasaur', beefy = kin === 'mosasaur' ? 1.65 : 1;
-      const way = pathOf(kin === 'mosasaur' ? [[.4, .02, 0], [.28, .02, 0], [.12, .02, 0], [-.06, .005, 0], [-.22, -.012, 0], [-.36, 0, 0], [-.46, .02, 0], [-.52, .05, 0]]
-        : [[.375, .012, 0], [.33, .022, 0], [.27, .004, 0], [.19, -.062, 0], [.08, -.108, 0], [-.04, -.082, 0], [-.15, -.034, 0], [-.26, -.05, 0], [-.36, -.092, 0], [-.44, -.078, 0], [-.5, -.03, 0]]);
-      const girth = [.024, .0245, .0275, .033, .037, .037, .034, .029, .021, .012, .0015], r_ = u => even(girth, u) * beefy;
-      f.tube(84, 18, way, u => { const r = r_(u); return [r, r * .94, r * .86]; }, { t: u => .24 + u * .74 });
+    // 머리와 뿔·볏·날개·지느러미발이 저마다 다른 긴 몸. head: 용(기본)·snake·plesio·mosa
+    serpent(f, o, art) {
+      const head = o.head || 'dragon', wild = head !== 'dragon', mosa = head === 'mosa', plesio = head === 'plesio', horns = wild ? 'none' : o.horns || 'two', crest = o.crest || 'spine', tail = o.tail || 'fan', beefy = mosa ? 1.65 : (o.h || 1) * (plesio ? .8 : 1);
+      const way = pathOf(mosa ? [[.4, .02, 0], [.28, .02, 0], [.12, .02, 0], [-.06, .005, 0], [-.22, -.012, 0], [-.36, 0, 0], [-.46, .02, 0], [-.52, .05, 0]]
+        : plesio ? [[.42, .17, 0], [.36, .185, 0], [.29, .15, 0], [.22, .08, 0], [.13, .015, 0], [.02, -.012, 0], [-.1, -.012, 0], [-.22, -.004, 0], [-.36, 0, 0], [-.52, .01, 0]]
+          : [[.375, .012, 0], [.33, .022, 0], [.27, .004, 0], [.19, -.062, 0], [.08, -.108, 0], [-.04, -.082, 0], [-.15, -.034, 0], [-.26, -.05, 0], [-.36, -.092, 0], [-.44, -.078, 0], [-.5, -.03, 0]]);
+      const girth = plesio ? [.026, .026, .028, .036, .066, .108, .116, .092, .05, .024, .003] : [.024, .0245, .0275, .033, .037, .037, .034, .029, .021, .012, .0015], r_ = u => even(girth, u) * beefy;
+      f.tube(84, 18, way, u => { const r = r_(u); return [r, r * .94, r * (plesio ? 1.05 : .86)]; }, { t: u => .24 + u * .74 });
+      const deck = (k, out) => { const p = way(k), q = way(k + .01), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, h = r_(k) * .93 + out; return [p[0] + (q[1] - p[1]) / l * h, p[1] - (q[0] - p[0]) / l * h]; }; // 등 위 out 만큼 솟은 자리
       // 머리: 넓은 뒤통수에서 주둥이로 좁아지고, 아래턱이 조금 벌어져 있다
       const skull = (X, Y, Z, turn, size) => {
-      const S = beefy * (wild ? .92 : 1.06) * size, co = Math.cos(turn), si = Math.sin(turn), at = (u, y, z) => { const a = (u * .155 - .02) * size, h = y * S - u * .02 * size; return [X + a * co - h * si, Y + a * si + h * co, Z + z * S]; };
-      f.tube(20, 18, u => at(u, 0, 0), u => { const w = even([.021, .029, .034, .032, .026, .0205, .0195, .0185, .012, .002], u) * S, h = even([.021, .029, .033, .03, .0235, .018, .0165, .0155, .011, .002], u) * S; return [h, h * .42, w]; }, { t: u => .24 - u * .2 });
-      f.tube(16, 14, u => at(u * .94, -.008 - u * (wild ? .012 : .03), 0), u => { const w = even([.019, .025, .028, .025, .02, .0165, .016, .0145, .009, .002], u) * S; return [w * .3, w * .62, w * .95]; }, { t: u => .24 - u * .2, v: s => s * .5 - .5 });
-      for (const s of [-1, 1]) {
-        f.eye(...at(.36, .0165, s * .0265), [.25, .35, s], .0076 * S, .8);
-        for (let i = 0; i < 6; i++) { const u = .5 + i * .085, w = even([.021, .029, .034, .032, .026, .0205, .0195, .0185, .012, .002], u) * .82, l = (i === 3 ? .017 : .0105) * (wild ? .7 : 1), a = at(u, -.007, s * w); f.horn(k => [a[0] + k * .003, a[1] - k * l * S, a[2]], .0028 * S); } // 이빨
-        if (wild) continue;
-        // 눈썹 뼈, 뒤로 휘는 뿔 두 쌍, 볼의 가시, 콧수염
-        f.horn(k => { const p = at(.52 - k * .34, .022 + k * .008, s * (.021 + k * .012)); return p; }, .0085);
-        f.horn(k => at(.16 - k * .92 + k * k * .12, .026 + .052 * k - .02 * k * k, s * (.019 + .03 * k - .012 * k * k)), .0115);
-        f.horn(k => at(.1 - k * .5, .012 + .012 * k, s * (.03 + .036 * k)), .007);
-        for (let i = 0; i < 4; i++) f.horn(k => at(.2 - i * .035 - k * (.24 - i * .03), -.004 - i * .007 - k * .012 * i, s * (.031 + k * .022)), .0046);
-        f.tube(18, 5, u => { const p = at(.95 - u * 1.35, -.002 + .028 * Math.sin(u * 3.4) - u * .055, s * (.013 + .062 * Math.sin(u * 2))); return p; }, u => { const r = .0032 * (1 - u) + .0004; return [r, r, r]; }, { kind: 1, v: () => .9 });
-        // 목 옆의 부채 갈기
-        f.sheet(9, 4, (u, v) => { const a = mixed(-.9, 1.05, u), l = v * (.075 + .018 * Math.cos(u * 9 * PI)) , b = at(-.02, 0, s * .022); return [b[0] - Math.cos(a) * l * .92, b[1] + Math.sin(a) * l, b[2] + s * l * .5]; }, 2.4);
-      }
+        const S = beefy * (wild ? .92 : 1.06) * size * (o.skull || 1), co = Math.cos(turn), si = Math.sin(turn), at = (u, y, z) => { const a = (u * (plesio ? .12 : .155) * (o.skull || 1) - .02) * size, h = y * S - u * .02 * size; return [X + a * co - h * si, Y + a * si + h * co, Z + z * S]; };
+        f.tube(20, 18, u => at(u, 0, 0), u => { const w = even([.021, .029, .034, .032, .026, .0205, .0195, .0185, .012, .002], u) * S, h = even([.021, .029, .033, .03, .0235, .018, .0165, .0155, .011, .002], u) * S; return [h, h * .42, w]; }, { t: u => .24 - u * .2 });
+        f.tube(16, 14, u => at(u * .94, -.008 - u * (wild ? .012 : .03), 0), u => { const w = even([.019, .025, .028, .025, .02, .0165, .016, .0145, .009, .002], u) * S; return [w * .3, w * .62, w * .95]; }, { t: u => .24 - u * .2, v: s => s * .5 - .5 });
+        if (o.hood) f.sheet(18, 8, (u, v) => { const q = v * 2 - 1, w = .115 * Math.pow(Math.sin(Math.min(1, u * 1.02) * PI), .7); return [X - .01 - u * .15, Y - .004 - u * .03 + .03 * q * q, Z + q * w]; }, 2.2, 0);
+        for (const s of [-1, 1]) {
+          f.eye(...at(.36, .0165, s * .0265), [.25, .35, s], .0076 * S, .8);
+          if (!plesio && head !== 'snake') for (let i = 0; i < 6; i++) { const u = .5 + i * .085, w = even([.021, .029, .034, .032, .026, .0205, .0195, .0185, .012, .002], u) * .82, l = (i === 3 ? .017 : .0105) * (wild ? .7 : 1), a = at(u, -.007, s * w); f.horn(k => [a[0] + k * .003, a[1] - k * l * S, a[2]], .0028 * S); } // 이빨
+          if (head === 'snake') { f.ink('#c0242e', art); f.tube(6, 4, u => at(.98 + u * .42, -.006, s * .016 * smooth(.45, 1, u)), () => [.0012, .0012, .0018], { kind: 6, t: () => 0 }); }
+          if (wild) continue;
+          f.horn(k => at(.52 - k * .34, .022 + k * .008, s * (.021 + k * .012)), .0085); // 눈썹 뼈
+          if (horns === 'two') { f.horn(k => at(.16 - k * .92 + k * k * .12, .026 + .052 * k - .02 * k * k, s * (.019 + .03 * k - .012 * k * k)), .0115); f.horn(k => at(.1 - k * .5, .012 + .012 * k, s * (.03 + .036 * k)), .007); }
+          if (horns === 'bump') f.horn(k => at(.2 - k * .16, .026 + .026 * k, s * (.016 + .008 * k)), .009);
+          if (horns === 'spikes') for (const [u, l, y] of [[.3, .5, .05], [.2, .8, .06], [.08, 1.05, .045], [.04, .8, .012]]) f.horn(k => at(u - k * l, .024 + y * k, s * (.014 + .036 * k)), .0098);
+          if (horns === 'antler') { const main = k => at(.16 - k * .8, .026 + .12 * k - .04 * k * k, s * (.016 + .055 * k)); f.horn(main, .0095); for (const [a, dx, dy, dz] of [[.35, .14, .05, .012], [.62, -.02, .056, .02], [.8, -.24, .03, .034]]) f.horn(k => { const p = main(a), q = at(dx * k, dy * k, s * dz * k), z = at(0, 0, 0); return p.map((v, i) => v + q[i] - z[i]); }, .006); }
+          for (let i = 0; i < 4; i++) f.horn(k => at(.2 - i * .035 - k * (.24 - i * .03), -.004 - i * .007 - k * .012 * i, s * (.031 + k * .022)), .0046);
+          if (o.beard || !o.horns) f.tube(18, 5, u => at(.95 - u * (o.beard ? 1.9 : 1.35), -.002 + .028 * Math.sin(u * 3.4) - u * .055, s * (.013 + .062 * Math.sin(u * 2))), u => { const r = .0032 * (1 - u) + .0004; return [r, r, r]; }, { kind: 1, v: () => .9 });
+          // 목 옆의 부채 갈기
+          if (o.frill !== false) f.sheet(9, 4, (u, v) => { const a = mixed(-.9, 1.05, u), l = v * (.075 + .018 * Math.cos(u * 9 * PI)), b = at(-.02, 0, s * .022); return [b[0] - Math.cos(a) * l * .92, b[1] + Math.sin(a) * l, b[2] + s * l * .5]; }, 2.4);
+        }
       };
-      skull(.365, kin === 'mosasaur' ? .02 : .014, 0, 0, 1);
-      if (kin === 'heads') for (const [neck, turn] of [[[[.02, -.1, 0], [.12, -.03, .025], [.19, .085, .036], [.262, .135, .036]], .3], [[[.02, -.1, 0], [.12, -.158, -.025], [.2, -.152, -.036], [.262, -.118, -.036]], -.22]]) { // 목이 갈라진 머리 둘
+      const [x0, y0] = way(0); skull(x0 - .01, y0 + (mosa ? 0 : .002), 0, plesio ? -.12 : 0, 1);
+      if (art.extra === 'heads') for (const [neck, turn] of [[[[.02, -.1, 0], [.12, -.03, .025], [.19, .085, .036], [.262, .135, .036]], .3], [[[.02, -.1, 0], [.12, -.158, -.025], [.2, -.152, -.036], [.262, -.118, -.036]], -.22]]) { // 목이 갈라진 머리 둘
         f.tube(26, 16, pathOf(neck), u => { const r = mixed(.031, .02, u); return [r, r * .94, r * .86]; }, { t: u => .5 - u * .24 });
         skull(...neck[3], turn, .78);
       }
-      // 등지느러미: 가시마다 솟고 사이는 처진 막
-      if (kin !== 'snake') f.sheet(wild ? 40 : 110, 3, (u, v) => { const k = .015 + u * .9, p = way(k), q = way(k + .01), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / l, ny = -(q[0] - p[0]) / l, r = r_(k) * .93, spine = wild ? 1 : .52 + .48 * Math.abs(Math.cos(u * 22 * PI)), h = (wild ? .02 : .05) * spine * smooth(-.02, .08, u) * (1 - u * .72) * v; return [p[0] + nx * (r + h) - h * .75, p[1] + ny * (r + h), 0]; }, 7);
-      const end = way(1), fan = kin === 'mosasaur' ? .1 : .085;
-      if (kin !== 'snake') for (const s of [-1, 1]) f.sheet(8, 4, (u, v) => [end[0] + .075 - v * .1 - Math.sin(u * PI) * .012 - u * v * .04, end[1] + .028 * (kin === 'mosasaur' ? -.6 : -1) * (1 - v) + s * u * fan * (.25 + v * .75) * (kin === 'mosasaur' && s < 0 ? 1.35 : 1), 0], 1.5);
-      if (kin !== 'snake') for (const s of [-1, 1]) for (const [u, size] of kin === 'mosasaur' ? [[.22, 1.25], [.6, .8]] : [[.27, 1]]) {
-        const p = way(u), z = s * r_(u) * .75;
-        f.sheet(9, 5, (a, v) => { const l = v * size * (.13 - .05 * a + .012 * Math.cos(a * 8 * PI)), q = .35 + a * 1.05; return [p[0] - Math.sin(q) * l, p[1] - .008 - Math.cos(q) * l * .72, z + s * l * .62]; }, 1.8);
+      // 등지느러미
+      if (crest === 'spine' || crest === 'sail') f.sheet(110, 3, (u, v) => { const k = .015 + u * .9, spine = crest === 'sail' ? .86 + .14 * Math.abs(Math.cos(u * 30 * PI)) : .52 + .48 * Math.abs(Math.cos(u * 22 * PI)), h = (crest === 'sail' ? .1 * Math.sin(Math.min(1, u * 1.02) * 2.9) : .05 * (1 - u * .72)) * spine * smooth(-.02, .08, u) * v, [x, y] = deck(k, h); return [x - h * .75, y, 0]; }, 7);
+      if (mosa) f.sheet(40, 3, (u, v) => { const h = .02 * smooth(-.02, .08, u) * (1 - u * .72) * v, [x, y] = deck(.015 + u * .9, h); return [x - h * .75, y, 0]; }, 7);
+      if (crest === 'saw') for (let i = 0; i < 19; i++) for (const s of [-1, 1]) { const k = .04 + i / 19 * .86, l = .062 * Math.sin((i + 2) / 21 * 3); f.horn(q => { const [x, y] = deck(k, l * q - .004); return [x - l * q * .5, y, s * .012 * (1 + q)]; }, .0125, 0); }
+      const feather = (from, dir, l, w, c) => { f.ink(c, art); f.sheet(6, 2, (u, v) => { const q = (v - .5) * w * Math.pow(Math.sin(Math.min(1, u * .86 + .14) * PI), .7); return [from[0] + dir[0] * l * u - dir[1] * q, from[1] + dir[1] * l * u + dir[0] * q, from[2] + dir[2] * l * u + .006 * Math.sin(u * 3 + v)]; }, 1, 6); };
+      const plumes = [art.fin, art.belly, art.back];
+      if (crest === 'plume') for (let i = 0; i < 40; i++) { const k = .02 + i / 40 * .88, [x, y] = deck(k, -.006), l = .085 * (1 - i / 62); feather([x, y, (i % 2 ? 1 : -1) * .006], [-.86, .5 + .1 * (i % 3), (i % 2 ? .16 : -.16)], l, .024, plumes[i % 3]); }
+      if (o.wings) for (const s of [-1, 1]) { const p = way(.26); for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const a = .1 + i * .15, l = (.17 + r * .06) * (1 - i * .05) * o.wings; feather([p[0] - i * .008, p[1] + .01 + r * .003, s * .022], [-Math.cos(a) * .55 - .1, Math.sin(a) * .5 + .12, s * .78], l, .042, plumes[2 - r]); } }
+      const end = way(1);
+      if (tail === 'fan' || tail === 'fluke') { const fan = tail === 'fluke' ? .1 : .085; for (const s of [-1, 1]) f.sheet(8, 4, (u, v) => [end[0] + .075 - v * .1 - Math.sin(u * PI) * .012 - u * v * .04, end[1] + .028 * (mosa ? -.6 : -1) * (1 - v) + s * u * fan * (.25 + v * .75) * (tail === 'fluke' && s < 0 ? 1.35 : 1), 0], 1.5); }
+      if (tail === 'club') for (let i = 0; i < 7; i++) { const a = i * .9; f.horn(q => [end[0] + .02 - q * (.05 + .02 * (i % 3)), end[1] + Math.sin(a) * q * .05, Math.cos(a) * q * .05], .014, 0); }
+      if (tail === 'plume') for (let i = 0; i < 9; i++) { const a = (i - 4) * .17; feather([end[0] + .02, end[1], 0], [-Math.cos(a), Math.sin(a), (i % 2 ? .2 : -.2)], .13 + (i % 2) * .03, .03, plumes[i % 3]); }
+      for (const s of [-1, 1]) for (const [u, size] of o.flips || (wild ? [] : [[.27, 1]])) {
+        const p = way(u), z = s * r_(u) * .75, k = size * (plesio ? 1.35 : 1);
+        f.sheet(9, 5, (a, v) => { const l = v * k * (.13 - .05 * a + (wild ? 0 : .012 * Math.cos(a * 8 * PI))), q = .35 + a * 1.05; return [p[0] - Math.sin(q) * l, p[1] - .008 - Math.cos(q) * l * .72, z + s * l * .62]; }, 1.8);
       }
     },
-    // 둥근 등딱지와 노 같은 앞발
-    turtle(f) {
-      const dome = list => u => even(list, u), top = dome([.008, .058, .1, .127, .137, .128, .1, .06, .012]), wide = dome([.03, .13, .186, .21, .212, .194, .156, .098, .022]);
+    // 둥근 등딱지와 노 같은 앞발. shell: plates saw smooth ridge rock isle shard cloud
+    turtle(f, o, art) {
+      const kind = o.shell || 'plates', d = o.dome || 1, F = o.flip || 1, N = (o.neck || 0) * .1, slim = kind === 'ridge' ? .9 : 1;
+      const dome = list => u => even(list, u), top_ = dome([.008, .058, .1, .127, .137, .128, .1, .06, .012]), top = u => top_(u) * d, wide_ = dome([.03, .13, .186, .21, .212, .194, .156, .098, .022]), wide = u => wide_(u) * slim, on = (u, a) => [.29 - u * .62, -.005 + Math.sin(a) * top(u), Math.cos(a) * wide(u)];
       f.tube(30, 32, u => [.29 - u * .62, -.005, 0], u => [top(u), .046 * Math.sqrt(Math.max(0, Math.sin(clamp(u * 1.02, 0, 1) * PI))) + .006, wide(u)], { kind: 4 });
-      f.tube(22, 32, u => [.297 - u * .634, -.006, 0], u => [.016, .012, wide(u) * 1.055 + .004], { kind: 4, v: () => .02 }); // 등딱지 테두리
-      f.tube(16, 16, u => [.235 + u * .245, .005 + u * .034, 0], u => { const h = even([.044, .046, .046, .052, .056, .052, .038, .022, .003], u); return [h, h * .84, h * .82]; }, { kind: 5, t: u => .3 - u * .28, v: s => s * .8 });
-      f.tube(6, 10, u => [.452 + u * .046, .03 - u * .016, 0], u => { const h = .02 * (1 - u) + .002; return [h, h, h * .7]; }, { kind: 3, v: () => .15 }); // 부리
-      for (const s of [-1, 1]) {
-        f.eye(.415, .052, s * .036, [.3, .3, s], .0125, .7);
-        f.paddle(pathOf([[.18, -.012, s * .15], [.17, -.03, s * .25], [.08, -.052, s * .36], [-.05, -.06, s * .43]]), u => mixed(.1, .035, Math.pow(u, .8)) + .05 * Math.sin(Math.min(1, u * 1.3) * PI), .017, [0, 1, 0]);
-        f.paddle(pathOf([[-.24, -.012, s * .1], [-.31, -.022, s * .17], [-.4, -.03, s * .2]]), u => .07 + .045 * Math.sin(u * PI) - u * .04, .012, [0, 1, 0]);
+      if (o.rim) f.ink(o.rim, art);
+      f.tube(22, 32, u => [.297 - u * .634, -.006, 0], u => [.016, .012, wide(u) * 1.055 + .004], o.rim ? { kind: 6, t: () => 0 } : { kind: 4, v: () => .02 }); // 등딱지 테두리
+      if (kind === 'saw') { f.ink(art.mut ? 0 : Breed.mix(art.back, art.belly, .3), art); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const u = .38 + i * .068, z = wide(u) * 1.03, x = .29 - u * .62; f.horn(q => [x - q * .05, -.006, s * (z + q * .016 * (1 - i / 9))], .017, 6); } }
+      if (kind === 'ridge') for (const a of [.35, .95, 1.57, 2.19, 2.79]) f.tube(26, 6, u => { const p = on(.04 + u * .93, a); return [p[0], p[1] + .004, p[2]]; }, u => { const r = .009 * Math.sin(Math.min(1, u * 1.02) * PI) + .001; return [r, r, r]; }, { kind: 4, v: () => .8 });
+      if (kind === 'shard') { f.ink(Breed.mix(art.back, '#ffffff', .12), art); for (const [u, a, h, r] of [[.2, 1.57, .1, .035], [.36, 1.2, .15, .042], [.38, 2, .13, .04], [.54, 1.57, .19, .048], [.56, .85, .1, .036], [.56, 2.3, .11, .036], [.72, 1.3, .13, .038], [.74, 1.9, .12, .036], [.88, 1.57, .08, .028]]) { const p = on(u, a); f.tube(1, 5, q => [p[0] - q * h * .28, p[1] - .012 + q * h * Math.sin(a), p[2] + q * h * Math.cos(a)], q => { const k = r * (1 - q) + .001; return [k, k, k]; }, { kind: 6, t: () => .02, up: [1, 0, 0] }); } }
+      if (kind === 'cloud') { f.hue = [.97, .985, 1]; for (let i = 0; i < 26; i++) { const u = .1 + (i * .618 % 1) * .8, a = .12 + (i * .3819 % 1) * 2.9, p = on(u, a), r = .036 + (i % 4) * .009; f.ball(p[0], p[1] * .96, p[2] * .94, r, .05, .85); } }
+      if (kind === 'isle') for (const [u, a, h, lean] of [[.42, 1.4, .17, .03], [.6, 1.9, .13, -.03], [.66, 1.15, .11, .02]]) { // 등에 야자수가 자란 섬
+        const p = on(u, a), tip = [p[0] + lean, p[1] + h, p[2]]; f.ink('#7a5a36', art); f.tube(8, 6, q => [p[0] + lean * q * q, p[1] - .01 + (h + .01) * q, p[2]], q => { const r = .009 - q * .004; return [r, r, r]; }, { kind: 6, t: () => 0, up: [1, 0, 0] });
+        f.ink('#3f8a3c', art); for (let i = 0; i < 8; i++) { const b = i / 8 * PI * 2, l = .085; f.sheet(6, 2, (q, v) => { const w = (v - .5) * .026 * Math.sin(q * 2.8 + .3); return [tip[0] + Math.cos(b) * l * q - Math.sin(b) * w, tip[1] + .03 * Math.sin(q * 2.4) - q * q * .045, tip[2] + Math.sin(b) * l * q + Math.cos(b) * w]; }, 1, 6); }
       }
-      f.horn(k => [-.31 - k * .07, -.012, 0], .014, 5);
+      if (o.snake) { // 등딱지를 휘감은 뱀
+        f.ink(o.snake, art); const turns = 2.1, coil = q => { const a = -.6 + q * turns * PI * 2, u = .74 - q * .46, w = wide(u) + .022, h = a => (Math.sin(a) > 0 ? top(u) + .02 : .06); return [.29 - u * .62, -.005 + Math.sin(a) * h(a), Math.cos(a) * w]; }, last_ = coil(1), rise = pathOf([last_, [last_[0] + .03, top(.28) + .06, last_[2] * .5], [last_[0] + .05, top(.28) + .17, .02], [last_[0] + .12, top(.28) + .2, 0], [last_[0] + .19, top(.28) + .16, 0]]);
+        f.tube(80, 9, coil, q => { const r = .0165 * Math.min(1, .15 + q * 3); return [r, r, r]; }, { kind: 6, t: () => 0, up: [1, 0, 0] }); f.tube(26, 9, rise, q => { const r = q > .8 ? .0165 + .011 * Math.sin((q - .8) * 5 * PI) : .0165; return [r * .8, r * .8, q > .99 ? .004 : r]; }, { kind: 6, t: () => 0 });
+        const h = rise(.9); for (const s of [-1, 1]) f.eye(h[0], h[1] + .012, s * .018, [.2, .4, s], .005, .8);
+      }
+      if (N) f.tube(10, 14, u => [.2 + u * (.1 + N), .002 + u * .02, 0], () => [.036, .032, .034], { kind: 5, t: () => .3, v: s => s * .8 });
+      f.tube(16, 16, u => [.235 + N + u * .245, .005 + u * .034, 0], u => { const h = even([.044, .046, .046, .052, .056, .052, .038, .022, .003], u); return [h, h * .84, h * .82]; }, { kind: 5, t: u => .3 - u * .28, v: s => s * .8 });
+      if (o.snout) f.tube(8, 9, u => [.44 + N + u * .1, .034 - u * .004, 0], u => { const r = .017 - u * .007; return [r, r, r]; }, { kind: 5, t: () => .1, v: s => s * .8 });
+      else f.tube(6, 10, u => [.452 + N + u * (o.beak ? .066 : .046), .03 - u * (o.beak ? .036 : .016), 0], u => { const h = .02 * (1 - u) + .002; return [h, h, h * .7]; }, { kind: 3, v: () => .15 }); // 부리
+      for (const s of [-1, 1]) {
+        f.eye(.415 + N, .052, s * .036, [.3, .3, s], .0125, .7);
+        if (o.horns) f.horn(q => [.375 + N - q * .09, .07 + q * .05, s * (.026 + q * .02)], .012);
+        if (o.stump) for (const [x, z] of [[.17, .155], [-.19, .13]]) { f.tube(10, 14, u => [x + u * .012 * (x > 0 ? 1 : -1), -.01 - u * .165, s * (z + u * .012)], u => { const r = .05 - .012 * Math.sin(u * PI) + (u > .95 ? -.004 : 0); return [r, r, r]; }, { kind: 5, up: [1, 0, 0], t: () => .4, v: q => q * .4 }); f.tube(1, 14, u => [x + .012 * (x > 0 ? 1 : -1), -.174 - u * .003, s * (z + .012)], u => { const r = .046 * (1 - u) + .001; return [r, r, r]; }, { kind: 5, up: [1, 0, 0] }); for (let i = -1; i < 2; i++) f.horn(q => [x + .05 + q * .02, -.165 - q * .012, s * (z + .012) + i * .024], .009); }
+        else {
+          f.paddle(pathOf([[.18, -.012, s * .15 * slim], [.17, -.03, s * (.15 * slim + .1 * F)], [.18 - .1 * F, -.052, s * (.15 * slim + .21 * F)], [.18 - .23 * F, -.06, s * (.15 * slim + .28 * F)]]), u => (mixed(.1, .035, Math.pow(u, .8)) + .05 * Math.sin(Math.min(1, u * 1.3) * PI)) * Math.sqrt(F), .017, [0, 1, 0]);
+          f.paddle(pathOf([[-.24, -.012, s * .1], [-.31, -.022, s * .17], [-.4, -.03, s * .2]]), u => .07 + .045 * Math.sin(u * PI) - u * .04, .012, [0, 1, 0]);
+        }
+      }
+      f.horn(k => [-.31 - k * .07 * (o.tail || 1), -.012, 0], .014, 5);
     },
-    // 매끈한 몸, 가로로 펼친 꼬리. 일각고래의 엄니, 향유고래의 뭉툭한 머리, 범고래의 높은 등지느러미
-    whale(f, kin) {
-      const sperm = kin === 'sperm', top = sperm ? [.05, .088, .1, .1, .098, .092, .076, .054, .034, .021, .015] : [.004, .042, .068, .086, .098, .1, .088, .066, .042, .024, .015], bot = sperm ? [.012, .034, .05, .07, .092, .1, .09, .066, .04, .022, .014] : [.004, .05, .084, .104, .112, .108, .09, .062, .037, .021, .013], wide = sperm ? [.036, .058, .066, .07, .08, .088, .078, .054, .032, .017, .011] : [.004, .046, .07, .087, .096, .094, .078, .054, .031, .016, .01];
-      const pick = (l, u) => (u < .1 && !sperm ? l[1] * Math.pow(u / .1, .5) : even(l, u)), X = u => .5 - u * .88;
-      if (sperm) f.tube(5, 24, u => [.5 + .012 * Math.sin((1 - u) * 1.57), 0, 0], u => { const k = Math.sqrt(1 - Math.pow(1 - u, 2)) + .01; return [top[0] * k, bot[0] * k, wide[0] * k]; }, { t: () => .02 });
+    // 매끈한 몸, 가로로 펼친 꼬리. kin: narwhal 엄니, sperm 뭉툭한 머리, orca 높은 등지느러미, basilo 뱀처럼 긴 몸
+    whale(f, o, art) {
+      const kin = o.kin, sperm = kin === 'sperm', long = kin === 'basilo', H = long ? .62 : o.h || 1, P = o.wing || 1, L = o.fluke || 1;
+      const top = sperm ? [.05, .088, .1, .1, .098, .092, .076, .054, .034, .021, .015] : long ? [.004, .05, .068, .08, .092, .098, .1, .096, .078, .048, .015] : [.004, .042, .068, .086, .098, .1, .088, .066, .042, .024, .015], bot = sperm ? [.012, .034, .05, .07, .092, .1, .09, .066, .04, .022, .014] : long ? [.004, .056, .074, .09, .1, .104, .104, .094, .072, .042, .013] : [.004, .05, .084, .104, .112, .108, .09, .062, .037, .021, .013], wide = sperm ? [.036, .058, .066, .07, .08, .088, .078, .054, .032, .017, .011] : long ? [.004, .05, .064, .078, .086, .09, .09, .08, .058, .032, .01] : [.004, .046, .07, .087, .096, .094, .078, .054, .031, .016, .01];
+      const pick = (l, u) => (u < .1 && !sperm ? l[1] * Math.pow(u / .1, .5) : even(l, u)) * H, X = u => .5 - u * .88;
+      if (sperm) f.tube(5, 24, u => [.5 + .012 * Math.sin((1 - u) * 1.57), 0, 0], u => { const k = (Math.sqrt(1 - Math.pow(1 - u, 2)) + .01) * H; return [top[0] * k, bot[0] * k, wide[0] * k]; }, { t: () => .02 });
       f.tube(44, 26, u => [X(u), 0, 0], u => [pick(top, u), pick(bot, u), pick(wide, u)], { t: u => u });
-      const fluke = s => pathOf([[-.35, 0, s * .004], [-.385, .004, s * .06], [-.44, -.006, s * .125], [-.5, -.03, s * .185]]);
+      if (sperm) f.tube(18, 10, u => [.46 - u * .25, -.05 * H - .012 * Math.sin(u * PI), 0], u => { const r = .013 + .012 * u; return [r, r, r * .9]; }, { t: () => .1, v: () => -.7 }); // 가는 아래턱
+      const fluke = s => pathOf([[-.35, 0, s * .004], [-.385, .004, s * .06 * L], [-.44, -.006, s * .125 * L], [-.44 - .06 * L, -.03, s * .185 * L]]);
       for (const s of [-1, 1]) {
-        f.paddle(fluke(s), u => mixed(.095, .012, Math.pow(u, .75)), .011, [0, 1, 0], 0);
-        const long = kin === 'orca' ? .8 : 1;
-        f.paddle(pathOf([[.2, -.05, s * .07], [.165, -.095, s * .125], [.1, -.13, s * .17], [.02, -.15, s * .19]]), u => (mixed(.075, .016, u) + .03 * Math.sin(u * PI)) * (kin === 'orca' ? 1.25 : 1) * long, .012, [.2, .7, s * .6], 0);
-        f.eye(sperm ? .27 : .315, sperm ? -.022 : -.012, s * (sperm ? .073 : .079), [.1, .1, s], .0085, .7);
+        f.paddle(fluke(s), u => mixed(.095, .012, Math.pow(u, .75)) * (long ? .75 : 1), .011, [0, 1, 0], 0);
+        const round = kin === 'orca' ? 1.25 : 1, x = long ? .3 : .2, z = pick(wide, .34) * .8;
+        if (P > 1.3) f.sheet(16, 8, (u, v) => { const l = .3 * P * v * (1 - .55 * u); return [x - u * .09 - l * .5, -.05 * H - .02 - l * .1 + .05 * v * v, s * (z + l * .86)]; }, 1.6);
+        else f.paddle(pathOf([[x, -.05 * H, s * z], [x - .035, -.05 * H - .045 * P, s * (z + .055 * P)], [x - .1, -.05 * H - .08 * P, s * (z + .1 * P)], [x - .18, -.05 * H - .1 * P, s * (z + .12 * P)]]), u => (mixed(.075, .016, u) + .03 * Math.sin(u * PI)) * round * Math.sqrt(P), .012, [.2, .7, s * .6], 0);
+        f.eye(sperm ? .27 : long ? .385 : .315, (sperm ? -.022 : -.012) * H, s * (sperm ? .073 : long ? .104 : .079) * H, [.1, .1, s], .0085 * (o.eye || 1), .7);
+        if (o.knobs) for (let i = 0; i < 6; i++) { const u = .02 + i * .03; f.ink(Breed.mix(art.back, '#ffffff', .3), art); f.ball(X(u), pick(top, u) * .72, s * pick(wide, u) * .7, .008); }
+        if (long) for (let i = 0; i < 7; i++) { const u = .012 + i * .02; f.horn(q => [X(u), -.012 * H - q * .02, s * pick(wide, u) * .94], .0055); }
+        if (o.veil) f.sheet(12, 10, (u, v) => [-.36 - v * (.34 - .1 * Math.abs(u - .5)), (u - .5) * (.05 + .3 * v) + .02 * Math.sin(v * 7), s * (.01 + v * .09 + .02 * Math.sin(v * 6 + u * 4))], 2);
       }
-      const h = kin === 'orca' ? .15 : sperm ? .022 : kin === 'narwhal' ? .008 : .05, x0 = kin === 'orca' ? .06 : -.09;
-      f.sheet(9, 6, (u, v) => { const b = (.5 - (x0 - u * .1)) / .88, y = even(top, b) - .006; return [x0 - u * .1 * (1 - v * .72) - v * h * (kin === 'orca' ? .5 : 1), y + h * v * (1 - Math.pow(u * .8, 3)), 0]; }, 1, 0);
+      const back = o.back || [.6, .15], h = kin === 'orca' ? .15 : sperm ? .022 : kin === 'narwhal' ? .008 : long ? .04 : back[1] * .33, x0 = kin === 'orca' ? .06 : o.back ? .5 - back[0] * .8 : -.09;
+      f.sheet(9, 6, (u, v) => { const b = (.5 - (x0 - u * .1)) / .88, y = even(top, b) * H - .006; return [x0 - u * .1 * (1 - v * .72) - v * h * (kin === 'orca' ? .5 : 1), y + h * v * (1 - Math.pow(u * .8, 3)), 0]; }, 1, o.back ? 1 : 0);
       if (kin === 'narwhal') f.horn(k => [.48 + k * .3, .006 + k * .012 + .0016 * Math.sin(k * 60), .012 + .0016 * Math.cos(k * 60)], .0088);
     },
-    // 비치는 갓, 주름진 입다리, 가는 촉수
-    jelly(f) {
-      const N = 40, lap = a => 1 + .035 * Math.cos(a * 16), bell = (a, u) => { const q = u * 1.72, r = .2 * Math.sin(Math.min(q, 1.57) ) * (q > 1.57 ? 1 - (q - 1.57) * .9 : 1); return [.5 - .26 * (1 - Math.cos(q)), Math.sin(a) * r * lap(a), Math.cos(a) * r * lap(a)]; };
+    // 비치는 갓, 주름진 입다리, 가는 촉수. bell: dome flat box float
+    jelly(f, o, art) {
+      const N = 40, kind = o.bell || 'dome', [n, long, thick, curl = 0] = o.tent || [18, 1, 1.5], [m, reach, puff = 1] = o.frill || [5, 1, 1], high = o.high || 1, deep = kind === 'flat' ? .16 : .26;
+      const lap = a => (kind === 'box' ? .92 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 6) + Math.pow(Math.abs(Math.sin(a)), 6), 1 / 6) : kind === 'float' ? 1 : 1 + .035 * Math.cos(a * 16)), R = .2 * high * (kind === 'box' ? .8 : kind === 'float' ? .68 : 1);
+      const bell = (a, u) => { const q = u * 1.72, r = R * (kind === 'box' ? Math.min(1, Math.pow(Math.sin(Math.min(q, 1.57)), .55)) : Math.sin(Math.min(q, 1.57))) * (q > 1.57 ? 1 - (q - 1.57) * (kind === 'float' ? 4 : .9) : 1); return [.5 - deep * (kind === 'float' ? 1.25 : 1) * (1 - Math.cos(q)), Math.sin(a) * r * lap(a), Math.cos(a) * r * lap(a)]; };
       f.sheet(N, 14, (p, v) => bell(p * PI * 2, v), 4, 0);
-      for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + .3, y = Math.sin(a), z = Math.cos(a); f.sheet(24, 3, (u, v) => { const r = .04 + .035 * Math.sin(u * 3 + i), w = (v - .5) * .075 * (1 - u * .75), wob = Math.sin(u * 26 + i * 2 + v * 3) * .012 * (1 - u * .5); return [.31 - u * (.5 + .05 * Math.sin(i * 2)), y * (r + wob) + z * w, z * (r + wob) - y * w]; }, 3); }
-      for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2, y = Math.sin(a), z = Math.cos(a), L = .56 + .12 * Math.sin(i * 2.7); f.tube(18, 4, u => { const r = .172 * (1 - u * .45) + .018 * Math.sin(u * 9 + i * 1.3) * u; return [.2 - L * u * 1.06, y * r, z * r]; }, u => { const r = .0032 * (1 - u * .7); return [r, r, r]; }, { kind: 1, v: () => .8 }); }
+      const x0 = .5 - deep * (kind === 'float' ? 1.2 : 1.15);
+      if (kind === 'float') f.sheet(26, 3, (u, v) => [.44 - u * .2, R * (.62 + .36 * Math.sin(u * PI)) + v * (.055 + .012 * Math.cos(u * 40)) * Math.pow(Math.sin(u * PI), .5), .012 * Math.sin(u * 26) * v], 3);
+      if (o.core) { f.ink(o.core, art); f.ball(.5 - deep * .55, 0, 0, .062 * Math.min(1, high * 1.1), .8); }
+      if (o.teeth) { f.hue = [.03, .012, .03]; f.tube(3, 30, u => [x0 + .02 + u * .1, 0, 0], u => { const r = R * (.94 - u * .93); return [r, r, r]; }, { kind: 6, t: () => 0 }); for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2, y = Math.sin(a), z = Math.cos(a), l = i % 2 ? .42 : .62; f.horn(q => [x0 + .012 - q * .014, y * R * (.95 - q * l), z * R * (.95 - q * l)], .0125); } }
+      for (let i = 0; i < m; i++) { const a = i / m * PI * 2 + .3, y = Math.sin(a), z = Math.cos(a); f.sheet(24, 3, (u, v) => { const r = (.04 + .035 * Math.sin(u * 3 + i)) * Math.min(1, puff), w = (v - .5) * .075 * puff * (1 - u * .75), wob = Math.sin(u * 26 + i * 2 + v * 3) * .012 * (1 - u * .5); return [x0 + .11 - u * (.5 + .05 * Math.sin(i * 2)) * reach, y * (r + wob) + z * w, z * (r + wob) - y * w]; }, 3); }
+      for (let i = 0; i < n; i++) {
+        const a = kind === 'box' ? (Math.floor(i / 3) + .5) / 4 * PI * 2 + (i % 3 - 1) * .13 : i / n * PI * 2, y = Math.sin(a), z = Math.cos(a), L = (.56 + .12 * Math.sin(i * 2.7)) * long, rim = R * .86 * (kind === 'box' ? 1.12 : 1), T = .0021 * thick;
+        const path = u => { const r = rim * (1 - u * .45) + (.018 + curl * .02) * Math.sin(u * (9 + curl * 5) + i * 1.3) * u, tw = curl * .03 * Math.cos(u * 11 + i) * u; return [x0 - L * u * 1.06, y * r + z * tw, z * r - y * tw]; };
+        f.tube(20, thick > 3 ? 7 : 4, path, u => { const r = T * (1 - u * .7); return [r, r, r]; }, { kind: 1, v: () => .8 });
+        const e = path(1); if (o.beads) { f.hue = [.92, 1, 1]; for (const u of [.4, .7, 1]) f.ball(...path(u), .009, .5); } if (o.snakes) { f.ink(Breed.mix(art.fin, '#ffffff', .1), art); f.ball(e[0] - .008, e[1], e[2], .016, 0, .7); }
+      }
     },
-    // 마름모 날개와 채찍 꼬리, 입가의 뿔지느러미 한 쌍
-    ray(f) {
-      const lead = s => .44 - .05 * s - .3 * Math.pow(s, 1.7), rear = s => -.17 + .2 * Math.pow(s, .8) + .03 * Math.sin(s * PI);
+    // 마름모 날개와 채찍 꼬리, 입가의 뿔지느러미 한 쌍. round: 둥근 몸
+    ray(f, o, art) {
+      const S = o.wing || 1, T = o.tail || 1, lead = o.round ? s => .42 - .4 * (1 - Math.sqrt(Math.max(0, 1 - s * s))) : s => .44 - .05 * s - .3 * Math.pow(s, 1.7), rear = o.round ? s => -.2 + .22 * (1 - Math.sqrt(Math.max(0, 1 - s * s))) : s => -.17 + .2 * Math.pow(s, .8) + .03 * Math.sin(s * PI);
       for (const side of [1, -1]) f.sheet(44, 16, (p, c) => {
         const w = p * 2 - 1, s = Math.abs(w), x = mixed(lead(s), rear(s), c), thick = (.052 * Math.pow(1 - s, 1.5) + .004 * (1 - s)) * Math.pow(Math.sin(Math.pow(c, .62) * PI), .8);
-        return [x, side * thick * (side > 0 ? 1 : .6) + .03 * s * s, w * .27];
+        return [x, side * thick * (side > 0 ? 1 : .6) + (o.round ? .008 : .03) * s * s, w * .27 * S];
       }, 1, 0);
-      f.tube(20, 7, u => [-.15 - u * .35, .004 + .014 * Math.sin(u * 5), 0], u => { const r = .0105 * Math.pow(1 - u, .8) + .0012; return [r, r, r]; }, { t: () => .9, v: q => q * .3 + .6 });
+      f.tube(20, 7, u => [-.15 - u * .35 * T, .004 + .014 * Math.sin(u * 5), 0], u => { const r = (.0105 * Math.pow(1 - u, .8) + .0012) * (o.round ? 1.7 : 1); return [r, r, r]; }, { t: () => .9, v: q => q * .3 + .6 });
+      if (o.sting) f.horn(k => [-.26 - k * .1, .014 + k * .03, 0], .006);
+      if (o.beak) f.tube(8, 10, u => [.38 + u * .14, .004, 0], u => { const r = .034 * (1 - u) + .003; return [r * .6, r * .5, r]; }, { t: () => .1, v: q => q * .5 + .5 });
       for (const s of [-1, 1]) {
-        f.paddle(pathOf([[.4, .002, s * .048], [.45, -.004, s * .06], [.5, -.02, s * .056]]), u => mixed(.05, .016, u), .008, [0, 0, s], 1);
-        f.eye(.37, .02, s * .062, [.15, .45, s], .0105, .8);
+        if (o.horns !== false) f.paddle(pathOf([[.4, .002, s * .048], [.45, -.004, s * .06], [.5, -.02, s * .056]]), u => mixed(.05, .016, u), .008, [0, 0, s], 1);
+        f.eye(o.round ? .27 : .37, o.round ? .044 : .02, s * .062, [.15, .45, s], .0105, .8);
       }
     }
   };
-  // 같은 모양을 쓰지만 생김이 다른 것들
-  const KIN = { 향유고래: 'sperm', 모비딕: 'sperm', 범고래: 'orca', 모사사우루스: 'mosasaur', 초록아나콘다: 'snake', 동굴물뱀: 'snake' };
-  let kins = null;
-  function kinOf(art) {
-    if (art.extra) return art.extra === 'tusk' ? 'narwhal' : art.extra;
-    art = art.base || art;
-    kins = kins || new Map(Object.values(DATA.fish).flat().filter(k => KIN[k.name]).map(k => [k.art.shape + k.art.back + k.art.belly, KIN[k.name]]));
-    return kins.get(art.shape + art.back + art.belly);
-  }
-  function beastShape(shape, kin) {
-    const f = molder();
-    SHAPES[shape](f, kin);
+  function beastShape(art) {
+    const f = molder(), shape = art.shape;
+    SHAPES[shape](f, art.form || {}, art);
     const g = f.done(), at = g.attributes.position.array, n = g.attributes.normal.array, skin = g.attributes.skin.array;
     if (shape === 'ray' || shape === 'jelly') for (let i = 0, wing = 2 * 45 * 17 * 3; i < at.length; i += 3) { // 얇은 겉면은 등과 배를 나눠 칠한다
       if (skin[i] || (shape === 'ray' && i >= wing)) continue;
@@ -1064,23 +1112,26 @@
   }
 
   function fishSkin(art, shiny, shape) {
-    const F = FISH[shape] || BEASTS[shape];
+    const beast = BEASTS[shape], F = beast || Breed.frame(art), form = art.form || {}, four = c => (c ? new THREE.Vector4(...Breed.rgb(Breed.ink(art, c)).map(v => v / 255), 1) : new THREE.Vector4(0, 0, 0, 0));
+    let coat = null;
+    if (!beast || form.pat) { coat = new THREE.CanvasTexture(Breed.skin(art)); coat.premultiplyAlpha = true; coat.anisotropy = 4; }
     const back = new THREE.Color(art.back), fin = new THREE.Color(art.fin), hsl = fin.getHSL({});
     const band = hsl.s < .13 || (hsl.s < .2 && hsl.l > .4) ? new THREE.Color('#e2685f') : fin.clone().multiplyScalar(1.1);
     const u = {
       uBack: { value: back }, uBelly: { value: new THREE.Color(art.belly) }, uFin: { value: fin }, uBand: { value: band },
-      uMark: { value: Math.max(0, MARKS.indexOf(art.mark)) }, uShiny: { value: art.mut === 'rainbow' ? 2 : shiny ? 1 : 0 }, uKind: { value: Math.max(0, ['', 'galaxy', 'lava', 'aurora', 'candy', 'zombie'].indexOf(art.mut)) }, uRed: { value: art.mut === 'albino' ? 1 : 0 }, uGlow: { value: new THREE.Color(art.glow || '#000000') }, uTime: wind,
-      uSwim: { value: 1 }, uPhase: { value: 0 }, uBend: { value: 0 }, uWave: { value: F.wave || 5.5 }, uBeast: { value: F.kind || 0 },
-      uRim: { value: new THREE.Color(0, 0, 0) }, uOneSide: { value: shape === 'flat' ? 1 : 0 }, uSlick: { value: F.slick !== undefined ? F.slick : /long|catfish|ribbon|sturgeon/.test(shape) ? 1 : { sword: .85, tuna: .55 }[shape] || 0 }
+      uMark: { value: !beast || form.pat ? +(art.mark === 'scales') + (form.kin === 'orca') * 6 : Math.max(0, MARKS.indexOf(art.mark)) }, uCoated: { value: coat ? 1 : 0 }, uShell: { value: Math.max(0, ['plates', 'smooth', 'ridge', 'rock', 'cloud', 'shard', 'isle', 'saw'].indexOf(form.shell)) }, uCoat: { value: coat }, uGills: { value: F.gills || 1 }, uEdge: { value: four(form.edge) }, uDots: { value: four(form.finDots) }, uEye: { value: new THREE.Color(!art.mut && form.eyeC || '#dbb34d') }, uShiny: { value: art.mut === 'rainbow' ? 2 : shiny ? 1 : 0 }, uKind: { value: Math.max(0, ['', 'galaxy', 'lava', 'aurora', 'candy', 'zombie'].indexOf(art.mut)) }, uRed: { value: art.mut === 'albino' ? 1 : 0 }, uGlow: { value: new THREE.Color(art.glow || '#000000') }, uTime: wind,
+      uSwim: { value: 1 }, uPhase: { value: 0 }, uBend: { value: 0 }, uWave: { value: (F.wave || 5.5) * (form.calm || 1) }, uBeast: { value: F.kind || 0 },
+      uRim: { value: new THREE.Color(0, 0, 0) }, uOneSide: { value: F.oneSide ? 1 : 0 }, uSlick: { value: F.slick }
     };
     const m = new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, shininess: 46, specular: 0x5c666c });
     if (art.mut === 'ghost' || art.mut === 'crystal') Object.assign(m, { transparent: true, opacity: art.mut === 'ghost' ? .62 : .86 });
     if (shape === 'jelly' && !m.transparent) Object.assign(m, { transparent: true, opacity: .74 });
     if (shape === 'jelly') m.specular.set(0x20282c);
     m.extensions = { derivatives: true };
+    m.userData.coat = coat;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
-      s.vertexShader = `attribute vec3 skin; uniform float uSwim, uPhase, uBend, uWave, uBeast; varying vec3 vSkin, vObj;
+      s.vertexShader = `attribute vec3 skin, dye; varying vec3 vDye; uniform float uSwim, uPhase, uBend, uWave, uBeast; varying vec3 vSkin, vObj;
         ` + s.vertexShader.replace('#include <beginnormal_vertex>', `
         float back = clamp(0.42 - position.x, 0.0, 1.1), amp = uSwim * (0.012 + back * back * 0.13), ph = position.x * uWave + uPhase;
         float lean = cos(ph) * uWave * amp - sin(ph) * uSwim * back * 0.26 + uBend * back * 0.9;
@@ -1093,15 +1144,16 @@
         else if (uBeast > 4.5) transformed.yz *= 1.0 + 0.09 * sin(uPhase * 0.3 + position.x * 5.0) * smoothstep(0.02, 0.2, position.x);
         else if (uBeast > 2.5 && uBeast < 3.5 && skin.x > 4.5) transformed.y += sin(uPhase * 0.35) * max(abs(position.z) - 0.13, 0.0) * 0.55;
         if (skin.x == 1.0) transformed.z += sin(uPhase * 0.7 + position.x * 20.0) * skin.z * 0.008 * (1.0 + uSwim);
-        vSkin = skin; vObj = position;`);
-      s.fragmentShader = `uniform vec3 uBack, uBelly, uFin, uBand, uRim, uGlow; uniform float uMark, uShiny, uRed, uKind, uTime, uOneSide, uSlick, uBeast; varying vec3 vSkin, vObj;
+        vSkin = skin; vObj = position; vDye = dye;`);
+      s.fragmentShader = `uniform vec3 uBack, uBelly, uFin, uBand, uRim, uGlow; uniform float uMark, uShiny, uRed, uKind, uTime, uOneSide, uSlick, uBeast, uGills; uniform vec3 uEye; uniform vec4 uEdge, uDots; uniform sampler2D uCoat; uniform float uCoated, uShell; varying vec3 vSkin, vObj, vDye;
         float fHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y); }
         float gleam = 1.0; vec2 tilt = vec2(0.0);
         ` + s.fragmentShader.replace('#include <color_fragment>', `
         vec3 c; float v = vSkin.z, t = vSkin.y; vec2 at = uBeast > 5.5 ? vObj.xz : vObj.xy;
-        if (vSkin.x > 4.5) { // 거북의 머리와 발: 자잘한 비늘
+        if (vSkin.x > 5.5) { c = vDye * (0.88 + 0.2 * fNoise(vObj.xy * 40.0 + vObj.z * 23.0)); gleam = 0.7 + t; } // 제 색을 가진 조각: 초롱, 항아리, 나무
+        else if (vSkin.x > 4.5) { // 거북의 머리와 발: 자잘한 비늘
           vec2 q = vec2(vObj.x + vObj.y * 0.4, vObj.z + vObj.y * 0.6) * 44.0, i = floor(q), f = fract(q); float near1 = 8.0, near2 = 8.0;
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 r = o + 0.5 + 0.35 * (vec2(fHash(i + o), fHash(i + o + 17.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < near1) { near2 = near1; near1 = d; } else if (d < near2) near2 = d; }
           float seam = smoothstep(0.02, 0.2, sqrt(near2) - sqrt(near1));
@@ -1111,16 +1163,28 @@
           vec2 f = fract(q) - 0.5; float e = max(abs(f.x) * 0.86 + abs(f.y) * 0.5, abs(f.y)) * 2.0, seam = smoothstep(0.8, 0.92, e);
           c = mix(mix(uBack, uBelly, 0.42), uBack, smoothstep(0.1, 0.8, e)) * (0.9 + 0.16 * sin(e * 26.0)) * (0.86 + 0.28 * fNoise(vObj.xz * 34.0));
           c = mix(c, uBack * 0.34, seam * 0.85);
+          if (uShell > 0.5 && uShell < 6.9) { // 자라·장수거북·바위·구름·흑요석
+            float n = fNoise(vObj.xz * 24.0), m = fNoise(vObj.xz * 11.0 + 3.0), r = atan(vObj.z, vObj.y + 0.12);
+            c = uBack * (0.82 + 0.34 * n);
+            if (uShell < 1.5) { c = mix(c, uBack * 0.45, 0.7 * smoothstep(0.6, 0.68, fNoise(vObj.xz * 17.0))); c = mix(c, uBelly, 0.55 * smoothstep(0.72, 0.76, fNoise(vObj.xz * 60.0))); gleam = 1.5; }
+            else if (uShell < 2.5) { c *= 0.7 + 0.6 * smoothstep(0.12, 0.42, abs(fract(r * 2.4) - 0.5)); c = mix(c, vec3(0.88, 0.92, 0.94), smoothstep(0.74, 0.78, fNoise(vObj.xz * 58.0))); }
+            else if (uShell < 3.5 || uShell > 5.5) { c *= 1.0 - 0.6 * smoothstep(0.05, 0.0, abs(m - 0.5)); c = mix(c, vec3(0.3, 0.5, 0.2) * (0.75 + 0.5 * n), smoothstep(uShell > 5.5 ? 0.03 : 0.085, uShell > 5.5 ? 0.06 : 0.13, vObj.y + (n - 0.5) * 0.06)); gleam = 0.35; }
+            else if (uShell < 4.5) { c = mix(uBack, vec3(1.0), 0.45 + 0.5 * m); gleam = 0.3; }
+            else { c = mix(uBack * (0.6 + 0.7 * step(0.5, fract(m * 5.0))), vec3(1.0, 0.42, 0.12), smoothstep(0.035, 0.0, abs(m - 0.5))); gleam = 2.4; }
+          }
           if (v < 0.06) c = mix(uBack * 0.62, uBelly, smoothstep(-0.12, -0.4, v)) * (1.0 - 0.3 * smoothstep(0.42, 0.5, abs(fract(vObj.x * 6.5) - 0.5)));
           gleam = 1.1;
         } else if (vSkin.x > 2.5) { c = mix(uBack * 0.8, vec3(0.86, 0.87, 0.8), v); }
         else if (vSkin.x > 1.5) {
-          c = mix(vec3(0.05), uRed > 0.5 ? vec3(0.9, 0.12, 0.1) : vec3(0.86, 0.7, 0.3), smoothstep(0.2, 0.42, t)); c = mix(c, vec3(0.015), smoothstep(0.74, 0.8, t)); gleam = 2.6;
+          c = mix(vec3(0.05), uRed > 0.5 ? vec3(0.9, 0.12, 0.1) : uEye, smoothstep(0.2, 0.42, t)); c = mix(c, vec3(0.015), smoothstep(0.74, 0.8, t)); gleam = 2.6;
         } else if (vSkin.x > 0.5) {
           float ray = smoothstep(0.15, 0.7, abs(sin(t * 46.0)));
-          c = mix(uFin * 0.62, uFin * 1.12 + 0.04, ray) * (0.78 + 0.4 * v);
+          vec3 film = uBeast > 0.5 ? uFin : vDye;
+          c = mix(film * 0.62, film * 1.12 + 0.04, ray) * (0.78 + 0.4 * v);
           c = mix(c, uBack * 0.8, (1.0 - v) * 0.35); gleam = 0.55;
-          if (uMark == 3.0 || uMark == 4.0) c *= 1.0 - 0.4 * smoothstep(0.6, 0.72, fNoise(at * 62.0));
+          if (uBeast > 0.5 && (uMark == 3.0 || uMark == 4.0)) c *= 1.0 - 0.4 * smoothstep(0.6, 0.72, fNoise(at * 62.0));
+          if (uDots.a > 0.5) { vec2 g = at * 40.0, i = floor(g); float h = fHash(i); vec2 o = fract(g) - 0.5 - (vec2(h, fHash(i + 9.0)) - 0.5) * 0.4; c = mix(c, uDots.rgb, 0.85 * smoothstep(0.3, 0.2, length(o)) * step(0.35, h)); }
+          c = mix(c, uEdge.rgb, uEdge.a * 0.9 * smoothstep(0.76, 0.88, v));
         } else {
           float n = fNoise(at * 13.0), side = uOneSide > 0.5 ? step(0.0, vObj.z) * 2.0 - 1.0 : 1.0;
           float k = uOneSide > 0.5 ? step(0.0, side) : smoothstep(-0.5, 0.34, v + (n - 0.5) * 0.35);
@@ -1136,6 +1200,8 @@
           c *= 1.0 - rimS * deepS * body; c += (1.0 - d) * 0.08 * body * (uMark == 1.0 ? 1.4 : 0.7);
           tilt = (f - vec2(0.4, 0.0)) * vec2(-0.5, 0.75) * body * (uMark == 1.0 ? 0.55 : 0.3);
           gleam = 0.75 + 0.55 * silver + (fHash(vec2(floor(q.x), row)) - 0.5) * 0.4 * body;
+          // 종마다의 무늬와 입: breed.js 가 그린 그림을 입힌다
+          if (uCoated > 0.5 && t <= 1.0 && uBeast < 4.5) { vec4 coat = texture2D(uCoat, vec2(1.0 - t, v * 0.5 + 0.5)) * (uOneSide > 0.5 ? step(0.0, side) : 1.0); c = c * (1.0 - coat.a) + coat.rgb; }
           if (uMark == 2.0) { float s = sin(at.x * 58.0 + sin(at.y * 34.0) * 0.8 + n * 1.4); c *= 1.0 - 0.6 * smoothstep(0.1, 0.55, s) * smoothstep(-0.25, 0.25, v) * smoothstep(0.16, 0.24, t); }
           if (uMark == 3.0) { vec2 g = at * 30.0, i = floor(g); float h = fHash(i); vec2 o = fract(g) - 0.5 - (vec2(h, fHash(i + 9.0)) - 0.5) * 0.5;
             c *= 1.0 - 0.66 * smoothstep(0.24, 0.16, length(o)) * step(0.28, h) * smoothstep(-0.35, 0.05, v); }
@@ -1161,16 +1227,18 @@
             if (uMark == 6.0) { c = mix(uBelly, uBack, up); c = mix(c, uBelly, up * smoothstep(0.05, 0.02, abs(vObj.x - 0.27 + s * 0.9 + 0.05 * sin(s * 40.0))) * smoothstep(0.04, 0.07, s) * smoothstep(0.17, 0.12, s)); } // 만타의 어깨 무늬
             else if (up > 0.5) c = mix(uBack, uFin * 0.8, smoothstep(0.1, 0.27, s));
             c *= 0.86 + 0.24 * fNoise(vObj.xz * 26.0);
+            if (uCoated > 0.5) { vec4 coat = texture2D(uCoat, vec2(vObj.x + 0.5, 0.5 + vObj.z * 1.8)) * up; c = c * (1.0 - coat.a) + coat.rgb; }
           }
           float lat = fishy * smoothstep(0.05, 0.02, abs(v - 0.1 + sin(t * 3.0) * 0.06)) * smoothstep(0.22, 0.3, t); c *= 1.0 - lat * 0.3 * near;
-          float gill = t - 0.215 + v * v * 0.05; c *= 1.0 - fishy * 0.5 * smoothstep(0.012, 0.0, abs(gill)) * smoothstep(0.86, 0.6, abs(v)); c *= 1.0 - fishy * 0.18 * smoothstep(0.05, 0.0, gill) * step(0.0, gill);
-          float mouth = smoothstep(0.1, 0.03, abs(v + 0.18 + t * 3.0)) * smoothstep(0.085, 0.05, t); c *= 1.0 - fishy * 0.7 * mouth;
+          if (uGills > 1.5) { float q = (t - 0.2) / 0.024; c *= 1.0 - 0.55 * smoothstep(0.2, 0.06, abs(fract(q) - 0.5)) * step(0.0, q) * step(q, uGills) * smoothstep(0.62, 0.5, abs(v + 0.12)); }
+          float gill = t - 0.215 + v * v * 0.05; if (uGills < 1.5) c *= 1.0 - fishy * 0.5 * smoothstep(0.012, 0.0, abs(gill)) * smoothstep(0.86, 0.6, abs(v)); c *= 1.0 - fishy * 0.18 * smoothstep(0.05, 0.0, gill) * step(0.0, gill);
         }
         diffuseColor.rgb = c;`)
           .replace('#include <specularmap_fragment>', 'float specularStrength = gleam;')
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0, 0.0)).xyz * 0.8);')
           .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6);
+          if (vSkin.x > 5.5) totalEmissiveRadiance += vDye * 1.3 * vSkin.y;
           totalEmissiveRadiance += uRim * rim + uGlow * (.35 + rim * 1.8 + .25 * sin(uTime * 2.2 + vObj.x * 7.0));
           if (uKind > 0.5) {
             vec2 at = vObj.xy; float n = fNoise(at * 9.0 + 3.0), m = fNoise(at * 17.0 - 5.0);
@@ -1199,23 +1267,14 @@
     return { m, u };
   }
 
-  // 연어는 도감 그림에서 참치 틀을 쓰지만, 입체로 보면 송어 몸이라야 연어로 보인다
-  let salmon = null;
-  function isSalmon(art) {
-    art = art.base || art;
-    salmon = salmon || new Set(Object.values(DATA.fish).flat().filter(k => k.name.endsWith('연어')).map(k => k.art.back + k.art.belly));
-    return art.shape === 'tuna' && salmon.has(art.back + art.belly);
-  }
-
   // +x 가 머리. userData 로 헤엄치는 세기·위상·휘어짐·테두리 빛을 바꾼다
   function fish3d(art, length, shiny) {
-    const shape = isSalmon(art) || art.shape === 'oval' && ['band', 'spots', 'none'].includes(art.mark) ? 'trout' : FISH[art.shape] || BEASTS[art.shape] ? art.shape : 'oval', beast = BEASTS[shape];
-    const { m, u } = fishSkin(art, shiny, shape), g = new THREE.Group(), mesh = new THREE.Mesh(beast ? beastShape(shape, kinOf(art)) : fishShape(shape), m);
-    if (beast) mesh.rotation.x = beast.roll || 0; // 납작한 것은 옆에서 봐도 등이 보이게 기울인다
+    const shape = art.shape, beast = BEASTS[shape], form = art.form || {}, { m, u } = fishSkin(art, shiny, shape), g = new THREE.Group(), mesh = new THREE.Mesh(beast ? beastShape(art) : fishShape(art), m);
     g.add(mesh);
     g.scale.setScalar(length);
-    if (beast) { g.userData = { skin: u, mesh, nose: art.extra === 'tusk' ? .78 : .5, wag: beast.swim, tall: beast.tall }; return g; }
-    g.userData = { skin: u, mesh, nose: .5 + (FISH[shape].bill || 0), wag: FISH[shape].swim || 1, tall: body(FISH[shape].top, .4) + body(FISH[shape].bot, .4) };
+    if (beast) { mesh.rotation.x = beast.roll || 0; g.userData = { skin: u, mesh, nose: form.kin === 'narwhal' ? .78 : .5, wag: beast.swim, tall: beast.tall }; return g; } // 납작한 것은 옆에서 봐도 등이 보이게 기울인다
+    const F = Breed.frame(art);
+    g.userData = { skin: u, mesh, nose: .5 + (F.snout ? F.snout[1] : 0), wag: F.swim, tall: body(F.top, .4) + body(F.bot, .4) };
     return g;
   }
 
@@ -1821,7 +1880,7 @@
         v.crossVectors(d, u);
         const p = at(d.x, d.y, d.z), n = at(d.x + u.x, d.y + u.y, d.z + u.z).sub(p).cross(at(d.x + v.x, d.y + v.y, d.z + v.z).sub(p)).normalize();
         if (n.dot(d) < 0) n.negate();
-        const snow = clamp((n.y - .3) * 3.2, 0, 1), sea = clamp(1 - p.y * 2.6, 0, 1), seam = .94 + .06 * Math.sin(p.y * 19 + p.x * 4) + (rand() - .5) * .02, ice = [.62 - sea * .34, .83 - sea * .14, .95 - sea * .06];
+        const snow = clamp((n.y - .3) * 3.2, 0, 1), sea = clamp(1 - p.y * 2.6, 0, 1), seam = .97 + .03 * Math.sin(p.y * 6 + p.x * 4) + (rand() - .5) * .02, ice = [.62 - sea * .34, .83 - sea * .14, .95 - sea * .06];
         pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z);
         col.push(...ice.map((c, k) => (c + ([1.02, 1.05, 1.08][k] - c) * snow) * (snow > .5 ? 1 : seam) * 1.12));
       }
@@ -1842,7 +1901,7 @@
     obj.traverse(o => {
       if (o.geometry && !o.isSprite) o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
-      for (const m of [].concat(o.material || [])) { for (const t of [m.map, m.alphaMap]) if (t && !t.keep) t.dispose(); m.dispose(); }
+      for (const m of [].concat(o.material || [])) { for (const t of [m.map, m.alphaMap, m.userData.coat]) if (t && !t.keep) t.dispose(); m.dispose(); }
     });
     if (obj.parent) obj.parent.remove(obj);
   }

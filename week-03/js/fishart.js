@@ -1,72 +1,10 @@
 // 그림: 물고기·고물(2D 캔버스)과 장비·장소·단추 아이콘(SVG). 전부 코드로 그린다.
 (function (root) {
   'use strict';
-  const TAU = Math.PI * 2;
+  const TAU = Math.PI * 2, { mix, fade, seeded, frame, coat, face, body, finTall, tailEdge, dye, SPAN, clamp } = Breed, U = 270; // U: 머리끝에서 꼬리끝까지의 폭
 
-  // 옆모습. top·bot 은 [코(0)에서 꼬리자루(1)까지, 등·배 높이(H 배수)].
-  // back/anal 은 등·뒷지느러미 [시작, 끝, 높이(H 배수), 뒤로 눕는 정도, 모양], tail 은 [모양, 길이, 반폭, 파인 정도]
+  // 물고기가 아닌 것의 틀. 그림은 BEAST 에서 그린다. top·bot 은 [코(0)에서 꼬리(1)까지, 등·배 높이(H 배수)]
   const SHAPES = {
-    slim: {
-      L: 232, H: 64, eye: 7,
-      top: [[0, .02], [.05, .2], [.16, .39], [.36, .5], [.6, .41], [.84, .2], [1, .14]],
-      bot: [[0, .05], [.06, .22], [.18, .38], [.4, .5], [.64, .37], [.85, .18], [1, .14]],
-      back: [[.4, .57, .5, .55, 'sail']], anal: [[.64, .77, .34, .6, 'sail']], tail: ['fork', 46, 33, .62]
-    },
-    oval: {
-      L: 214, H: 96, eye: 8,
-      top: [[0, 0], [.05, .18], [.15, .37], [.3, .52], [.43, .54], [.66, .38], [.86, .18], [1, .14]],
-      bot: [[0, .08], [.07, .25], [.2, .41], [.42, .49], [.66, .36], [.86, .17], [1, .14]],
-      back: [[.34, .68, .36, .45, 'long']], anal: [[.7, .82, .3, .5, 'sail']], tail: ['fork', 46, 42, .42]
-    },
-    deep: {
-      L: 200, H: 114, eye: 9,
-      top: [[0, -.02], [.05, .16], [.14, .36], [.28, .52], [.42, .55], [.66, .4], [.87, .15], [1, .1]],
-      bot: [[0, .1], [.07, .25], [.22, .41], [.42, .47], [.68, .37], [.87, .15], [1, .1]],
-      back: [[.26, .8, .24, .5, 'spine']], anal: [[.66, .84, .22, .5, 'spine']], tail: ['fork', 42, 40, .24]
-    },
-    long: {
-      L: 296, H: 42, eye: 5.5, wave: 9,
-      top: [[0, .1], [.04, .32], [.13, .46], [.35, .5], [.65, .42], [.88, .26], [1, .04]],
-      bot: [[0, .1], [.04, .3], [.13, .45], [.35, .5], [.65, .4], [.88, .24], [1, .04]],
-      back: [[.3, 1, .3, .3, 'ribbon']], anal: [[.45, 1, .26, .3, 'ribbon']], tail: ['none', 0, 0, 0]
-    },
-    flat: {
-      L: 210, H: 122, eye: 8,
-      top: [[0, .02], [.05, .15], [.18, .37], [.42, .5], [.68, .38], [.9, .12], [1, .1]],
-      bot: [[0, .06], [.06, .2], [.2, .4], [.44, .5], [.68, .37], [.9, .12], [1, .1]],
-      back: [[.07, .94, .2, .25, 'ribbon']], anal: [[.2, .94, .2, .25, 'ribbon']], tail: ['round', 40, 28, 0]
-    },
-    tuna: {
-      L: 236, H: 94, eye: 8,
-      top: [[0, .02], [.06, .2], [.18, .39], [.36, .5], [.58, .42], [.8, .18], [.94, .05], [1, .06]],
-      bot: [[0, .06], [.07, .23], [.2, .41], [.38, .5], [.6, .4], [.8, .17], [.94, .05], [1, .06]],
-      back: [[.27, .47, .3, .4, 'sail'], [.54, .63, .42, 1.1, 'sickle']], anal: [[.6, .69, .42, 1.1, 'sickle']], tail: ['moon', 44, 52, .86], finlets: true
-    },
-    sword: {
-      L: 218, H: 80, eye: 8, bill: 74,
-      top: [[0, .06], [.06, .22], [.16, .42], [.32, .5], [.58, .38], [.82, .16], [.95, .06], [1, .07]],
-      bot: [[0, .06], [.07, .24], [.2, .42], [.36, .47], [.6, .36], [.82, .15], [.95, .06], [1, .07]],
-      back: [[.16, .5, .82, .55, 'sail']], anal: [[.62, .72, .38, 1, 'sickle']], tail: ['moon', 46, 58, .86]
-    },
-    catfish: {
-      L: 250, H: 74, eye: 5, barbel: 3,
-      top: [[0, .04], [.04, .18], [.12, .32], [.26, .46], [.42, .44], [.68, .3], [.9, .17], [1, .13]],
-      bot: [[0, .14], [.05, .28], [.16, .43], [.34, .52], [.54, .38], [.76, .22], [.92, .14], [1, .13]],
-      back: [[.31, .39, .5, .45, 'sail']], anal: [[.5, .9, .28, .35, 'ribbon']], tail: ['round', 36, 27, .08]
-    },
-    sturgeon: {
-      L: 262, H: 56, eye: 4.5, barbel: 2, snout: 34,
-      top: [[0, .02], [.05, .14], [.14, .32], [.28, .47], [.45, .5], [.7, .33], [.9, .16], [1, .12]],
-      bot: [[0, .18], [.05, .25], [.16, .36], [.34, .46], [.55, .4], [.78, .23], [.93, .14], [1, .12]],
-      back: [[.73, .84, .46, .7, 'sail']], anal: [[.78, .87, .34, .7, 'sail']], tail: ['shark', 58, 40, .6]
-    },
-    ribbon: {
-      L: 326, H: 38, eye: 7, wave: 6,
-      top: [[0, .02], [.03, .2], [.09, .42], [.2, .5], [.45, .42], [.75, .22], [1, .01]],
-      bot: [[0, .1], [.04, .28], [.1, .42], [.2, .48], [.45, .38], [.75, .18], [1, .01]],
-      back: [[.09, .93, .28, .2, 'ribbon']], anal: [], tail: ['none', 0, 0, 0]
-    },
-    // 아래는 물고기가 아닌 것. 몸의 틀만 여기 두고 그림은 BEAST 에서 그린다
     squid: { L: 340, H: 66, lift: 15, top: [[0, .02], [.2, .4], [.4, .44], [.6, .34], [1, .3]], bot: [[0, .02], [.2, .4], [.4, .44], [.6, .34], [1, .3]], back: [], anal: [], tail: ['none', 0, 0, 0] },
     octopus: { L: 316, H: 122, lift: 10, top: [[0, .1], [.12, .46], [.3, .5], [.46, .28], [1, .4]], bot: [[0, .1], [.12, .28], [.3, .34], [.46, .3], [1, .4]], back: [], anal: [], tail: ['none', 0, 0, 0] },
     jelly: { L: 312, H: 124, lift: 6, top: [[0, .1], [.14, .46], [.36, .5], [.6, .4], [1, .4]], bot: [[0, .1], [.14, .46], [.36, .5], [.6, .4], [1, .4]], back: [], anal: [], tail: ['none', 0, 0, 0] },
@@ -76,18 +14,13 @@
     serpent: { L: 330, H: 42, wave: 25, snout: 44, top: [[0, .4], [.1, .46], [.3, .5], [.6, .42], [.85, .22], [1, .04]], bot: [[0, .4], [.1, .46], [.3, .5], [.6, .42], [.85, .22], [1, .04]], back: [], anal: [], tail: ['none', 18, 0, 0] }
   };
 
-  const seeded = text => {
-    let s = 7;
-    for (const c of text) s = (s * 31 + c.codePointAt(0)) % 2147483647;
-    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // 같은 종류라도 몸매가 다른 것
+  const PROFILES = {
+    sperm: { top: [[0, .36], [.02, .46], [.1, .5], [.32, .5], [.5, .42], [.72, .24], [.9, .09], [1, .05]], bot: [[0, .12], [.03, .2], [.16, .26], [.32, .44], [.5, .44], [.74, .2], [.93, .07], [1, .05]] },
+    basilo: { top: [[0, .06], [.04, .24], [.12, .42], [.3, .5], [.6, .5], [.85, .3], [1, .08]], bot: [[0, .14], [.05, .3], [.14, .42], [.34, .52], [.6, .5], [.85, .28], [1, .06]] },
+    plesio: { top: [[0, .34], [.1, .27], [.3, .32], [.44, .9], [.58, 1.2], [.72, .9], [.86, .34], [1, .03]], bot: [[0, .34], [.1, .27], [.3, .32], [.44, .7], [.58, .84], [.72, .66], [.86, .28], [1, .03]] },
+    mosa: { top: [[0, .32], [.08, .36], [.26, .5], [.5, .46], [.72, .28], [.9, .16], [1, .06]], bot: [[0, .3], [.08, .36], [.28, .54], [.5, .46], [.72, .26], [.9, .14], [1, .06]] }
   };
-  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  const mix = (a, b, k) => {
-    const x = rgb(a), y = rgb(b);
-    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
-  };
-  const fade = (hex, a) => `rgba(${rgb(hex).join()},${a})`;
-  const vivid = hex => { const c = rgb(hex); return Math.max(...c) - Math.min(...c); };
 
   // 점들을 지나는 부드러운 값 (단조 에르미트)
   function curve(points, t) {
@@ -103,88 +36,61 @@
 
   // 한 마리의 몸. at(t, k): 코에서 꼬리까지 t, 등(-1)~배(1) k 자리의 좌표
   function bodyOf(name, art) {
-    const sh = SHAPES[art.shape] || SHAPES.oval, rand = seeded(name), H = sh.H * (.94 + rand() * .13), L = sh.L;
-    const spine = t => (sh.wave ? Math.sin(t * 5.2 + .4) * sh.wave * (.25 + t) : 0);
-    const at = (t, k) => [L / 2 - t * L + (sh.lift || 0) * -1, spine(t) + (k < 0 ? k * curve(sh.top, t) : k * curve(sh.bot, t)) * H];
-    return { sh, rand, H, L, at };
+    const o = art.form || {}, usual = SHAPES[art.shape], sh = usual && { ...usual, ...PROFILES[o.prof || o.kin], ...(o.wave !== undefined && { wave: o.wave }) }, rand = seeded(name);
+    if (!sh) {
+      const F = frame(art), wavy = t => (F.curve ? Math.sin(t * 5.2 + .4) * F.curve * U * (.25 + t) : 0);
+      return { F, rand, H: (body(F.top, .4) + body(F.bot, .4)) * U, L: SPAN * U, at: (t, k) => [(.5 - t * SPAN) * U, wavy(t) + (k < 0 ? k * body(F.top, t) : k * body(F.bot, t)) * U] };
+    }
+    const H = sh.H * (.94 + rand() * .13) * (o.h || 1), L = sh.L, spine = t => (sh.wave ? Math.sin(t * 5.2 + .4) * sh.wave * (.25 + t) : 0);
+    const blunt = art.shape === 'whale' ? .055 : 0, round = t => (t < blunt ? Math.sqrt(Math.max(0, 1 - Math.pow(1 - t / blunt, 2))) : 1); // 고래의 코는 둥글게 끝난다
+    return { sh, rand, H, L, at: (t, k) => [L / 2 - t * L - (sh.lift || 0), spine(t) + (k < 0 ? k * curve(sh.top, t) : k * curve(sh.bot, t)) * H * round(t)] };
   }
 
-  // 꼬리 끝에서 주둥이 끝까지의 x 범위
+  // 그림이 차지하는 자리 [왼쪽, 오른쪽, 위, 아래]
   function reach(name, art) {
-    const { sh, L } = bodyOf(name, art), tusk = art.extra === 'tusk' ? 82 : 0;
-    const off = -(sh.lift || 0);
-    return [-L / 2 - sh.tail[1] + (sh.tail[1] ? 4 : 0) + off, L / 2 + (sh.bill || sh.snout || 0) + tusk + off];
+    const { sh, F, L } = bodyOf(name, art);
+    if (sh && art.form && art.form.box) return art.form.box;
+    if (sh) { const tusk = art.extra === 'tusk' ? 82 : 0, off = -(sh.lift || 0); return [-L / 2 - sh.tail[1] + (sh.tail[1] ? 4 : 0) + off, L / 2 + (sh.bill || sh.snout || 0) + tusk + off, -79, 79]; }
+    const span_ = (list, side) => Math.max(...side.slice(1, 6).map(v => v), ...list.flatMap(([a, b, hs]) => hs.map((h, i) => h + body(side, a + (b - a) * i / (hs.length - 1)))));
+    const half = F.tail ? F.tail[2] * .16 : 0, up = Math.max(span_(F.dorsal, F.top), half, F.lure ? body(F.top, .1) + .16 : 0, F.pec[0] === 'wing' ? .2 : 0), low = Math.max(span_(F.anal, F.bot), half * (1 - (F.tail ? F.tail[3] * .6 : 0)), F.pel === 'thread' ? body(F.bot, .3) + .2 : 0, F.pec[0] === 'fan' || F.pec[0] === 'low' ? body(F.bot, .27) * (F.pec[0] === 'low' ? .72 : .42) + (.075 + (body(F.top, .4) + body(F.bot, .4)) * .13) * (F.pec[1] || 1) : 0, F.barbs.length ? body(F.bot, .07) + .06 : 0) + F.curve;
+    const spike = F.spikes ? .05 : 0;
+    return [(-.33 - (F.tail ? F.tail[0] : .03) - Math.max(0, F.thread - .2)) * U, (.5 + (F.snout ? F.snout[1] : 0) + (F.lure ? .07 : 0) + F.horn * .5) * U, -(up + F.curve + spike) * U - 3, (low + spike) * U + 3];
   }
 
   function outline(g, b) {
-    const N = 44;
+    const N = 60, t = i => Math.pow(i / N, 1.6);
     g.beginPath();
-    for (let i = 0; i <= N; i++) g.lineTo(...b.at(i / N, -1));
-    for (let i = N; i >= 0; i--) g.lineTo(...b.at(i / N, 1));
+    for (let i = 0; i <= N; i++) g.lineTo(...b.at(t(i), -1));
+    for (let i = N; i >= 0; i--) g.lineTo(...b.at(t(i), 1));
     g.closePath();
   }
 
-  const EDGE = {
-    sail: u => (u < .22 ? u / .22 : 1 - Math.pow((u - .22) / .78, 1.2) * .72),
-    long: u => Math.min(1, u / .12) * (1 - .45 * u),
-    sickle: u => (u < .3 ? u / .3 : Math.pow(1 - (u - .3) / .7, 2.2) + .06),
-    ribbon: u => Math.min(1, u / .16, (1 - u) / .1 + .12),
-    spine: u => (u < .52 ? (.72 + .28 * Math.abs(Math.sin(u * 24))) * Math.min(1, u / .08) : 1.12 - Math.pow((u - .52) / .48, 2) * .8)
-  };
-
-  function fin(g, b, side, [t0, t1, h, lean, edge], color) {
-    const N = 30, tall = h * b.H, base = u => b.at(t0 + (t1 - t0) * u, side * .86);
-    const tip = u => { const [x, y] = base(u), k = EDGE[edge](u) * tall; return [x - lean * k, y + side * k]; };
-    g.beginPath();
-    g.moveTo(...base(0));
-    for (let i = 0; i <= N; i++) g.lineTo(...tip(i / N));
-    g.lineTo(...base(1));
-    g.closePath();
-    const [, y] = base(.4), fill = g.createLinearGradient(0, y, 0, y + side * tall);
-    fill.addColorStop(0, mix(color, '#0c1514', .3));
-    fill.addColorStop(1, fade(mix(color, '#ffffff', .12), .82));
-    g.fillStyle = fill;
-    g.fill();
-    g.strokeStyle = fade(mix(color, '#081010', .55), .55);
-    g.lineWidth = 1;
-    const rays = Math.max(6, Math.round((t1 - t0) * b.L / 7));
-    g.beginPath();
-    for (let i = 1; i < rays; i++) { g.moveTo(...base(i / rays)); g.lineTo(...tip(i / rays)); }
-    g.stroke();
-  }
-
-  function tailFin(g, b, color) {
-    const [kind, len, half, notch] = b.sh.tail;
-    if (kind === 'none') return;
-    const [x, y] = b.at(1, 0), p = curve(b.sh.top, 1) * b.H, up = kind === 'shark' ? 1.25 : 1, down = kind === 'shark' ? .55 : 1;
-    const far = x - len + 4, low = kind === 'shark' ? x - len * .55 : far;
-    g.beginPath();
-    g.moveTo(x + 9, y - p);
-    if (kind === 'round') {
-      g.bezierCurveTo(x - len * .3, y - half * .9, far, y - half, far - 2, y);
-      g.bezierCurveTo(far, y + half, x - len * .3, y + half * .9, x + 9, y + p);
-    } else {
-      const thin = kind === 'moon' ? .16 : .42;
-      g.quadraticCurveTo(x - len * .3, y - half * up * thin, far, y - half * up);
-      g.quadraticCurveTo(x - len * (1 - notch) * .9, y - half * .3, x - len * (1 - notch), y);
-      g.quadraticCurveTo(x - len * (1 - notch) * .9, y + half * .3, low, y + half * down);
-      g.quadraticCurveTo(x - len * .3, y + half * down * thin, x + 9, y + p);
-    }
-    g.closePath();
-    const fill = g.createLinearGradient(x, 0, far, 0);
-    fill.addColorStop(0, mix(color, '#0c1514', .32));
-    fill.addColorStop(1, fade(mix(color, '#ffffff', .12), .9));
-    g.fillStyle = fill;
-    g.fill();
-    g.save();
-    g.clip();
-    g.strokeStyle = fade(mix(color, '#081010', .55), .5);
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let i = -7; i <= 7; i++) { g.moveTo(x + 6, y + i * p / 8); g.lineTo(far - 4, y + i * half * up / 6.4); }
-    g.stroke();
+  // 얇은 막: 밑선 base(u) 에서 바깥선 tip(u) 까지. 뿌리는 짙고 끝은 비친다
+  function film(g, base, tip, color, { rays = 12, edge, n = 36, spots, rand, thick = 1 } = {}) {
+    const path = () => { g.beginPath(); g.moveTo(...base(0)); for (let i = 0; i <= n; i++) g.lineTo(...tip(i / n)); for (let i = n; i >= 0; i--) g.lineTo(...base(i / n)); g.closePath(); };
+    const a = base(.45), z = tip(.4), fill = g.createLinearGradient(...a, ...(Math.hypot(a[0] - z[0], a[1] - z[1]) < 1 ? [a[0], a[1] - 1] : z));
+    fill.addColorStop(0, mix(color, '#0c1514', .34)); fill.addColorStop(.45, mix(color, '#0c1514', .06)); fill.addColorStop(1, fade(mix(color, '#ffffff', .16), .84));
+    g.save(); path(); g.fillStyle = fill; g.fill(); g.clip();
+    if (edge) { g.strokeStyle = edge; g.lineWidth = 9; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(...tip(i / n)); g.stroke(); }
+    if (spots) { g.fillStyle = spots; for (let i = 0; i < 16; i++) { const u = .08 + rand() * .84, v = .25 + rand() * .6, p = base(u), q = tip(u); g.beginPath(); g.arc(p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v, 2 + rand() * 1.4, 0, TAU); g.fill(); } }
+    g.strokeStyle = fade(mix(color, '#081010', .6), .5); g.lineWidth = thick;
+    g.beginPath(); for (let i = 1; i < rays; i++) { g.moveTo(...base(i / rays)); g.lineTo(...tip(i / rays)); } g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = .7;
+    g.beginPath(); for (let i = 1; i < rays; i++) { const p = base(i / rays), q = tip(i / rays); g.moveTo(p[0] + 1, p[1]); g.lineTo(q[0] + 1, q[1]); } g.stroke();
     g.restore();
+    path(); g.strokeStyle = fade(mix(color, '#081010', .62), .45); g.lineWidth = .9; g.stroke();
   }
+  // 등·뒷지느러미
+  function fin(g, b, side, list, color, opts) {
+    const [t0, t1, , lean, edge] = list, base = u => b.at(t0 + (t1 - t0) * u, side * .88), tip = u => { const [x, y] = b.at(t0 + (t1 - t0) * u, side), h = finTall(list, u) * U; return [x - lean * h, y + side * h]; };
+    film(g, base, tip, color, { rays: Math.max(6, Math.round((t1 - t0) * (edge ? 30 : 38))), n: edge ? 90 : 36, thick: edge ? 1.5 : 1, ...opts });
+  }
+  function tailFin(g, b, color, opts) {
+    const T = b.F.tail, [x, y] = b.at(1, 0), [, up] = b.at(1, -1), [, low] = b.at(1, 1), root = x + .03 * U;
+    if (T) film(g, u => [root, up + (low - up) * u], u => { const [dx, dy] = tailEdge(T, 1 - u * 2); return [root - (dx + .03) * U, y - dy * U]; }, color, { rays: 19, n: 48, ...opts });
+  }
+  // 실처럼 길게 늘어진 지느러미 끝
+  function trail(g, x, y, dx, dy, color) { g.strokeStyle = fade(mix(color, '#0c1514', .12), .9); g.lineCap = 'round'; for (const w of [2.4, 1.2]) { g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - dx * .2, y + dy, x - dx * .6, y + dy * 1.1, x - dx, y + dy * .5); g.stroke(); } }
 
   function paired(g, x, y, len, angle, wide, color) {
     g.save();
@@ -208,99 +114,27 @@
     g.restore();
   }
 
-  function blob(g, x, y, r, rand) {
-    g.beginPath();
-    for (let i = 0; i <= 9; i++) {
-      const a = i % 9 / 9 * TAU, k = r * (.65 + rand() * .6);
-      g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k * 1.3, y + Math.sin(a) * k);
+  // 비늘의 결. 뚜렷한 어종은 크게, 나머지는 잔잔하게
+  function scales(g, b, art, big) {
+    const { at, H, L } = b, dark = mix(art.back, '#080d0c', .62), step = big ? clamp(H * .092, 6, 11) : clamp(H * .062, 4, 7), top = L * .5 - L * .2, wide = Math.ceil(H * .62 / (step * .82));
+    g.lineWidth = big ? 1 : .7;
+    for (let row = -wide; row <= wide; row++) {
+      g.beginPath(); for (let x = top - (row & 1) * step * .5; x > -L * .5; x -= step) { const y = row * step * .82; g.moveTo(x + step * .23, y - step * .51); g.arc(x, y, step * .56, -1.15, 1.15); }
+      g.strokeStyle = fade(dark, big ? .4 : .17); g.stroke();
+      g.beginPath(); for (let x = top - (row & 1) * step * .5; x > -L * .5; x -= step) { const y = row * step * .82; g.moveTo(x - 1 + step * .27, y - step * .42); g.arc(x - 1, y - .6, step * .5, -1, .4); }
+      g.strokeStyle = `rgba(255,255,240,${big ? .16 : .09})`; g.stroke();
     }
-    g.closePath();
-    g.fill();
+    g.strokeStyle = fade(dark, .4); g.lineWidth = 1.1; g.setLineDash([3, 2.4]); // 옆줄
+    g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(...at(.23 + i / 24 * .75, -.16 + .12 * Math.sin(i / 24 * 3))); g.stroke(); g.setLineDash([]);
   }
+  // 물고기가 아닌 것의 무늬
+  const pattern = (g, b, art) => { coat(g, b, art); if (art.shape === 'serpent' && (art.mark === 'scales' || art.form && art.form.mark === 'scales')) scales(g, b, art, true); };
 
-  function pattern(g, b, art) {
-    const { rand, L, H, at, sh } = b, dark = mix(art.back, '#080d0c', .62);
-    if (art.mark === 'stripes') {
-      g.fillStyle = fade(dark, .6);
-      const wavy = art.shape === 'tuna' || art.shape === 'sword', n = wavy ? 20 : 8;
-      for (let i = 0; i < n; i++) {
-        const t = .2 + i / n * .72, w = wavy ? 2.6 : 5 + rand() * 3, [x, top] = at(t, -1), [, low] = at(t, wavy ? -.1 : .62);
-        g.beginPath();
-        g.moveTo(x - w, top);
-        g.bezierCurveTo(x + (wavy ? 7 : 2), top + (low - top) * .4, x - (wavy ? 9 : 4), top + (low - top) * .7, x, low);
-        g.bezierCurveTo(x + (wavy ? 1 : 5), top + (low - top) * .7, x + (wavy ? 14 : 9), top + (low - top) * .4, x + w, top);
-        g.fill();
-      }
-    } else if (art.mark === 'spots') {
-      for (let i = 0; i < 90; i++) {
-        const t = .1 + rand() * .86, k = -1 + rand() * rand() * 1.5, [x, y] = at(t, k), r = H * (.012 + rand() * .018) + .6;
-        g.fillStyle = fade(dark, .5 + rand() * .3);
-        g.beginPath(); g.ellipse(x, y, r * 1.2, r, 0, 0, TAU); g.fill();
-      }
-    } else if (art.mark === 'blotch') {
-      for (let i = 0; i < 30; i++) {
-        const [x, y] = at(.08 + rand() * .88, -.95 + rand() * 1.45);
-        g.fillStyle = fade(dark, .3 + rand() * .3);
-        blob(g, x, y, H * (.03 + rand() * .07), rand);
-      }
-    } else if (art.mark === 'patch') {
-      for (let i = 0; i < 8; i++) {
-        const [x, y] = at(.12 + i / 8 * .8 + rand() * .05, -.9 + rand() * .8);
-        g.fillStyle = i % 4 === 3 ? '#1d1b1b' : mix(art.back, art.fin, rand() * .5);
-        blob(g, x, y, H * (.12 + rand() * .13), rand);
-      }
-    } else if (art.mark === 'band') {
-      // 지느러미가 선명하면 그 색으로, 아니면 무지개송어 같은 분홍으로
-      const tint = vivid(art.fin) > 70 ? mix(art.fin, '#ff9a78', .2) : '#e0707a';
-      for (const [w, a] of [[.3, .22], [.18, .3], [.09, .35]]) {
-        g.beginPath();
-        for (let i = 0; i <= 24; i++) g.lineTo(...at(.16 + i / 24 * .84, -w - .04));
-        for (let i = 24; i >= 0; i--) g.lineTo(...at(.16 + i / 24 * .84, w - .04));
-        g.closePath();
-        g.fillStyle = fade(tint, a);
-        g.fill();
-      }
-    } else if (art.mark === 'plates') {
-      for (const k of [-.92, -.05, .8]) for (let i = 0; i < 15; i++) {
-        const t = .22 + i / 15 * .74, [x, y] = at(t, k), s = H * .07 * (1.25 - t * .55);
-        g.beginPath();
-        g.moveTo(x + s * 1.5, y); g.lineTo(x, y - s); g.lineTo(x - s * 1.7, y); g.lineTo(x, y + s * .7);
-        g.closePath();
-        g.fillStyle = fade(mix(art.belly, '#ffffff', .25), .85);
-        g.fill();
-        g.strokeStyle = fade(dark, .5); g.lineWidth = .7; g.stroke();
-      }
-    }
-    if (!['flat', 'long', 'catfish', 'sturgeon', 'ribbon', 'squid', 'octopus', 'jelly', 'turtle', 'whale', 'serpent', 'ray'].includes(art.shape) || (art.shape === 'serpent' && art.mark === 'scales')) {
-      // 비늘: 뚜렷한 어종은 크게, 나머지는 결만
-      const big = art.mark === 'scales', step = big ? H * .092 : H * .062;
-      g.lineWidth = big ? 1 : .7;
-      for (let row = -6; row <= 6; row++) for (let x = L * .5 - L * .25 - (row & 1) * step * .5; x > -L * .47; x -= step) {
-        const y = row * step * .82;
-        g.strokeStyle = big ? fade(dark, .42) : fade(dark, .17);
-        g.beginPath(); g.arc(x, y, step * .56, -1.15, 1.15); g.stroke();
-        if (!big) continue;
-        g.strokeStyle = 'rgba(255,255,240,.13)';
-        g.beginPath(); g.arc(x - 1, y - .6, step * .5, -1, .4); g.stroke();
-      }
-    }
-    // 옆줄
-    if (sh !== SHAPES.flat && !BEAST[art.shape] && art.mark !== 'plates') {
-      g.strokeStyle = fade(dark, .38);
-      g.lineWidth = 1;
-      g.setLineDash([3, 2.4]);
-      g.beginPath();
-      for (let i = 0; i <= 24; i++) g.lineTo(...at(.23 + i / 24 * .75, -.16 + .12 * Math.sin(i / 24 * 3)));
-      g.stroke();
-      g.setLineDash([]);
-    }
-  }
-
-  function eye(g, x, y, r, red) {
+  function eye(g, x, y, r, red, tone) {
     const ring = (c, k, dx = 0, dy = 0) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx * r, y + dy * r, r * k, 0, TAU); g.fill(); };
     ring('rgba(6,12,12,.55)', 1.14);
-    ring(red ? '#ffb0a4' : '#d9c388', 1);
-    ring(red ? '#e0322c' : '#8f7434', .84);
+    ring(red ? '#ffb0a4' : tone ? mix(tone, '#ffffff', .35) : '#d9c388', 1);
+    ring(red ? '#e0322c' : tone || '#8f7434', .84);
     ring(red ? '#7a0d12' : '#0b0f10', .6);
     ring('rgba(255,255,255,.95)', .2, .26, -.3);
     ring('rgba(255,255,255,.4)', .11, -.24, .26);
@@ -334,135 +168,250 @@
   }
   const clipped = (g, b, art, run) => { g.save(); g.clip(); pattern(g, b, art); gloss(g, b.H, b.L); if (run) run(); g.restore(); };
 
-  // 바다뱀 머리: 뿔, 볏, 벌린 턱
+  // 바다뱀 머리. head: dragon(기본) snake mosa plesio, horns: two(기본) antler spikes bump none
   function serpentHead(g, art, hx, hy, turn, big) {
+    const o = art.form || {}, kind = o.head || 'dragon', horns = kind === 'dragon' ? o.horns || 'two' : o.horns || 'none', red = art.mut === 'albino' || art.mark === 'plates', tone = !art.mut && o.eyeC;
     g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(big, big);
-    const bone = mix(art.belly, '#ffffff', .35);
-    g.fillStyle = art.fin; g.beginPath(); g.moveTo(-10, -12); g.lineTo(-46, -30); g.lineTo(-32, -14); g.lineTo(-52, -6); g.lineTo(-30, 0); g.lineTo(-44, 14); g.lineTo(-8, 14); g.closePath(); g.fill(); edgeOf(g, art, 1.2);
+    const bone = mix(art.belly, '#ffffff', .35), tooth = (x, y, l) => { g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.lineTo(x, y + l); g.fill(); };
+    if (kind === 'snake' || kind === 'plesio') {
+      const p = kind === 'plesio';
+      if (o.hood) { const hood = () => { g.beginPath(); g.moveTo(6, -14); g.bezierCurveTo(-20, -48, -64, -40, -84, -14); g.lineTo(-84, 14); g.bezierCurveTo(-64, 40, -20, 48, 6, 14); g.closePath(); }; hood(); g.fillStyle = skinOf(g, art, -44, 44); g.fill(); g.save(); g.clip(); g.strokeStyle = fade(art.fin, .8); g.lineWidth = 6; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-10 - i * 13, -46); g.quadraticCurveTo(-22 - i * 13, 0, -10 - i * 13, 46); g.stroke(); } g.restore(); hood(); edgeOf(g, art); }
+      g.beginPath(); g.moveTo(-22, -13); g.bezierCurveTo(-4, p ? -21 : -25, 22, -21, 42, p ? -10 : -12); g.quadraticCurveTo(p ? 58 : 52, -2, p ? 54 : 48, 5); g.quadraticCurveTo(24, 16, -22, 15); g.closePath(); g.fillStyle = skinOf(g, art, -22, 22); g.fill(); edgeOf(g, art);
+      g.strokeStyle = 'rgba(4,10,10,.65)'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(p ? 54 : 49, 3); g.quadraticCurveTo(26, 9, 4, 5); g.stroke();
+      if (!p) { g.strokeStyle = '#b3262e'; g.lineWidth = 2; g.beginPath(); g.moveTo(49, 3); g.lineTo(64, 5); g.lineTo(72, 1); g.moveTo(64, 5); g.lineTo(72, 10); g.stroke(); }
+      g.fillStyle = 'rgba(4,10,10,.6)'; g.beginPath(); g.arc(p ? 47 : 42, -5, 1.6, 0, TAU); g.fill();
+      eye(g, 18, -8, 5, red, tone); g.restore(); return;
+    }
+    if (kind === 'mosa') { // 악어 같은 긴 턱
+      g.beginPath(); g.moveTo(-26, 6); g.quadraticCurveTo(16, 26, 68, 21); g.lineTo(70, 14); g.lineTo(0, 4); g.closePath(); g.fillStyle = mix(art.belly, art.back, .25); g.fill(); edgeOf(g, art, 1.2);
+      g.beginPath(); g.moveTo(0, 5); g.lineTo(70, 16); g.lineTo(72, 5); g.closePath(); g.fillStyle = '#6a1c24'; g.fill();
+      g.beginPath(); g.moveTo(-28, -17); g.bezierCurveTo(-6, -24, 12, -20, 26, -12); g.quadraticCurveTo(58, -9, 76, 0); g.quadraticCurveTo(76, 7, 68, 8); g.quadraticCurveTo(24, 6, -26, 10); g.closePath(); g.fillStyle = skinOf(g, art, -22, 22); g.fill(); edgeOf(g, art);
+      g.fillStyle = '#fbf6e6'; for (let i = 0; i < 9; i++) { tooth(68 - i * 7.4, 6.5, 6.5); tooth(64 - i * 7.4, 15 - i * 1.1, -5.5); }
+      eye(g, 14, -10, 5, red, tone); g.restore(); return;
+    }
+    if (o.frill !== false) { g.fillStyle = art.fin; g.beginPath(); g.moveTo(-10, -12); g.lineTo(-46, -30); g.lineTo(-32, -14); g.lineTo(-52, -6); g.lineTo(-30, 0); g.lineTo(-44, 14); g.lineTo(-8, 14); g.closePath(); g.fill(); edgeOf(g, art, 1.2); }
     g.beginPath(); g.moveTo(-6, 6); g.quadraticCurveTo(20, 30, 54, 25); g.quadraticCurveTo(38, 14, 22, 8); g.closePath(); g.fillStyle = mix(art.belly, art.back, .3); g.fill(); edgeOf(g, art, 1.2);
     g.beginPath(); g.moveTo(8, 8); g.lineTo(52, 18); g.lineTo(56, 6); g.closePath(); g.fillStyle = '#5c1620'; g.fill();
     g.beginPath(); g.moveTo(-20, -4); g.bezierCurveTo(-14, -28, 16, -28, 32, -18); g.quadraticCurveTo(58, -16, 66, -6); g.quadraticCurveTo(68, 4, 58, 8); g.quadraticCurveTo(28, 6, 12, 10); g.quadraticCurveTo(-14, 16, -20, -4); g.closePath(); g.fillStyle = skinOf(g, art, -26, 26); g.fill(); edgeOf(g, art);
-    g.fillStyle = '#fbf6e6'; for (const [x, y, s] of [[56, 7, 1], [45, 6, 1], [34, 6, 1], [48, 19, -1], [37, 16, -1]]) { g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.lineTo(x, y + 9 * s); g.fill(); }
-    for (const [x, y, l] of [[-2, -20, 1], [10, -22, .72]]) { g.beginPath(); g.moveTo(x - 5, y + 3); g.quadraticCurveTo(x - 20 * l, y - 16 * l, x - 40 * l, y - 15 * l); g.quadraticCurveTo(x - 14 * l, y - 24 * l, x + 6, y); g.closePath(); g.fillStyle = bone; g.fill(); edgeOf(g, art, 1.1); }
+    g.fillStyle = '#fbf6e6'; for (const [x, y, s] of [[56, 7, 1], [45, 6, 1], [34, 6, 1], [48, 19, -1], [37, 16, -1]]) tooth(x, y, 9 * s);
+    const spike = (x, y, l, up) => { g.beginPath(); g.moveTo(x - 5, y + 3); g.quadraticCurveTo(x - 20 * l, y - 16 * l * up, x - 40 * l, y - 15 * l * up); g.quadraticCurveTo(x - 14 * l, y - 24 * l * up, x + 6, y); g.closePath(); g.fillStyle = bone; g.fill(); edgeOf(g, art, 1.1); };
+    if (horns === 'two') { spike(-2, -20, 1, 1); spike(10, -22, .72, 1); }
+    if (horns === 'bump') { spike(4, -21, .34, 1.2); spike(14, -21, .26, 1.2); }
+    if (horns === 'spikes') for (const [x, y, l, u] of [[-12, -16, 1.15, .7], [-4, -21, 1.25, 1.25], [8, -23, .95, 1.9], [20, -20, .5, 1.8]]) spike(x, y, l, u);
+    if (horns === 'antler') { g.strokeStyle = bone; g.lineCap = 'round'; const line = (w, ...p) => { g.lineWidth = w; g.beginPath(); g.moveTo(...p[0]); g.quadraticCurveTo(...p[1], ...p[2]); g.stroke(); }; for (const d of [0, 11]) { line(5, [d - 2, -20], [d - 16, -36], [d - 40, -40]); line(3.4, [d - 15, -33], [d - 14, -46], [d - 22, -53]); line(3, [d - 28, -39], [d - 38, -50], [d - 48, -50]); } }
+    if (o.beard) { g.strokeStyle = mix(art.fin, '#ffffff', .15); g.lineCap = 'round'; for (const [x, l] of [[62, 1], [54, .72]]) for (const w of [2.6, 1.3]) { g.lineWidth = w; g.beginPath(); g.moveTo(x, -1); g.bezierCurveTo(x + 16, 12, x - 26, 40 * l, x - 96 * l, 34 * l); g.stroke(); } }
     g.fillStyle = 'rgba(4,10,10,.6)'; g.beginPath(); g.ellipse(58, -7, 2.6, 1.6, .4, 0, TAU); g.fill();
     g.strokeStyle = mix(art.back, '#0a1112', .4); g.lineWidth = 4; g.beginPath(); g.moveTo(10, -18); g.quadraticCurveTo(22, -20, 33, -11); g.stroke();
-    eye(g, 21, -11, 5.4, art.mut === 'albino' || art.mark === 'plates'); g.restore();
+    eye(g, 21, -11, 5.4, red, tone); g.restore();
   }
+  const blobs = (g, list, color) => { g.fillStyle = color; g.beginPath(); for (const [x, y, r] of list) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); };
 
+  // 종마다 다른 곳은 form 이 정한다: 다리 길이(arms)·막(web)·딱지(shell)·갓(bell)·머리(head) 따위
   const BEAST = {
     octopus(g, b, art) {
-      const { rand, H } = b, root = [8, 8], put = (i, back) => {
-        const a = (i / 7 - .5) * 2, y = a * H * .32, far = -120 - rand() * 46, up = a * 62 + (rand() - .5) * 26, curl = (i % 2 ? 1 : -1) * (16 + rand() * 14);
-        arm(g, art, [[root[0], y * .6], [-34, y * 1.7 - curl * .4], [far * .62, up + curl], [far, up - curl * .7]], back ? 17 : 21, back ? 0 : i % 2 ? 1 : -1, back ? .28 : 0);
+      const { rand, H } = b, o = art.form || {}, A = o.arms || 1, W = o.thick || 1, [hx, hy] = o.size || [1, 1], ends = [], put = (i, back) => {
+        const a = (i / 7 - .5) * 2, y = a * H * .32, far = (-120 - rand() * 46) * A, up = (a * 62 + (rand() - .5) * 26) * (.6 + .4 * A), curl = (i % 2 ? 1 : -1) * (16 + rand() * 14);
+        arm(g, art, [[8, y * .6], [-34, y * 1.7 - curl * .4], [far * .62, up + curl], [far, up - curl * .7]], (back ? 17 : 21) * W, back ? 0 : i % 2 ? 1 : -1, back ? .28 : 0); ends.push([far, up]);
       };
       for (const i of [0, 2, 5, 7]) put(i, true);
+      if (o.web) { const r = 34 + o.web * 62; g.beginPath(); g.moveTo(18, -32); g.quadraticCurveTo(-20, -44, -r, -52 * (.7 + o.web * .3)); for (let i = 1; i <= 6; i++) { const y = -52 + i * 17.3; g.quadraticCurveTo(-r + 26, y - 9, -r - (i % 2 ? 6 : 0), y); } g.quadraticCurveTo(-20, 46, 18, 32); g.closePath(); g.fillStyle = fade(mix(art.back, art.belly, .34), .88); g.fill(); edgeOf(g, art, 1.1); }
       for (const i of [1, 6, 3, 4]) put(i, false);
+      const dome = () => { g.moveTo(16, -34 * hy); g.bezierCurveTo(16 + 28 * hx, -66 * hy, 16 + 116 * hx, -62 * hy, 16 + 130 * hx, -14 * hy); g.bezierCurveTo(16 + 136 * hx, 28 * hy, 16 + 80 * hx, 46 * hy, 40, 34 * hy); };
+      if (o.ears) for (const s of [1, -1]) { const x = 16 + 74 * hx, y = s < 0 ? -44 * hy : 26 * hy; g.beginPath(); g.moveTo(x - 14, y); g.bezierCurveTo(x - 20, y + s * 34 * o.ears, x + 26, y + s * 46 * o.ears, x + 36, y + s * 12); g.quadraticCurveTo(x + 24, y - s * 4, x + 14, y); g.closePath(); g.fillStyle = mix(art.fin, '#ffffff', s < 0 ? .16 : 0); g.fill(); edgeOf(g, art, 1.1); }
+      if (o.spikes) { g.fillStyle = mix(art.back, art.belly, .3); for (let i = 0; i < 9; i++) { const u = i / 8, x = 34 + u * 96 * hx, y = -(38 + 17 * Math.sin(u * 2.6)) * hy * (u > .85 ? .78 : 1); g.beginPath(); g.moveTo(x - 8, y + 8); g.lineTo(x + 5 + u * 8, y - 15); g.lineTo(x + 9, y + 9); g.closePath(); g.fill(); edgeOf(g, art, 1); } }
       // 물갈퀴와 머리
-      g.beginPath(); g.moveTo(-22, -26); g.quadraticCurveTo(-2, -34, 16, -34);
-      g.bezierCurveTo(44, -66, 132, -62, 146, -14); g.bezierCurveTo(152, 28, 96, 46, 40, 34); g.quadraticCurveTo(6, 40, -24, 30); g.quadraticCurveTo(-8, 2, -22, -26); g.closePath();
-      g.fillStyle = skinOf(g, art, -60, 46); g.fill(); clipped(g, b, art); g.beginPath(); g.moveTo(16, -34); g.bezierCurveTo(44, -66, 132, -62, 146, -14); g.bezierCurveTo(152, 28, 96, 46, 40, 34); edgeOf(g, art);
-      g.fillStyle = mix(art.back, '#0a1112', .15); g.beginPath(); g.ellipse(26, -22, 17, 13, -.2, 0, TAU); g.fill(); edgeOf(g, art, 1);
-      slit(g, 27, -23, 9, art);
-      g.strokeStyle = 'rgba(4,10,10,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(56, 22); g.quadraticCurveTo(68, 30, 82, 24); g.stroke();
+      g.beginPath(); g.moveTo(-22, -26); g.quadraticCurveTo(-2, -34, 16, -34 * hy); dome(); g.quadraticCurveTo(6, 40, -24, 30); g.quadraticCurveTo(-8, 2, -22, -26); g.closePath();
+      g.fillStyle = skinOf(g, art, -60 * hy, 46 * hy); g.fill(); clipped(g, b, art); g.beginPath(); dome(); edgeOf(g, art);
+      if (o.horns) for (const [x, l] of [[44, 1], [64, .82]]) { g.beginPath(); g.moveTo(x - 9, -42 * hy); g.quadraticCurveTo(x - 6, -70 * hy * l, x + 26 * l, -86 * hy * l); g.quadraticCurveTo(x + 12, -62 * hy, x + 11, -47 * hy); g.closePath(); g.fillStyle = '#e6dcc0'; g.fill(); edgeOf(g, art, 1.2); }
+      if (o.jar && !art.mut || o.jar) { // 항아리 속에 들어앉았다
+        const clay = art.mut ? art.fin : o.jar, d = g.createLinearGradient(0, -58, 0, 58); d.addColorStop(0, mix(clay, '#ffffff', .22)); d.addColorStop(.35, clay); d.addColorStop(1, mix(clay, '#1c0f08', .55));
+        g.beginPath(); g.moveTo(12, -40); g.quadraticCurveTo(26, -28, 40, -34); g.bezierCurveTo(70, -72, 140, -58, 148, -20); g.lineTo(152, 0); g.lineTo(148, 20); g.bezierCurveTo(140, 58, 70, 72, 40, 34); g.quadraticCurveTo(26, 28, 12, 40); g.quadraticCurveTo(24, 0, 12, -40); g.closePath(); g.fillStyle = d; g.fill();
+        g.save(); g.clip(); g.strokeStyle = fade(mix(clay, '#1c0f08', .6), .6); g.lineWidth = 3; for (const x of [58, 66, 122]) { g.beginPath(); g.moveTo(x, -70); g.quadraticCurveTo(x + 12, 0, x, 70); g.stroke(); } g.lineWidth = 2.4; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo(88 + (i % 2) * 14, -60 + i * 10); g.stroke(); g.restore(); edgeOf(g, art, 1.6);
+        g.fillStyle = 'rgba(20,8,4,.5)'; g.beginPath(); g.ellipse(14, 0, 8, 37, 0, 0, TAU); g.fill();
+      }
+      const ex = o.jar ? 0 : 27, ey = o.jar ? -16 : -23 * hy, er = 9 * (o.eye || 1);
+      g.fillStyle = mix(art.back, '#0a1112', .15); g.beginPath(); g.ellipse(ex - 1, ey + 1, er * 1.9, er * 1.45, -.2, 0, TAU); g.fill(); edgeOf(g, art, 1);
+      slit(g, ex, ey, er, art);
+      if (!o.jar) { g.strokeStyle = 'rgba(4,10,10,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(56, 22 * hy); g.quadraticCurveTo(68, 30 * hy, 82, 24 * hy); g.stroke(); }
     },
     squid(g, b, art) {
-      const { rand } = b;
-      for (const s of [-1, 1]) { arm(g, art, [[-26, s * 6], [-80, s * 30], [-120, s * -6], [-176, s * 22]], 7, 0, .1); g.fillStyle = mix(art.back, art.belly, .3); g.beginPath(); g.ellipse(-178, s * 22, 14, 6, s * -.3, 0, TAU); g.fill(); edgeOf(g, art, 1); }
-      for (let i = 0; i < 8; i++) { const a = (i / 7 - .5) * 2; arm(g, art, [[-20, a * 14], [-54, a * 24], [-84, a * 30 + (rand() - .5) * 16], [-112 - rand() * 20, a * 20 + (rand() - .5) * 26]], 12, i % 2 ? 1 : -1, i % 3 ? 0 : .16); }
-      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(152, s * 3); g.bezierCurveTo(128, s * 34, 104, s * 58, 78, s * 50); g.quadraticCurveTo(74, s * 34, 66, s * 24); g.closePath(); g.fillStyle = mix(art.fin, s < 0 ? '#ffffff' : '#0a1112', .12); g.fill(); edgeOf(g, art, 1.1); }
-      g.beginPath(); g.moveTo(156, 0); g.bezierCurveTo(120, -20, 70, -32, 14, -27); g.quadraticCurveTo(6, 0, 14, 27); g.bezierCurveTo(70, 32, 120, 20, 156, 0); g.closePath();
-      g.fillStyle = skinOf(g, art, -32, 32); g.fill(); clipped(g, b, art); edgeOf(g, art);
-      g.beginPath(); g.ellipse(-6, 0, 26, 20, 0, 0, TAU); g.fillStyle = skinOf(g, art, -22, 22); g.fill(); edgeOf(g, art);
-      slit(g, -6, -5, 9, art);
+      const { rand } = b, o = art.form || {}, A = o.arms || 1, f = o.fat || 1, [kind, k = 1] = o.fins || ['tri', 1], top = x => (x > 100 ? 26 * (156 - x) / 56 : 28) * f;
+      if (o.alpha) g.globalAlpha *= o.alpha;
+      for (const s of [-1, 1]) { const x = -178 * A; arm(g, art, [[-26, s * 6], [-80 * A, s * 30], [-120 * A, s * -6], [x + 2, s * 22]], 7, 0, .1); g.fillStyle = mix(art.back, art.belly, .3); g.beginPath(); g.ellipse(x, s * 22, 14, 6, s * -.3, 0, TAU); g.fill(); edgeOf(g, art, 1); }
+      for (let i = 0; i < 8; i++) { const a = (i / 7 - .5) * 2; arm(g, art, [[-20, a * 14], [-54, a * 24], [-84 * (.5 + A * .5), a * 30 + (rand() - .5) * 16], [(-112 - rand() * 20) * (.5 + A * .5), a * 20 + (rand() - .5) * 26]], 12, i % 2 ? 1 : -1, i % 3 ? 0 : .16); }
+      const wing = s => {
+        g.beginPath();
+        if (kind === 'skirt') { g.moveTo(152, s * 2); for (let i = 0; i <= 40; i++) { const x = 152 - i * 3.4; g.lineTo(x, s * (top(x) + (13 + 6 * Math.sin(i * 1.15)) * k * Math.sin(Math.min(1, i / 5) * 1.57))); } g.lineTo(16, s * 20 * f); }
+        else if (kind === 'sail') { g.moveTo(154, s * 2); g.bezierCurveTo(140, s * 30, 122, s * 66 * k, 92, s * 74 * k); g.bezierCurveTo(70, s * 60 * k, 44, s * 40, 22, s * 25 * f); }
+        else if (kind === 'round') { g.moveTo(154, s * 2); g.bezierCurveTo(150, s * 34 * k, 118, s * 46 * k, 104, s * 34 * k); g.quadraticCurveTo(98, s * 26, 104, s * 18 * f); }
+        else if (kind === 'flag') { g.moveTo(152, s * 4); g.lineTo(136, s * 70 * k); g.bezierCurveTo(118, s * 58 * k, 104, s * 84 * k, 84, s * 72 * k); g.bezierCurveTo(68, s * 62 * k, 56, s * 80 * k, 40, s * 72 * k); g.lineTo(62, s * 24 * f); }
+        else { g.moveTo(152, s * 3); g.bezierCurveTo(128, s * 34 * k, 104, s * 58 * k, 78, s * 50 * k); g.quadraticCurveTo(74, s * 34, 66, s * 24 * f); }
+        g.closePath();
+      };
+      for (const s of [-1, 1]) {
+        wing(s); g.fillStyle = mix(art.fin, s < 0 ? '#ffffff' : '#0a1112', .12); g.fill();
+        if (o.stripe || kind !== 'tri') { g.save(); g.clip(); g.strokeStyle = o.stripe && !art.mut ? o.stripe : fade(mix(art.back, '#050a0a', .5), .35); g.lineWidth = o.stripe ? 9 : 1.4; for (let i = 0; i < (o.stripe ? 5 : 16); i++) { const x = 146 - i * (o.stripe ? 24 : 8.4); g.beginPath(); g.moveTo(x, s * 4); g.lineTo(x - 14, s * 92); g.stroke(); } g.restore(); }
+        wing(s); edgeOf(g, art, 1.1);
+      }
+      g.beginPath(); g.moveTo(156, 0); g.bezierCurveTo(120, -20 * f, 70, -32 * f, 14, -27 * f); g.quadraticCurveTo(6, 0, 14, 27 * f); g.bezierCurveTo(70, 32 * f, 120, 20 * f, 156, 0); g.closePath();
+      g.fillStyle = skinOf(g, art, -32 * f, 32 * f); g.fill(); clipped(g, b, art, o.alpha && (() => { g.fillStyle = 'rgba(255,190,120,.75)'; g.beginPath(); g.ellipse(58, 4, 24, 7, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(90,60,120,.5)'; g.beginPath(); g.ellipse(28, -4, 10, 8, 0, 0, TAU); g.fill(); })); edgeOf(g, art);
+      if (o.spikes) { g.fillStyle = mix(art.fin, '#ffffff', .2); for (let i = 0; i < 7; i++) { const x = 24 + i * 17; g.beginPath(); g.moveTo(x - 6, -top(x) * .92); g.lineTo(x + 2, -top(x) - 13); g.lineTo(x + 7, -top(x) * .9); g.closePath(); g.fill(); edgeOf(g, art, .9); } }
+      g.beginPath(); g.ellipse(-6, 0, 26, 20 * Math.sqrt(f), 0, 0, TAU); g.fillStyle = skinOf(g, art, -22, 22); g.fill(); edgeOf(g, art);
+      slit(g, -6, -5, 9 * (o.eye || 1), art);
     },
     jelly(g, b, art) {
-      const { rand } = b, soft = (c, a) => fade(c, a);
+      const { rand } = b, o = art.form || {}, soft = (c, a) => fade(c, a), kind = o.bell || 'dome', [n, long, thick, curl = 0] = o.tent || [17, 1, 1.5], [m, reach_, puff = 1] = o.frill || [5, 1, 1];
+      const x0 = kind === 'flat' ? 62 : 24, high = o.high || 1, R = 56 * high;
       g.lineCap = 'round';
-      for (let i = 0; i < 17; i++) { // 가는 촉수
-        const y = -46 + i * 5.8, far = -96 - rand() * 80;
-        g.strokeStyle = soft(mix(art.fin, '#ffffff', .2), .55); g.lineWidth = 1.5; g.beginPath(); g.moveTo(26, y); g.bezierCurveTo(-20, y + (rand() - .5) * 40, -62, y + (rand() - .5) * 46, far, y * 1.1 + (rand() - .5) * 30); g.stroke();
+      for (let i = 0; i < n; i++) { // 촉수
+        const y = kind === 'box' ? (i % 4 - 1.5) * 32 + (Math.floor(i / 4) - 1) * 5 : (-46 + i * 92 / Math.max(1, n - 1)) * high, far = x0 - (122 + rand() * 80) * long, w = 40 + curl * 46;
+        g.strokeStyle = soft(mix(art.fin, art.back, .35), thick > 3 ? .9 : .75); let px = x0 + 2, py = y;
+        const c = [y + (rand() - .5) * w, y + (rand() - .5) * w * 1.2, y * 1.1 + (rand() - .5) * 30], N = 22, wig = rand() * 6;
+        for (let k = 1; k <= N; k++) { const t = k / N, u = 1 - t, x = x0 + (far - x0) * t, q = u * u * u * y + 3 * u * u * t * c[0] + 3 * u * t * t * c[1] + t * t * t * c[2] + curl * Math.sin(t * 13 + wig) * 9 * t; g.lineWidth = thick * (thick > 3 ? 1.15 - t * .85 : 1); g.beginPath(); g.moveTo(px, py); g.lineTo(x, q); g.stroke(); if (o.beads && k % 5 === 0) blobs(g, [[x, q, 3.4]], soft(mix(art.belly, '#ffffff', .5), .95)); px = x; py = q; }
+        if (o.snakes) { g.fillStyle = mix(art.fin, '#ffffff', .1); g.beginPath(); g.ellipse(px - 4, py, 8, 4.6, 0, 0, TAU); g.fill(); edgeOf(g, art, 1); blobs(g, [[px - 6, py - 1.4, 1.2]], '#1c0a10'); }
       }
-      for (let i = 0; i < 5; i++) { // 너풀거리는 입다리
-        const y = -22 + i * 11, far = -80 - rand() * 42; g.beginPath(); g.moveTo(50, y - 5);
-        for (let k = 0; k <= 40; k++) g.lineTo(50 + (far - 50) * k / 40, y + Math.sin(k * .3 + i) * (4 + k * .14) - 6 + k * .12);
-        for (let k = 40; k >= 0; k--) g.lineTo(50 + (far - 50) * k / 40, y + Math.sin(k * .3 + i + .5) * (4 + k * .14) + 7 - k * .15);
+      for (let i = 0; i < m; i++) { // 너풀거리는 입다리
+        const y = (i - (m - 1) / 2) * 11 * Math.min(1.2, puff), far = x0 + 26 - (130 + rand() * 42) * reach_; g.beginPath(); g.moveTo(x0 + 26, y - 5);
+        for (let k = 0; k <= 40; k++) g.lineTo(x0 + 26 + (far - x0 - 26) * k / 40, y + (Math.sin(k * .3 + i) * (4 + k * .14) - 6 + k * .12) * puff);
+        for (let k = 40; k >= 0; k--) g.lineTo(x0 + 26 + (far - x0 - 26) * k / 40, y + (Math.sin(k * .3 + i + .5) * (4 + k * .14) + 7 - k * .15) * puff);
         g.closePath(); g.fillStyle = soft(mix(art.back, art.belly, .55), .62); g.fill();
       }
-      g.beginPath(); g.moveTo(24, -56); g.bezierCurveTo(92, -74, 146, -46, 148, 0); g.bezierCurveTo(146, 46, 92, 74, 24, 56);
-      for (let k = 0; k <= 8; k++) { const y = 56 - k * 14; g.quadraticCurveTo(12, y - 3, 24, y - 7); if (k < 8) g.quadraticCurveTo(34, y - 10, 24, y - 14); }
-      g.closePath();
+      const shell = () => {
+        g.beginPath();
+        if (kind === 'box') { g.moveTo(24, -52); g.bezierCurveTo(70, -56, 116, -54, 134, -44); g.quadraticCurveTo(150, -30, 150, 0); g.quadraticCurveTo(150, 30, 134, 44); g.bezierCurveTo(116, 54, 70, 56, 24, 52); g.quadraticCurveTo(34, 0, 24, -52); }
+        else if (kind === 'float') { g.moveTo(24, -34); g.bezierCurveTo(56, -62, 126, -56, 160, -8); g.quadraticCurveTo(140, 26, 92, 34); g.quadraticCurveTo(50, 40, 24, 30); g.quadraticCurveTo(14, 0, 24, -34); }
+        else { const tip = 148; g.moveTo(x0, -R); g.bezierCurveTo(x0 + (tip - x0) * .55, -R * 1.32, tip - 2, -R * .82, tip, 0); g.bezierCurveTo(tip - 2, R * .82, x0 + (tip - x0) * .55, R * 1.32, x0, R); for (let k = 0; k < 8; k++) { const y = R - k * R / 4, h = R / 8; g.quadraticCurveTo(x0 - 12, y - h * .4, x0, y - h); g.quadraticCurveTo(x0 + 10, y - h * 1.4, x0, y - h * 2); } }
+        g.closePath();
+      };
+      if (kind === 'float') { g.beginPath(); g.moveTo(40, -46); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(46 + i * 12, -78 + Math.abs(i - 4) * 4, 52 + i * 12, -52 + Math.max(0, i - 4) * 9); g.lineTo(140, -20); g.lineTo(40, -30); g.closePath(); g.fillStyle = soft(art.fin, .9); g.fill(); edgeOf(g, art, 1.1); }
+      shell();
       const bell = g.createRadialGradient(100, -16, 8, 78, 0, 92); bell.addColorStop(0, soft(mix(art.belly, '#ffffff', .5), .95)); bell.addColorStop(.5, soft(mix(art.back, art.belly, .35), .86)); bell.addColorStop(1, soft(art.back, .9));
       g.fillStyle = bell; g.fill(); edgeOf(g, art, 1.3);
-      g.save(); g.clip(); g.strokeStyle = soft(mix(art.back, '#0a1112', .3), .32); g.lineWidth = 2; for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(22, i * 13); g.quadraticCurveTo(96, i * 14, 146, i * 1.5); g.stroke(); }
-      g.strokeStyle = soft(mix(art.belly, '#ffffff', .4), .75); g.lineWidth = 4; for (const [x, y] of [[84, -17], [84, 17], [106, 0], [66, 0]]) { g.beginPath(); g.ellipse(x, y, 11, 9, 0, 0, TAU); g.stroke(); }
-      g.fillStyle = 'rgba(255,255,255,.42)'; g.beginPath(); g.ellipse(116, -28, 17, 6, .75, 0, TAU); g.fill(); g.restore();
+      g.save(); g.clip(); const ribs = o.ribs === undefined ? 4 : o.ribs; g.strokeStyle = soft(mix(art.back, '#0a1112', .3), .32); g.lineWidth = 2; for (let i = -ribs; i <= ribs; i++) { g.beginPath(); g.moveTo(x0 - 2, i * R * .93 / Math.max(1, ribs)); g.quadraticCurveTo(96, i * R / Math.max(1, ribs), 146, i * 1.5); g.stroke(); }
+      if (o.core) { const c = art.mut ? art.belly : o.core, l = g.createRadialGradient(84, 0, 2, 84, 0, 46); l.addColorStop(0, '#ffffff'); l.addColorStop(.3, soft(c, .95)); l.addColorStop(1, soft(c, 0)); g.fillStyle = l; g.fillRect(20, -70, 140, 140); }
+      if (o.rings !== false) { g.strokeStyle = soft(mix(art.belly, '#ffffff', .4), .8); g.lineWidth = 4; const q = kind === 'flat' ? 1.35 : 1; for (const [x, y] of [[84, -17], [84, 17], [106, 0], [66, 0]]) { g.beginPath(); g.ellipse(kind === 'flat' ? 104 + (x - 84) * .8 : x, y * q, 11 * (kind === 'flat' ? .8 : 1), 9 * q, 0, 0, TAU); g.stroke(); } }
+      if (art.form && art.form.pat || art.mut) pattern(g, { ...b, at: (t, k) => [148 - t * (148 - x0), k * R * 1.1] }, art);
+      g.fillStyle = 'rgba(255,255,255,.42)'; g.beginPath(); g.ellipse(116, -28 * high, 17, 6, .75, 0, TAU); g.fill(); g.restore();
+      if (o.teeth) { // 소용돌이 아가리: 갓 가장자리를 빙 두른 이빨
+        const l = g.createRadialGradient(x0 + 8, 0, 4, x0 + 8, 0, R); l.addColorStop(0, '#05080c'); l.addColorStop(.7, '#2a0d16'); l.addColorStop(1, mix(art.back, '#0a1112', .4)); g.fillStyle = l; g.beginPath(); g.ellipse(x0 + 6, 0, 20, R * .96, 0, 0, TAU); g.fill(); edgeOf(g, art, 1.6);
+        g.fillStyle = '#f4ecd6'; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, c = Math.cos(a), s = Math.sin(a); g.beginPath(); g.moveTo(x0 + 6 + c * 20, s * R * .96 - 3.4); g.lineTo(x0 + 6 + c * 20, s * R * .96 + 3.4); g.lineTo(x0 + 6 + c * 8, s * R * .6); g.closePath(); g.fill(); }
+      }
     },
     turtle(g, b, art) {
-      const { at } = b, limb = (x, y, len, wide, angle, dim) => { paired(g, x, y, len, angle, wide, dim ? mix(art.fin, '#0a1112', .3) : art.fin); };
-      limb(58, 12, 74, 34, -.95, true); limb(-58, 14, 42, 26, -.5, true);
-      g.fillStyle = art.fin; g.beginPath(); g.moveTo(-84, 14); g.lineTo(-116, 22); g.lineTo(-86, 27); g.fill();
+      const o = art.form || {}, kind = o.shell || 'plates', d = o.dome || 1, F = o.flip || 1, N = o.neck || 0, limb = (x, y, len, wide, angle, dim) => { const c = dim ? mix(art.fin, '#0a1112', .3) : art.fin;
+        if (!o.stump) { paired(g, x, y, len, angle, wide, c); return; }
+        const s = x > 0 ? 1 : -1, w = 17; g.beginPath(); g.moveTo(x - w, y - 8); g.quadraticCurveTo(x - w + s * 4, y + 34, x - w + s * 8, y + 44); g.lineTo(x + w + s * 8, y + 44); g.quadraticCurveTo(x + w + 2, y + 18, x + w, y - 8); g.closePath(); g.fillStyle = c; g.fill(); edgeOf(g, art, 1.3); g.fillStyle = mix(art.belly, '#ffffff', .3); for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x + s * 8 - 10 + i * 10, y + 42, 4, 3.4, 0, 0, TAU); g.fill(); } };
+      const dome = () => { g.beginPath(); g.moveTo(-100, 20); g.bezierCurveTo(-84, 20 - 60 * d, -30, 20 - 84 * d, 14, 20 - 82 * d); g.bezierCurveTo(56, 20 - 78 * d, 86, 20 - 50 * d, 94, 16); g.quadraticCurveTo(-4, 40, -100, 20); g.closePath(); }, up = x => { const u = clamp((x + 100) / 194, 0, 1); return 20 - 82 * d * Math.pow(Math.sin(Math.pow(u, .92) * Math.PI), .62); }; // 딱지의 윗선
+      limb(58, 12, 74 * F, 34, -.95, true); limb(-58, 14, 42, 26, -.5, true);
+      const tl = o.tail || 1; g.fillStyle = art.fin; g.beginPath(); g.moveTo(-84, 12); g.quadraticCurveTo(-84 - 16 * tl, 14, -84 - 32 * tl, 22 - (tl - 1) * 8); g.quadraticCurveTo(-84 - 14 * tl, 25, -86, 28); g.fill();
+      const wrap = (front) => { // 현무를 휘감은 뱀
+        const c = art.mut ? art.fin : o.snake, stroke = (w, col, pts) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(...pts[0]); g.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]); g.stroke(); }, body_ = pts => { stroke(17, mix(c, '#050a0a', .6), pts); stroke(14, c, pts); g.setLineDash([3, 6]); stroke(8, fade(mix(c, '#050a0a', .55), .6), pts); g.setLineDash([]); };
+        if (!front) { body_([[-96, 6], [-140, -30], [-104, -76], [-62, -70]]); return; }
+        body_([[-20, 34], [16, 10], [4, -44], [-26, up(-26) - 2]]); body_([[40, 30], [70, 0], [58, -58], [30, up(30) - 6]]); body_([[30, up(30) - 6], [20, up(20) - 44], [64, up(20) - 60], [82, up(20) - 30]]);
+        g.save(); g.translate(86, up(20) - 24); g.rotate(.5); g.beginPath(); g.moveTo(-12, -9); g.quadraticCurveTo(10, -13, 25, -2); g.quadraticCurveTo(12, 10, -12, 9); g.closePath(); g.fillStyle = c; g.fill(); edgeOf(g, art, 1.3); eye(g, 8, -4, 2.8, true); g.strokeStyle = '#d8323c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(25, 0); g.lineTo(37, 2); g.stroke(); g.restore();
+      };
+      if (o.snake) wrap(false);
       // 머리
-      g.beginPath(); g.moveTo(74, -8); g.bezierCurveTo(98, -34, 138, -32, 146, -8); g.quadraticCurveTo(147, 2, 134, 6); g.bezierCurveTo(116, 18, 92, 18, 76, 22); g.closePath(); g.fillStyle = skinOf(g, { ...art, back: art.fin }, -32, 22); g.fill(); edgeOf(g, art);
-      g.strokeStyle = fade(mix(art.back, '#050a0a', .6), .35); g.lineWidth = 1; for (const [x, y, r] of [[98, -14, 6], [110, -20, 6], [96, -2, 5], [108, -7, 5]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
+      g.save(); g.translate(N * 26, -N * 10); if (N) { g.beginPath(); g.moveTo(52 - N * 26, -8 + N * 12); g.quadraticCurveTo(74, -20, 98, -26); g.lineTo(98, 12); g.quadraticCurveTo(76, 14, 52 - N * 26, 24 + N * 8); g.closePath(); g.fillStyle = skinOf(g, { ...art, back: art.fin }, -26, 26); g.fill(); edgeOf(g, art, 1.2); }
+      g.beginPath(); g.moveTo(74, -8); g.bezierCurveTo(98, -34, 138, -32, 146, -8);
+      if (o.snout) { g.lineTo(170, -7); g.quadraticCurveTo(174, -1, 168, 1); g.lineTo(140, 4); } else if (o.beak) { g.quadraticCurveTo(154, 6, 144, 17); g.quadraticCurveTo(142, 7, 132, 6); } else g.quadraticCurveTo(147, 2, 134, 6);
+      g.bezierCurveTo(116, 18, 92, 18, 76, 22); g.closePath(); g.fillStyle = skinOf(g, { ...art, back: art.fin }, -32, 22); g.fill(); edgeOf(g, art);
+      if (!o.snout) { g.strokeStyle = fade(mix(art.back, '#050a0a', .6), .35); g.lineWidth = 1; for (const [x, y, r] of [[98, -14, 6], [110, -20, 6], [96, -2, 5], [108, -7, 5]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); } }
+      if (o.horns) { g.fillStyle = mix(art.belly, '#ffffff', .3); for (const [x, l] of [[104, 1], [116, .8]]) { g.beginPath(); g.moveTo(x - 6, -25); g.quadraticCurveTo(x - 16, -44 * l, x - 34 * l, -46 * l); g.quadraticCurveTo(x - 8, -52 * l, x + 6, -27); g.closePath(); g.fill(); edgeOf(g, art, 1); } }
       g.strokeStyle = 'rgba(4,10,10,.6)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(145, -1); g.quadraticCurveTo(132, 5, 121, 2); g.stroke();
-      eye(g, 125, -14, 5.6, art.mut === 'albino');
+      eye(g, 125, -14, 5.6, art.mut === 'albino', !art.mut && o.eyeC); g.restore();
       // 배딱지와 등딱지
       g.beginPath(); g.moveTo(-92, 14); g.quadraticCurveTo(-4, 58, 86, 14); g.closePath(); g.fillStyle = mix(art.belly, '#26383a', .12); g.fill(); edgeOf(g, art);
-      g.beginPath(); g.moveTo(-100, 20); g.bezierCurveTo(-84, -40, -30, -64, 14, -62); g.bezierCurveTo(56, -58, 86, -30, 94, 16); g.quadraticCurveTo(-4, 40, -100, 20); g.closePath(); g.fillStyle = skinOf(g, art, -62, 58); g.fill();
+      if (kind === 'isle') { const leaf = art.mut ? art.fin : '#3f8a3c'; for (const [x, h, lean] of [[-34, 40, -8], [6, 54, 10], [44, 32, 6]]) { const y = up(x); g.strokeStyle = '#6e5232'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 8); g.quadraticCurveTo(x, y - h * .5, x + lean, y - h); g.stroke(); for (let i = 0; i < 6; i++) { const a = -2.9 + i * .52; g.strokeStyle = mix(leaf, i % 2 ? '#ffffff' : '#0a2010', .14); g.lineWidth = 4.4; g.beginPath(); g.moveTo(x + lean, y - h); g.quadraticCurveTo(x + lean + Math.cos(a) * 14, y - h + Math.sin(a) * 15 - 4, x + lean + Math.cos(a) * 25, y - h + Math.sin(a) * 9 + 7); g.stroke(); } } }
+      if (kind === 'shard') for (const [x, h, w, lean] of [[-76, 24, 15, -16], [-50, 42, 19, -14], [-20, 34, 17, -6], [8, 50, 21, 2], [38, 36, 17, 10], [64, 24, 14, 14]]) { const y = up(x); g.beginPath(); g.moveTo(x - w, y + 14); g.lineTo(x + lean - 3, y - h); g.lineTo(x + lean + 5, y - h + 7); g.lineTo(x + w, y + 14); g.closePath(); const s = g.createLinearGradient(x - w, 0, x + w, 0); s.addColorStop(0, mix(art.back, '#ffffff', .42)); s.addColorStop(.45, mix(art.back, '#ffffff', .08)); s.addColorStop(1, mix(art.back, '#000000', .3)); g.fillStyle = s; g.fill(); edgeOf(g, art, 1.2); }
+      if (kind === 'saw') { g.fillStyle = mix(art.back, art.belly, .25); for (let i = 0; i < 8; i++) { const x = -102 + i * 15; g.beginPath(); g.moveTo(x + 2, up(x + 4) + 16 - i); g.lineTo(x - 13, 24 + i * 1.6); g.lineTo(x + 16, 27); g.closePath(); g.fill(); edgeOf(g, art, 1); } }
+      if (kind === 'cloud') { const puff = []; for (let i = 0; i < 11; i++) { const x = -88 + i * 17; puff.push([x, up(x) + 13 - (i % 2) * 7, 17 + (i * 7 % 5) * 1.7]); } blobs(g, puff.map(([x, y, r]) => [x, y, r + 1.6]), fade(mix(art.back, '#38506e', .45), .8)); blobs(g, puff, mix(art.belly, '#ffffff', .6)); }
+      dome(); g.fillStyle = skinOf(g, art, 20 - 82 * d, 58); g.fill();
       g.save(); g.clip(); gloss(g, 112, 200);
-      const plate = (x, y, rx, ry) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .5; g.lineTo(x + Math.cos(a) * rx, y + Math.sin(a) * ry); } g.closePath(); const f = g.createRadialGradient(x, y - ry * .2, 1, x, y, rx); f.addColorStop(0, fade(mix(art.belly, art.back, .25), .75)); f.addColorStop(1, fade(art.back, .35)); g.fillStyle = f; g.fill(); g.strokeStyle = fade(mix(art.back, '#050a0a', .65), .75); g.lineWidth = 2.4; g.stroke(); };
-      for (const [x, y, rx, ry] of [[-56, -28, 26, 18], [-12, -44, 28, 18], [36, -40, 27, 18], [70, -14, 22, 18], [-80, 2, 21, 17], [-36, -2, 27, 19], [12, -8, 27, 19], [54, 10, 24, 17]]) plate(x, y, rx, ry);
+      const dark = a => fade(mix(art.back, '#050a0a', .65), a), plate = (x, y, rx, ry) => { y = 20 + (y - 20) * d; ry *= d; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .5; g.lineTo(x + Math.cos(a) * rx, y + Math.sin(a) * ry); } g.closePath(); const f = g.createRadialGradient(x, y - ry * .2, 1, x, y, rx); f.addColorStop(0, fade(mix(art.belly, art.back, .25), .75)); f.addColorStop(1, fade(art.back, .35)); g.fillStyle = f; g.fill(); if (kind === 'saw') { g.strokeStyle = fade(mix(art.belly, '#ffffff', .1), .5); g.lineWidth = 1.6; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; g.beginPath(); g.moveTo(x + rx * .2, y); g.lineTo(x + Math.cos(a) * rx * .85, y + Math.sin(a) * ry * .85); g.stroke(); } } g.strokeStyle = dark(.75); g.lineWidth = 2.4; g.stroke(); };
+      if (kind === 'plates' || kind === 'saw') for (const [x, y, rx, ry] of [[-56, -28, 26, 18], [-12, -44, 28, 18], [36, -40, 27, 18], [70, -14, 22, 18], [-80, 2, 21, 17], [-36, -2, 27, 19], [12, -8, 27, 19], [54, 10, 24, 17]]) plate(x, y, rx, ry);
+      if (kind === 'ridge') for (let i = 0; i < 6; i++) { g.strokeStyle = i % 2 ? dark(.6) : fade(mix(art.back, '#ffffff', .3), .6); g.lineWidth = 3; const q = .12 + i * .15; g.beginPath(); for (let k = 0; k <= 24; k++) { const x = -98 + k * 8; g.lineTo(x, up(x) + (26 - up(x)) * q); } g.stroke(); }
+      if (kind === 'smooth') { g.strokeStyle = fade(mix(art.belly, '#ffffff', .15), .55); g.lineWidth = 7; g.beginPath(); for (let k = 0; k <= 24; k++) { const x = -98 + k * 8; g.lineTo(x, up(x) + 5); } g.stroke(); }
+      if (kind === 'rock' || kind === 'isle') { const r = seeded(art.back); g.strokeStyle = dark(.6); g.lineWidth = 2; for (let i = 0; i < 9; i++) { let x = -80 + i * 19, y = up(x) + 4; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) g.lineTo(x += (r() - .45) * 18, y += 8 + r() * 8); g.stroke(); } g.fillStyle = fade(art.mut ? art.fin : kind === 'isle' ? '#5c9a45' : '#6f8a4a', kind === 'isle' ? .95 : .75); g.beginPath(); g.moveTo(-104, -80); for (let k = 0; k <= 26; k++) { const x = -100 + k * 7.6; g.lineTo(x, up(x) + (kind === 'isle' ? 16 : 5) + Math.sin(k * 1.9) * 6 + r() * 5); } g.lineTo(100, -90); g.closePath(); g.fill(); }
+      if (kind === 'cloud') { g.strokeStyle = fade(mix(art.back, '#4a6a90', .3), .7); g.lineWidth = 3; g.lineCap = 'round'; for (const [x, y, r] of [[-50, -16, 16], [-8, -30, 20], [36, -14, 17], [-22, 6, 13], [62, 6, 12]]) { g.beginPath(); g.arc(x, y, r, 2.6, 6.6); g.arc(x + r * .3, y + 2, r * .45, 6.4, 9.6); g.stroke(); } }
+      if (kind === 'shard') { g.strokeStyle = fade(mix(art.belly, '#ff7a3c', .5), .85); g.lineWidth = 2.2; const r = seeded('shard'); for (let i = 0; i < 7; i++) { let x = -82 + i * 26, y = 26; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) g.lineTo(x += (r() - .5) * 26, y -= 10 + r() * 9); g.stroke(); } }
       g.fillStyle = fade(mix(art.back, '#050a0a', .35), .55); g.beginPath(); g.moveTo(-104, 16); g.quadraticCurveTo(-4, 34, 98, 12); g.lineTo(98, 24); g.quadraticCurveTo(-4, 46, -104, 26); g.fill();
-      if (art.mut) pattern(g, b, { ...art, mark: 'none' });
+      if (o.pat || art.mut) pattern(g, b, o.pat ? art : { ...art, mark: 'none' });
       g.restore();
-      g.beginPath(); g.moveTo(-100, 20); g.bezierCurveTo(-84, -40, -30, -64, 14, -62); g.bezierCurveTo(56, -58, 86, -30, 94, 16); g.quadraticCurveTo(-4, 40, -100, 20); g.closePath(); edgeOf(g, art, 1.8);
-      limb(66, 24, 92, 40, -.62); limb(-52, 26, 48, 28, -.36);
+      dome(); edgeOf(g, art, 1.8);
+      if (o.rim) { g.strokeStyle = art.mut ? art.fin : o.rim; g.lineWidth = 5; g.beginPath(); g.moveTo(-100, 20); g.quadraticCurveTo(-4, 41, 94, 16); g.stroke(); }
+      if (o.snake) wrap(true);
+      limb(66, 24, 92 * F, 40, -.62); limb(-52, 26, 48, 28, -.36);
     },
     ray(g, b, art) {
-      const { H } = b, wing = (s, dim) => {
-        g.beginPath(); g.moveTo(128, s * 7); g.bezierCurveTo(96, s * 26, 74, s * 44, 26, s * (dim ? 62 : 74)); g.quadraticCurveTo(38, s * 34, 4, s * 24); g.quadraticCurveTo(-28, s * 16, -50, s * 4); g.lineTo(-50, 0); g.lineTo(128, 0); g.closePath();
+      const o = art.form || {}, S = o.wing || 1, long = o.tail || 1, wing = (s, dim) => {
+        const w = (dim ? 62 : 74) * S; g.beginPath(); g.moveTo(128, s * 7);
+        if (o.round) { g.bezierCurveTo(118, s * w * .8, 60, s * w * 1.08, 8, s * w * .92); g.bezierCurveTo(-34, s * w * .7, -52, s * w * .3, -50, s * 4); }
+        else { g.bezierCurveTo(96, s * 26, 74, s * 44, 26, s * w); g.quadraticCurveTo(38, s * 34, 4, s * 24); g.quadraticCurveTo(-28, s * 16, -50, s * 4); }
+        g.lineTo(-50, 0); g.lineTo(128, 0); g.closePath();
       };
-      g.strokeStyle = mix(art.back, '#0a1112', .3); g.lineCap = 'round'; for (const [w, k] of [[7, .35], [4, .7], [2, 1]]) { g.lineWidth = w; g.beginPath(); g.moveTo(-46, 0); g.bezierCurveTo(-46 - 40 * k, 4, -46 - 66 * k, -10 * k, -46 - 104 * k, 8 * k); g.stroke(); }
-      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(120, s * 6); g.quadraticCurveTo(146, s * 8, 150, s * 20); g.quadraticCurveTo(134, s * 22, 116, s * 15); g.closePath(); g.fillStyle = mix(art.fin, '#ffffff', .1); g.fill(); edgeOf(g, art, 1.2); }
+      g.strokeStyle = mix(art.back, '#0a1112', .3); g.lineCap = 'round'; for (const [w, k] of [[7, .35], [4, .7], [2, 1]]) { g.lineWidth = w * (o.round ? 1.7 : 1); g.beginPath(); g.moveTo(-46, 0); g.bezierCurveTo(-46 - 40 * k * long, 4, -46 - 66 * k * long, -10 * k, -46 - 104 * k * long, 8 * k); g.stroke(); }
+      if (o.sting) { g.fillStyle = '#efe6cc'; g.beginPath(); g.moveTo(-78, -4); g.lineTo(-116, -15); g.lineTo(-86, 3); g.fill(); edgeOf(g, art, .9); }
+      if (o.horns !== false) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(120, s * 6); g.quadraticCurveTo(146, s * 8, 150, s * 20); g.quadraticCurveTo(134, s * 22, 116, s * 15); g.closePath(); g.fillStyle = mix(art.fin, '#ffffff', .1); g.fill(); edgeOf(g, art, 1.2); }
       for (const s of [-1, 1]) {
-        wing(s, s < 0); const f = g.createLinearGradient(0, 0, 0, s * 74); f.addColorStop(0, mix(art.back, art.belly, .12)); f.addColorStop(.6, art.back); f.addColorStop(1, mix(art.fin, '#0a1112', .15)); g.fillStyle = f; g.fill();
-        g.save(); g.clip(); pattern(g, b, art); g.strokeStyle = fade(mix(art.back, '#050a0a', .5), .3); g.lineWidth = 1.4; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(94 - i * 19, 0); g.quadraticCurveTo(76 - i * 13, s * 30, 40 - i * 7, s * 66); g.stroke(); } g.restore(); edgeOf(g, art, 1.4);
+        wing(s, s < 0); const f = g.createLinearGradient(0, 0, 0, s * 74 * S); f.addColorStop(0, mix(art.back, art.belly, .12)); f.addColorStop(.6, art.back); f.addColorStop(1, mix(art.fin, '#0a1112', .15)); g.fillStyle = f; g.fill();
+        g.save(); g.clip(); pattern(g, b, art); g.strokeStyle = fade(mix(art.back, '#050a0a', .5), .3); g.lineWidth = 1.4; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(94 - i * 19, 0); g.quadraticCurveTo(76 - i * 13, s * 30, 40 - i * 7, s * 66 * S); g.stroke(); } g.restore(); wing(s, s < 0); edgeOf(g, art, 1.4);
       }
-      g.beginPath(); g.moveTo(130, 0); g.bezierCurveTo(118, -20, 66, -21, -46, -5); g.lineTo(-46, 5); g.bezierCurveTo(66, 21, 118, 20, 130, 0); g.closePath(); g.fillStyle = skinOf(g, { ...art, belly: mix(art.back, art.belly, .3) }, -20, 20); g.fill(); g.save(); g.clip(); gloss(g, 40, 200); g.restore();
-      for (const s of [-1, 1]) { eye(g, 108, s * 14, 4.6, art.mut === 'albino'); g.strokeStyle = 'rgba(4,10,10,.4)'; g.lineWidth = 1.6; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(84 - i * 9, s * 9); g.lineTo(80 - i * 9, s * 17); g.stroke(); } }
+      const nose = o.beak ? 156 : 130;
+      g.beginPath(); g.moveTo(nose, 0); g.bezierCurveTo(118, o.beak ? -15 : -20, 66, -21, -46, -5); g.lineTo(-46, 5); g.bezierCurveTo(66, 21, 118, o.beak ? 15 : 20, nose, 0); g.closePath(); g.fillStyle = skinOf(g, { ...art, belly: mix(art.back, art.belly, .3) }, -20, 20); g.fill(); g.save(); g.clip(); gloss(g, 40, 200); g.restore(); if (o.beak) edgeOf(g, art, 1.2);
+      const ex = o.round ? 88 : 108; for (const s of [-1, 1]) { eye(g, ex, s * 14, 4.6, art.mut === 'albino'); g.strokeStyle = 'rgba(4,10,10,.4)'; g.lineWidth = 1.6; if (!o.round) for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(84 - i * 9, s * 9); g.lineTo(80 - i * 9, s * 17); g.stroke(); } }
     },
     whale(g, b, art) {
-      const { at, H, L } = b, [tx, ty] = at(1, 0);
+      const { at, H, L } = b, o = art.form || {}, [tx, ty] = at(1, 0), kin = o.kin, P = o.wing || 1, fl = o.fluke || 1;
+      if (o.veil) for (const [s, k] of [[-1, 1], [1, .8], [-1, .6]]) film(g, u => [tx + 16, ty - 8 + u * 16], u => [tx - (70 + 74 * Math.sin(u * 3.14) * k) * fl, ty + s * (8 + 52 * u * k) + Math.sin(u * 7) * 6], art.fin, { rays: 14, rand: b.rand }); // 비단처럼 늘어진 꼬리
       // 가로로 눕는 꼬리: 비스듬히 본 두 갈래
-      for (const s of [1, -1]) { g.beginPath(); g.moveTo(tx + 14, ty - 3); g.bezierCurveTo(tx - 8, ty - 6 * s, tx - 30, ty - 38 * s, tx - 56, ty - (s > 0 ? 42 : 26) * s); g.bezierCurveTo(tx - 48, ty - 16 * s, tx - 34, ty - 4 * s, tx - 24, ty); g.lineTo(tx + 12, ty + 5); g.closePath(); g.fillStyle = mix(art.fin, '#0a1112', s > 0 ? .3 : .05); g.fill(); edgeOf(g, art, 1.2); }
-      fin(g, b, -1, [.66, .75, .17, .7, 'sickle'], art.fin);
+      if (kin === 'basilo') { const [x, y] = at(.97, 0); for (const s of [1, -1]) { g.beginPath(); g.moveTo(x + 14, y); g.quadraticCurveTo(x - 10, y - 20 * s, x - 34, y - 24 * s); g.quadraticCurveTo(x - 26, y - 4 * s, x - 8, y + 4); g.closePath(); g.fillStyle = mix(art.fin, '#0a1112', s > 0 ? .3 : .05); g.fill(); edgeOf(g, art, 1.2); } }
+      else for (const s of [1, -1]) { g.beginPath(); g.moveTo(tx + 14, ty - 3); g.bezierCurveTo(tx - 8, ty - 6 * s, tx - 30 * fl, ty - 38 * s * fl, tx - 56 * fl, ty - (s > 0 ? 42 : 26) * s * fl); g.bezierCurveTo(tx - 48 * fl, ty - 16 * s, tx - 34, ty - 4 * s, tx - 24, ty); g.lineTo(tx + 12, ty + 5); g.closePath(); g.fillStyle = mix(art.fin, '#0a1112', s > 0 ? .3 : .05); g.fill(); edgeOf(g, art, 1.2); }
+      const [ft, fh] = kin === 'orca' ? [.42, .56] : kin === 'sperm' ? [.7, .1] : kin === 'narwhal' ? [.6, .05] : o.back || [.66, .17];
+      fin(g, b, -1, [ft, ft + .1 + fh * .12, [fh * .25, fh, fh * .72, .012].map(h => h * .42), kin === 'orca' ? .55 : .9], art.fin);
+      if (kin === 'sperm') for (let i = 0; i < 4; i++) { const [x, y] = at(.8 + i * .04, -.9); blobs(g, [[x, y, 4 - i * .6]], art.back); }
       if (art.extra === 'tusk') { const [x, y] = at(.01, .1); g.beginPath(); g.moveTo(x - 6, y - 5); g.lineTo(x + 84, y - 14); g.lineTo(x - 6, y + 4); g.closePath(); g.fillStyle = '#f2ead2'; g.fill(); edgeOf(g, art, 1.1); g.strokeStyle = 'rgba(120,100,60,.55)'; g.lineWidth = 1.2; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(x + 2 + i * 6, y - 5 - i * .7); g.lineTo(x + 6 + i * 6, y + 2 - i * .9); g.stroke(); } }
+      if (kin === 'sperm') { g.beginPath(); g.moveTo(...at(.02, .74)); g.quadraticCurveTo(...at(.16, 1.28), ...at(.3, .86)); g.lineTo(...at(.28, .5)); g.closePath(); g.fillStyle = mix(art.belly, art.back, .35); g.fill(); edgeOf(g, art, 1.3); g.fillStyle = '#f6f0dc'; for (let i = 0; i < 8; i++) { const [x, y] = at(.05 + i * .024, .84); g.beginPath(); g.moveTo(x - 3, y + 3); g.lineTo(x + 3, y + 3); g.lineTo(x, y - 6); g.fill(); } }
       outline(g, b); g.fillStyle = skinOf(g, art, -H * .52, H * .5); g.fill();
-      g.save(); g.clip(); pattern(g, b, art);
-      const white = g.createLinearGradient(0, -H * .1, 0, H * .5); white.addColorStop(0, fade(art.belly, 0)); white.addColorStop(.55, fade(art.belly, .92)); g.fillStyle = white; g.fillRect(-L, -H * .1, L * 2, H);
-      g.strokeStyle = fade(mix(art.back, '#0a1112', .4), .42); g.lineWidth = 1.5;
-      for (let i = 0; i < 8; i++) { g.beginPath(); for (let k = 0; k <= 12; k++) g.lineTo(...at(.03 + k / 12 * (.5 - i * .02), .3 + i * .09)); g.stroke(); }
+      g.save(); g.clip();
+      if (kin !== 'sperm' && kin !== 'orca') { const white = g.createLinearGradient(0, -H * .1, 0, H * .5); white.addColorStop(0, fade(art.belly, 0)); white.addColorStop(.55, fade(art.belly, .92)); g.fillStyle = white; g.fillRect(-L, -H * .1, L * 2, H); }
+      if (kin === 'orca') { g.fillStyle = art.belly; g.beginPath(); g.moveTo(...at(0, .42)); g.quadraticCurveTo(...at(.2, .34), ...at(.36, .66)); g.quadraticCurveTo(...at(.5, .72), ...at(.58, .3)); g.quadraticCurveTo(...at(.68, .1), ...at(.74, .34)); g.quadraticCurveTo(...at(.66, .7), ...at(.86, 1.1)); g.lineTo(...at(0, 1.3)); g.closePath(); g.fill(); g.fillStyle = fade(mix(art.back, '#ffffff', .5), .6); g.beginPath(); g.ellipse(...at(.6, -.72), 20, 7, .3, 0, TAU); g.fill(); }
+      pattern(g, b, o.pat || kin !== 'orca' ? art : { ...art, mark: 'none' });
+      if (o.grooves) { g.strokeStyle = fade(mix(art.back, '#0a1112', .4), .5); g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); for (let k = 0; k <= 12; k++) g.lineTo(...at(.02 + k / 12 * (.56 - i * .02), .28 + i * .085)); g.stroke(); } }
+      if (o.scars) { g.lineCap = 'round'; const r = seeded('scar'); for (let i = 0; i < 11; i++) { const [x, y] = at(.1 + r() * .7, -.7 + r() * 1.1), a = r() * 3, l = 10 + r() * 24; g.strokeStyle = fade(mix(art.back, '#5a6468', .55), .75); g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
+      if (o.scales) { g.strokeStyle = fade(mix(art.back, '#0a1626', .5), .5); g.lineWidth = 1.3; for (let j = 0; j < 12; j++) for (let i = 0; i < 34; i++) { const [x, y] = at(.26 + (i + (j % 2) * .5) / 34 * .72, -1 + j / 11 * 1.7); g.beginPath(); g.arc(x, y, 7, -1.2, 1.2); g.stroke(); } }
       gloss(g, H, L); g.restore(); outline(g, b); edgeOf(g, art, 1.5);
-      g.strokeStyle = 'rgba(4,10,10,.62)'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(...at(.004, .34)); g.quadraticCurveTo(...at(.12, .42), ...at(.215, .1)); g.stroke();
-      eye(g, ...at(.235, -.02), 4.6, art.mut === 'albino');
-      if (art.mark === 'patch') { g.fillStyle = '#f8fafa'; const [x, y] = at(.2, -.34); g.beginPath(); g.ellipse(x, y, 17, 7, .2, 0, TAU); g.fill(); }
-      paired(g, ...at(.36, .56), 74, -.62, 32, art.fin);
+      if (o.knobs) blobs(g, Array.from({ length: 9 }, (_, i) => [...at(.02 + i % 5 * .034, i < 5 ? -.62 : -.05), 2.6]), mix(art.back, '#ffffff', .25));
+      g.strokeStyle = 'rgba(4,10,10,.62)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      if (kin !== 'sperm') { g.beginPath(); g.moveTo(...at(.004, .34)); g.quadraticCurveTo(...at(.12, .42), ...at(.215, kin === 'orca' ? .22 : .1)); g.stroke(); }
+      if (kin === 'basilo') { g.fillStyle = '#f6f0dc'; for (let i = 0; i < 8; i++) { const [x, y] = at(.012 + i * .018, .4); g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.lineTo(x, y + (i % 2 ? -7 : 7)); g.fill(); } }
+      eye(g, ...at(kin === 'sperm' ? .27 : kin === 'basilo' ? .13 : kin === 'orca' ? .15 : .235, kin === 'sperm' ? .3 : -.02), 4.6 * (o.eye || 1), art.mut === 'albino', !art.mut && o.eyeC);
+      if (kin === 'orca') { g.fillStyle = '#f8fafa'; const [x, y] = at(.2, -.34); g.beginPath(); g.ellipse(x, y, 17, 7, .2, 0, TAU); g.fill(); }
+      if (P > 1.3) film(g, u => { const [x, y] = at(.32 + u * .1, .5); return [x, y]; }, u => { const [x, y] = at(.32, .5); return [x - (92 + 40 * u) * P * .72, y + (64 - 66 * u) * P * .72]; }, art.fin, { rays: 9, edge: o.edge && !art.mut && o.edge, rand: b.rand });
+      else paired(g, ...at(kin === 'basilo' ? .2 : .36, .56), (kin === 'basilo' ? 34 : kin === 'orca' ? 60 : 74) * P, -.62, kin === 'orca' ? 44 : 32, art.fin);
     },
     serpent(g, b, art) {
-      const { at, H } = b, N = 60, spine = [];
-      // 등을 따라 선 가시 지느러미
-      g.beginPath(); g.moveTo(...at(.1, -.9));
-      for (let i = 0; i <= 26; i++) { const t = .1 + i / 26 * .84, tall = 1 - i / 34; g.lineTo(...at(t, -1)); const [x, y] = at(Math.min(1, t + .026), -1); g.lineTo(x - 5, y - 20 * tall); }
-      g.lineTo(...at(.96, -.8)); g.closePath(); g.fillStyle = mix(art.fin, '#ffffff', .06); g.fill(); edgeOf(g, art, 1);
+      const { at, H } = b, o = art.form || {}, N = 60, crest = o.crest || 'spine', from = o.neck ? .02 : .1, flip = (t, s, dim) => { const [x, y] = at(t, .7); film(g, u => [x + 14 - u * 26, y], u => [x - (34 + u * 26) * s, y + (52 - u * 26) * s], dim ? mix(art.fin, '#0a1112', .35) : art.fin, { rays: 8, rand: b.rand }); };
+      for (const [t, s] of o.flips || []) { const [x, y] = at(t, .6); flip(t - .03, s * .8, true); void x; void y; }
+      if (o.wings) for (const dim of [true, false]) { const [x, y] = at(dim ? .27 : .31, -.6); for (let r = 2; r >= 0; r--) for (let i = 0; i < 9; i++) { const a = 2.72 - i * .15, l = (56 + r * 24) * (1 - i * .05) * o.wings, c = [art.fin, art.back, art.belly][r]; g.save(); g.translate(x - i * 2, y); g.rotate(-a); g.beginPath(); g.moveTo(0, -3); g.quadraticCurveTo(l * .6, -9, l, 0); g.quadraticCurveTo(l * .6, 8, 0, 3); g.closePath(); g.fillStyle = dim ? mix(c, '#0a1112', .32) : c; g.fill(); edgeOf(g, art, .9); g.restore(); } }
+      // 등을 따라 선 지느러미
+      if (crest === 'spine' || crest === 'sail') { const n = crest === 'sail' ? 40 : 26, high = crest === 'sail' ? 34 : 20; g.beginPath(); g.moveTo(...at(from, -.9)); for (let i = 0; i <= n; i++) { const t = from + i / n * .84, tall = crest === 'sail' ? Math.sin(Math.min(1, i / n * 1.04) * 3.0) : 1 - i / 34; g.lineTo(...at(t, -1)); const [x, y] = at(Math.min(1, t + .68 / n), -1); g.lineTo(x - 5, y - high * Math.max(.1, tall)); } g.lineTo(...at(.96, -.8)); g.closePath(); g.fillStyle = mix(art.fin, '#ffffff', .06); g.fill(); edgeOf(g, art, 1); }
+      if (crest === 'saw') for (let i = 0; i < 15; i++) { const t = from + i / 15 * .84, [x, y] = at(t, -.92), h = 27 * Math.sin((i + 2) / 17 * 3.1), w = 11; g.beginPath(); g.moveTo(x + w, y + 3); g.lineTo(x - 5, y - h); g.lineTo(x - w, y + 3); g.closePath(); g.fillStyle = i % 2 ? art.fin : mix(art.belly, art.back, .3); g.fill(); edgeOf(g, art, 1.1); }
+      if (crest === 'plume') for (let i = 32; i >= 0; i--) { const t = from - .02 + i / 32 * .88, [x, y] = at(t, -.8), l = 27 * (1 - i / 48), c = [art.fin, art.belly, art.back][i % 3]; g.save(); g.translate(x, y); g.rotate(.62 + .1 * (i % 2)); g.beginPath(); g.moveTo(5, 3); g.quadraticCurveTo(-l * .5, -11, -l * 1.3, -3); g.quadraticCurveTo(-l * .5, 5, 5, 3); g.closePath(); g.fillStyle = c; g.fill(); edgeOf(g, art, .8); g.restore(); }
       // 꼬리 지느러미
-      { const [x, y] = at(.97, 0); g.beginPath(); g.moveTo(x + 14, y); g.quadraticCurveTo(x - 8, y - 26, x - 30, y - 24); g.quadraticCurveTo(x - 16, y - 4, x - 32, y + 16); g.quadraticCurveTo(x - 6, y + 16, x + 14, y); g.closePath(); g.fillStyle = art.fin; g.fill(); edgeOf(g, art, 1.1); }
+      const [zx, zy] = at(.97, 0), tail = o.tail || 'fan';
+      if (tail === 'fan') { g.beginPath(); g.moveTo(zx + 14, zy); g.quadraticCurveTo(zx - 8, zy - 26, zx - 30, zy - 24); g.quadraticCurveTo(zx - 16, zy - 4, zx - 32, zy + 16); g.quadraticCurveTo(zx - 6, zy + 16, zx + 14, zy); g.closePath(); g.fillStyle = art.fin; g.fill(); edgeOf(g, art, 1.1); }
+      if (tail === 'fluke') { g.beginPath(); g.moveTo(zx + 22, zy - 4); g.quadraticCurveTo(zx - 6, zy - 14, zx - 24, zy - 30); g.quadraticCurveTo(zx - 18, zy, zx - 36, zy + 38); g.quadraticCurveTo(zx + 2, zy + 24, zx + 22, zy + 4); g.closePath(); g.fillStyle = art.fin; g.fill(); edgeOf(g, art, 1.2); }
+      if (tail === 'club') for (const [a, l] of [[2.3, 26], [3.14, 34], [-2.3, 26], [1.6, 17], [-1.6, 17]]) { g.beginPath(); g.moveTo(zx + 6, zy - 7); g.lineTo(zx + Math.cos(a) * l, zy + Math.sin(a) * l); g.lineTo(zx + 6, zy + 7); g.closePath(); g.fillStyle = mix(art.belly, art.back, .3); g.fill(); edgeOf(g, art, 1.1); }
+      if (tail === 'plume') for (let i = 0; i < 7; i++) { g.save(); g.translate(zx + 8, zy); g.rotate(-.62 + i * .2); g.beginPath(); g.moveTo(6, 0); g.quadraticCurveTo(-20, -8, -46 - (i % 2) * 9, 0); g.quadraticCurveTo(-20, 7, 6, 0); g.fillStyle = [art.fin, art.back, art.belly][i % 3]; g.fill(); edgeOf(g, art, .9); g.restore(); }
       outline(g, b); g.fillStyle = art.back; g.fill();
       g.save(); g.clip(); pattern(g, b, art);
-      // 배: 마디진 비늘판
+      // 배: 마디진 비늘판. 뱀이 아닌 것은 매끈하게
       g.beginPath(); for (let i = 0; i <= N; i++) g.lineTo(...at(i / N, .28)); for (let i = N; i >= 0; i--) g.lineTo(...at(i / N, 1.05)); g.closePath(); g.fillStyle = mix(art.belly, art.back, .08); g.fill();
-      g.strokeStyle = fade(mix(art.back, '#050a0a', .4), .5); g.lineWidth = 1.5; for (let i = 2; i < 46; i++) { g.beginPath(); g.moveTo(...at(i / 46, .28)); g.lineTo(...at(i / 46 + .008, 1)); g.stroke(); }
+      if (!o.smooth) { g.strokeStyle = fade(mix(art.back, '#050a0a', .4), .5); g.lineWidth = 1.5; for (let i = 2; i < 46; i++) { g.beginPath(); g.moveTo(...at(i / 46, .28)); g.lineTo(...at(i / 46 + .008, 1)); g.stroke(); } }
       for (const [k, w, c] of [[-.45, 7, 'rgba(255,255,255,.2)'], [.94, 8, 'rgba(0,10,12,.34)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i <= N; i++) g.lineTo(...at(i / N, k)); g.stroke(); }
       g.restore(); outline(g, b); edgeOf(g, art, 1.5);
+      for (const [t, s] of o.flips || []) flip(t, s);
       const [hx, hy] = at(.035, 0);
       if (art.extra === 'heads') for (const [dy, turn, bend] of [[-38, -.34, -40], [40, .5, 40]]) { // 목이 갈라진 머리 둘
         const [x, y] = at(.3, 0), ex = hx - 34, ey = hy + dy, side = [];
@@ -470,7 +419,7 @@
         g.beginPath(); for (const [px, py, w] of side) g.lineTo(px, py - w); for (const [px, py, w] of side.slice().reverse()) g.lineTo(px, py + w); g.closePath(); g.fillStyle = mix(art.back, '#0a1112', .15); g.fill(); edgeOf(g, art, 1.3);
         serpentHead(g, art, ex, ey, turn, .72);
       }
-      serpentHead(g, art, hx, hy, .1, 1);
+      serpentHead(g, art, hx, hy, o.turn === undefined ? .1 : o.turn, o.skull || 1);
     }
   };
   // 가로로 긴 눈동자
@@ -482,90 +431,78 @@
   function drawFish(g, name, art) {
     const b = bodyOf(name, art);
     if (BEAST[art.shape]) return BEAST[art.shape](g, b, art);
-    const { sh, L, H, at } = b, flat = art.shape === 'flat', finColor = art.fin;
-    tailFin(g, b, finColor);
-    for (const f of sh.back) fin(g, b, -1, f, finColor);
-    for (const f of sh.anal) fin(g, b, 1, f, finColor);
-    if (sh.finlets) for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
-      const [x, y] = at(.7 + i * .043, side);
-      g.fillStyle = finColor;
-      g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x - 5, y + side * 6); g.lineTo(x - 4, y); g.fill();
-    }
-    if (!flat && art.shape !== 'long' && art.shape !== 'ribbon') paired(g, ...at(sh.bill ? .34 : .47, .86), H * .3 + 5, .75, H * .2, finColor);
+    const { F, L, H, at, rand } = b, form = art.form || {}, flat = F.oneSide, red = art.mut === 'albino', look = key => ({ edge: form.edge && fade(Breed.ink(art, form.edge), .9), spots: form.finDots && fade(Breed.ink(art, form.finDots), .8), rand });
+    const back = dye(art, 'dorC'), tail = dye(art, 'tailC'), low = dye(art, 'anC'), arm_ = dye(art, 'pecC'), nose = at(0, 0), dark = mix(art.back, '#0a1112', .3);
+    tailFin(g, b, tail, look());
+    for (const f of F.anal) fin(g, b, 1, f, low, look());
+    for (const f of F.dorsal) fin(g, b, -1, f, back, look());
+    if (F.thread && F.dorsal[0]) { const [t0, t1, , lean] = F.dorsal[0], u = .16, [x, y] = at(t0 + (t1 - t0) * u, -1), h = finTall(F.dorsal[0], u) * U; trail(g, x - lean * h, y - h, F.thread * U, -10, back); }
+    if (F.adi) { const [x, y] = at(.84, -.95); g.fillStyle = mix(back, '#0c1514', .12); g.beginPath(); g.moveTo(x + 5, y + 2); g.quadraticCurveTo(x - 1, y - 10, x - 11, y - 9); g.quadraticCurveTo(x - 7, y - 3, x - 6, y + 2); g.closePath(); g.fill(); }
+    if (F.finlets) for (const side of [-1, 1]) for (let i = 0; i < 6; i++) { const [x, y] = at(.7 + i * .045, side); g.fillStyle = side < 0 ? back : low; g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x - 6, y + side * 7); g.lineTo(x - 4, y); g.fill(); }
+    // 배지느러미
+    const [hx, hy] = at(['trout', 'slim', 'tuna', 'pike', 'sturgeon', 'shark'].includes(F.name) ? .5 : .32, .88);
+    if (F.pel === 'thread') for (const k of [0, 1]) trail(g, hx - k * 5, hy, 62 + k * 16, 40 + k * 8, low);
+    else if (F.pel !== 'none' && !['long', 'ribbon'].includes(F.name)) paired(g, hx, hy, (F.name === 'shark' ? 30 : 17 + H * .16) * (F.pel > 0 ? F.pel : 1), .8, 10 + H * .1, low);
 
-    if (sh.bill) {
-      g.fillStyle = mix(art.back, '#0b1112', .25);
-      g.beginPath(); g.moveTo(L * .5 - 8, -5); g.lineTo(L * .5 + sh.bill, 1); g.lineTo(L * .5 - 8, 7); g.fill();
+    // 주둥이
+    if (F.snout) {
+      const [ry, , end, drop] = Breed.SNOUT[F.snout[0]] || Breed.SNOUT.cone, len = F.snout[1], from = .5 - .05 * SPAN, N = 14, pts = [], line = (u, side, list) => [(from + (.5 + len - from) * u) * U, (drop * u * u + side * Breed.taper(body(list, .05), ry, end, u)) * U];
+      const at_ = u => { const [x, y] = line(u, -1, F.top), [, z] = line(u, 1, F.bot); return [x, (y + z) / 2, (z - y) / 2]; };
+      for (let i = 0; i <= N; i++) pts.push(line(i / N, -1, F.top)); for (let i = N; i >= 0; i--) pts.push(line(i / N, 1, F.bot));
+      const s = g.createLinearGradient(0, -ry * U * 1.6, 0, ry * U * 1.6); s.addColorStop(0, mix(art.back, '#0a1112', .2)); s.addColorStop(.55, mix(art.back, art.belly, .35)); s.addColorStop(1, art.belly);
+      g.fillStyle = s; g.beginPath(); for (const p of pts) g.lineTo(...p); g.closePath(); g.fill(); g.strokeStyle = fade(dark, .6); g.lineWidth = 1.1; g.stroke();
+      if (F.snout[0] !== 'sword' && F.snout[0] !== 'paddle') { g.strokeStyle = 'rgba(4,10,10,.55)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 1; i <= N; i++) { const [x, y, r] = at_(i / N); g.lineTo(x, y + r * .25); } g.stroke(); }
+      if (F.snout[0] === 'saw' || F.snout[0] === 'needle' && F.mouth === 'fang') { g.fillStyle = '#f4ecd6'; for (let i = 2; i < 11; i++) { const [x, y, r] = at_(i / 11); for (const e of F.snout[0] === 'saw' ? [-1, 1] : [1]) { g.beginPath(); g.moveTo(x - 2.4, y + e * r * .9); g.lineTo(x + 2.4, y + e * r * .9); g.lineTo(x, y + e * (r * .9 + 5)); g.fill(); } } }
     }
-    if (sh.snout) {
-      const [, up] = at(.05, -1), [, low] = at(.06, 1), x = L * .5 - 13;
-      const skin = g.createLinearGradient(0, up, 0, low);
-      skin.addColorStop(.3, art.back); skin.addColorStop(1, art.belly);
-      g.fillStyle = skin;
-      g.beginPath(); g.moveTo(x, up); g.quadraticCurveTo(x + 24, up - 1, L * .5 + sh.snout, -5); g.quadraticCurveTo(x + 26, low - 3, x, low); g.fill();
-    }
+    if (F.horn) { const [x, y] = at(.07, -.92); g.fillStyle = mix(art.back, '#ffffff', .14); g.beginPath(); g.moveTo(x - 12, y + 4); g.quadraticCurveTo(x + 8, y - 6, x + F.horn * U, y - 3); g.quadraticCurveTo(x + 10, y + 5, x + 4, y + 12); g.closePath(); g.fill(); g.strokeStyle = fade(dark, .6); g.lineWidth = 1.2; g.stroke(); }
 
-    // 몸통: 등에서 배로 갈수록 밝게
+    // 몸통: 등에서 배로 갈수록 밝게. 옆면은 살짝 둥글게 빛난다
     outline(g, b);
-    const skin = g.createLinearGradient(0, -H * .54, 0, H * .5), side = mix(art.back, art.belly, .42);
-    skin.addColorStop(0, mix(art.back, '#0a1112', .22));
-    skin.addColorStop(.2, art.back);
-    skin.addColorStop(flat ? .8 : .5, flat ? art.back : side);
-    skin.addColorStop(flat ? 1 : .74, art.belly);
-    skin.addColorStop(1, mix(art.belly, '#26383a', .24));
-    g.fillStyle = skin;
-    g.fill();
-    g.save();
-    g.clip();
-    pattern(g, b, art);
-    // 윤기와 그늘
-    const shine = g.createLinearGradient(0, -H * .54, 0, H * .52);
-    for (const [k, c] of [[0, 'rgba(255,255,255,.10)'], [.1, 'rgba(255,255,255,.02)'], [.25, 'rgba(255,255,255,.26)'], [.4, 'rgba(255,255,255,.03)'], [.8, 'rgba(0,10,12,0)'], [1, 'rgba(0,10,12,.34)']]) shine.addColorStop(k, c);
-    g.fillStyle = shine;
-    g.fillRect(-L, -H, L * 2, H * 2);
+    const T = body(F.top, .4) * U, B = body(F.bot, .4) * U, skin = g.createLinearGradient(0, -T, 0, B), side = mix(art.back, art.belly, .42);
+    skin.addColorStop(0, mix(art.back, '#0a1112', .26)); skin.addColorStop(.2, art.back); skin.addColorStop(flat ? .8 : .5, flat ? art.back : side); skin.addColorStop(flat ? 1 : .74, art.belly); skin.addColorStop(1, mix(art.belly, '#26383a', .24));
+    g.fillStyle = skin; g.fill();
+    g.save(); g.clip();
     // 머리: 살짝 어둡고 비늘이 없다
-    const gill = .235, [gx] = at(gill, 0), [, gt] = at(gill, -.78), [, gb] = at(gill, .8), bow = H * .15;
-    g.beginPath();
-    g.moveTo(L, -H); g.lineTo(gx + bow * .2, -H); g.lineTo(gx, gt); g.quadraticCurveTo(gx - bow, (gt + gb) / 2, gx + 3, gb); g.lineTo(gx + 14, H); g.lineTo(L, H);
-    g.closePath();
-    const head = g.createLinearGradient(0, -H * .5, 0, H * .5);
-    head.addColorStop(0, mix(art.back, '#0a1112', .3)); head.addColorStop(.52, side); head.addColorStop(.86, art.belly);
-    g.globalAlpha = art.mark === 'patch' ? .25 : .72;
-    g.fillStyle = head;
-    g.fill();
-    g.globalAlpha = 1;
+    const gill = F.name === 'long' || F.name === 'ribbon' ? .13 : .235, [gx] = at(gill, 0), [, gt] = at(gill, -.78), [, gb] = at(gill, .8), bow = Math.min(18, H * .15);
+    if (F.slick < .7) scales(g, b, art, art.mark === 'scales');
+    g.beginPath(); g.moveTo(L, -U); g.lineTo(gx + bow * .2, -U); g.lineTo(gx, gt); g.quadraticCurveTo(gx - bow, (gt + gb) / 2, gx + 3, gb); g.lineTo(gx + 14, U); g.lineTo(L, U); g.closePath();
+    const head = g.createLinearGradient(0, -H * .5, 0, H * .5); head.addColorStop(0, mix(art.back, '#0a1112', .3)); head.addColorStop(.52, side); head.addColorStop(.86, art.belly);
+    g.globalAlpha = .72; g.fillStyle = head; g.fill(); g.globalAlpha = 1;
+    coat(g, b, art);
+    // 윤기와 그늘
+    const shine = g.createLinearGradient(0, -T, 0, B);
+    for (const [k, c] of [[0, 'rgba(255,255,255,.12)'], [.08, 'rgba(255,255,255,.02)'], [.2, 'rgba(255,255,255,.1)'], [.27, `rgba(255,255,255,${F.slick > .7 ? .36 : .27})`], [.36, 'rgba(255,255,255,.05)'], [.62, 'rgba(255,255,255,0)'], [.8, 'rgba(0,10,12,.05)'], [1, 'rgba(0,10,12,.4)']]) shine.addColorStop(k, c);
+    g.fillStyle = shine; g.fillRect(-U, -U, U * 2, U * 2);
+    const ends = g.createLinearGradient(at(1, 0)[0], 0, at(0, 0)[0], 0); for (const [k, c] of [[0, 'rgba(0,10,12,.3)'], [.22, 'rgba(0,10,12,0)'], [.9, 'rgba(0,10,12,0)'], [1, 'rgba(0,10,12,.22)']]) ends.addColorStop(k, c);
+    g.fillStyle = ends; g.fillRect(-U, -U, U * 2, U * 2);
     g.lineCap = 'round';
-    g.strokeStyle = 'rgba(5,12,12,.5)';
-    g.lineWidth = 2.2;
-    g.beginPath(); g.moveTo(gx, gt); g.quadraticCurveTo(gx - bow, (gt + gb) / 2, gx + 3, gb); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.2)';
-    g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(gx + 3, gt); g.quadraticCurveTo(gx - bow + 3, (gt + gb) / 2, gx + 6, gb); g.stroke();
-    g.restore();
-
-    outline(g, b);
-    g.strokeStyle = fade(mix(art.back, '#050a0a', .7), .6);
-    g.lineWidth = 1.3;
-    g.stroke();
-
-    // 앞지느러미, 입, 눈, 수염
-    if (art.shape !== 'ribbon') paired(g, ...at(.27, flat ? .1 : .42), H * .22 + 14, flat ? .1 : .42, H * .12 + 8, finColor);
-    const [mx, my] = at(.012, sh.snout ? .9 : .55);
-    g.strokeStyle = 'rgba(4,10,10,.62)';
-    g.lineWidth = 1.8;
-    g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - L * .035, my + H * .055, mx - L * (art.shape === 'catfish' ? .1 : .07), my + H * .045); g.stroke();
-    const [ex, ey] = at(sh.snout ? .06 : .105, -.38);
-    eye(g, ex, ey, sh.eye, art.mut === 'albino');
-    if (flat) eye(g, ...at(.17, -.62), sh.eye * .85, art.mut === 'albino');
-    for (let i = 0; i < (sh.barbel || 0); i++) {
-      const reach = [58, 40, 28][i], [bx, by] = at(sh.snout ? .02 : .025 + i * .03, .8);
-      g.strokeStyle = mix(art.back, '#0a0f0f', .1);
-      g.lineWidth = 2.2 - i * .4;
-      g.beginPath(); g.moveTo(bx, by);
-      if (i || sh.snout) g.quadraticCurveTo(bx + 4 - i * 6, by + 14, bx - 6 - i * 8 + (sh.snout ? 14 : 0), by + 20 + (sh.snout ? 0 : i * 2));
-      else g.bezierCurveTo(bx + 14, by - 4, bx + 18, by - reach * .5, bx + 6, by - reach * .72);
-      g.stroke();
+    for (let i = 0; i < F.gills; i++) { // 아가미. 상어는 다섯 줄
+      const x = gx - i * 7, y0 = F.gills > 1 ? gt * .5 : gt, y1 = F.gills > 1 ? gb * .75 : gb, w = F.gills > 1 ? 4 : bow;
+      g.strokeStyle = 'rgba(5,12,12,.52)'; g.lineWidth = F.gills > 1 ? 1.6 : 2.2; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x - w, (y0 + y1) / 2, x + 3, y1); g.stroke();
+      if (F.gills < 2) { g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + 3, y0); g.quadraticCurveTo(x - w + 3, (y0 + y1) / 2, x + 6, y1); g.stroke(); }
     }
+    face(g, b, F);
+    g.restore();
+    outline(g, b); g.strokeStyle = fade(mix(art.back, '#050a0a', .7), .62); g.lineWidth = 1.3; g.stroke();
+
+    // 온몸의 가시
+    if (F.spikes) { g.fillStyle = mix(art.belly, art.back, .35); g.strokeStyle = fade(dark, .6); g.lineWidth = .8; for (let i = 0; i < 46; i++) { const t = .1 + (i % 12) / 12 * .74 + (i % 3) * .02, k = -1 + Math.floor(i / 12) * .62 + (i % 2) * .14, [x, y] = at(t, clamp(k, -1, 1)), l = F.spikes * U * (.8 + rand() * .4), a = Math.abs(k) > .85 ? Math.sign(k) * 1.35 : k * .8; g.beginPath(); g.moveTo(x, y - 2.4); g.lineTo(x - l * Math.cos(a), y + l * Math.sin(a)); g.lineTo(x + 1, y + 2.4); g.closePath(); g.fill(); g.stroke(); } }
+    // 앞지느러미
+    const [pk, ps = 1] = F.pec, [px, py] = at(gill + .035, flat ? .1 : pk === 'low' ? .72 : .42), pl = (F.name === 'shark' ? 30 : 20 + H * .13) * ps;
+    if (pk === 'wing') film(g, u => [px - u * 12, py - 2 + u * 7], u => [px - U * (.42 - u * .27) * ps, py - U * (.14 - u * .2) * ps], arm_, { rays: 13, ...look() });
+    else if (pk === 'fan' || pk === 'low') film(g, u => [px - u * 4, py - 6 + u * 12], u => { const a = -1.05 + u * 2.3; return [px - Math.cos(a) * pl * 1.16, py + Math.sin(a) * pl * 1.02]; }, arm_, { rays: 13, ...look() });
+    else if (pk !== 'none' && F.name !== 'ribbon') paired(g, px, py, pl, flat ? .1 : F.name === 'shark' || F.name === 'tuna' || F.name === 'sword' ? .85 : .42, pl * .56, arm_);
+
+    if (F.mouth === 'fang') { g.fillStyle = '#fbf6e6'; for (const [t, k, s] of [[.012, .22, 1], [.04, .4, 1], [.072, .46, 1], [.1, .44, 1], [.028, .5, -1], [.06, .6, -1]]) { const [x, y] = at(t, k), l = clamp(H * .09, 4, 10); g.beginPath(); g.moveTo(x - 2, y - s); g.lineTo(x + 2, y - s); g.lineTo(x, y + s * l); g.fill(); } }
+    const [et, ev] = F.eye, [ex, ey] = at(et, -ev), er = Math.max(3.2, F.eye[2] * U * 1.42);
+    eye(g, ex, ey, er, red, !art.mut && form.eyeC);
+    if (flat) eye(g, ...at(et + .055, -.66), er * .88, red, !art.mut && form.eyeC);
+    for (const [t, len, i] of F.barbs) {
+      const [bx, by] = at(t, i ? .8 : .55), l = len * U;
+      g.strokeStyle = mix(art.back, '#0a0f0f', .1); g.lineWidth = 2.3 - i * .35; g.beginPath(); g.moveTo(bx, by);
+      if (!i && F.name === 'catfish') g.bezierCurveTo(bx + 16, by - 6, bx + 14, by - l * .5, bx + 2, by - l * .7); else g.quadraticCurveTo(bx + 5, by + l * .32, bx - l * (.3 + i * .16), by + l * (.5 - i * .06)); g.stroke();
+    }
+    if (F.lure) { const [x, y] = at(.1, -1), tx = nose[0] + 12, ty = y - .1 * U, c = Breed.ink(art, F.lure === true ? '#c8fff0' : F.lure); g.strokeStyle = mix(art.back, '#0a1112', .1); g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y + 3); g.quadraticCurveTo(x + 4, ty - 14, tx, ty); g.stroke(); const l = g.createRadialGradient(tx, ty, 1, tx, ty, 17); l.addColorStop(0, '#ffffff'); l.addColorStop(.25, c); l.addColorStop(1, fade(c, 0)); g.fillStyle = l; g.beginPath(); g.arc(tx, ty, 17, 0, TAU); g.fill(); }
   }
 
   const star = (g, x, y, r) => {
@@ -692,14 +629,14 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, width, height);
-    let k = width / 400, dx = 0, span = [0, 1];
+    let k = width / 400, dx = 0, dy = 0, span = [0, 1];
     if (thing.art) {
-      const [x0, x1] = reach(thing.name, thing.art);
-      dx = -(x0 + x1) / 2;
-      if (look.fill) k = Math.min(width * look.fill / (x1 - x0), height / 158);
+      const [x0, x1, y0, y1] = reach(thing.name, thing.art);
+      dx = -(x0 + x1) / 2; dy = -(y0 + y1) / 2;
+      k = Math.min(width * (look.fill || .92) / (x1 - x0), height * .97 / (y1 - y0), height / 118);
       span = [x0, x1].map(x => .5 + (x + dx) * k / width);
     }
-    const place = () => g.setTransform(k, 0, 0, k, width / 2 + dx * k, height / 2);
+    const place = () => g.setTransform(k, 0, 0, k, width / 2 + dx * k, height / 2 + dy * k);
     place();
     const art = thing.art && DATA.paint(thing.art, look.mut);
     if (art) {

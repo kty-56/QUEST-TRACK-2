@@ -659,7 +659,7 @@
     const pos = [], top = new THREE.ShapeGeometry(new THREE.Shape(line.map(([x, z]) => new THREE.Vector2(x, -z)))).toNonIndexed().attributes.position.array;
     for (let i = 0; i < top.length; i += 3) pos.push(top[i], y, -top[i + 1]);
     const cx = 4.3, cz = -5.5, low = line.map(([x, z]) => [x + (cx - x) * .035 + (rnd() - .5) * .1, -.1 - rnd() * .06, z + (cz - z) * .035]), deep = line.map(([x, z]) => [x + (cx - x) * .13, -.62, z + (cz - z) * .13]);
-    for (let i = 0; i < line.length - 1; i++) { const a = [line[i][0], y, line[i][1]], b = [line[i + 1][0], y, line[i + 1][1]]; for (const [p, q, r, s] of [[a, b, low[i], low[i + 1]], [low[i], low[i + 1], deep[i], deep[i + 1]]]) pos.push(...p, ...r, ...q, ...q, ...r, ...s); }
+    for (let i = 0, n = line.length; i < n; i++) { const j = (i + 1) % n, a = [line[i][0], y, line[i][1]], b = [line[j][0], y, line[j][1]]; for (const [p, q, r, s] of [[a, b, low[i], low[j]], [low[i], low[j], deep[i], deep[j]]]) pos.push(...p, ...q, ...r, ...q, ...s, ...r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     // 위를 보는 면이 뒤집혔으면 바로 세운다
     if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < top.length; i += 9) for (let k = 0; k < 3; k++) { const t = pos[i + 3 + k]; pos[i + 3 + k] = pos[i + 6 + k]; pos[i + 6 + k] = t; } g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); }

@@ -83,9 +83,12 @@
         uv += vec2(N.x, -N.z) * 0.09;
         refl = texture2D(mirror, clamp(uv, 0.002, 0.998)).rgb;
       } else { // 휴대폰: 하늘빛에 건너편 숲의 어두운 띠만 얹는다
-        refl = haze(normalize(vec3(R.x, abs(R.y) + 0.01, R.z)));
+        float up = abs(R.y);
+        refl = haze(normalize(vec3(R.x, up + 0.01, R.z)));
         float along = atan(R.x, -R.z) * 9.0, top = tall * (0.62 + 0.75 * noise(vec2(along, 3.0)) + 0.22 * noise(vec2(along * 6.0, 9.0)));
-        refl = mix(refl, wood, smoothstep(top, top * 0.72, abs(R.y)) * step(0.001, tall) * 0.86 * (1.0 - smoothstep(fogNear, fogFar, dist + 90.0) * 0.9));
+        vec3 bank = wood * (0.72 + 0.56 * noise(vec2(along * 5.0, up * 60.0 + 9.0))); // 나무 색을 그대로 얹으면 흙탕물로 보여서 물빛에 섞는다
+        if (tall < 1.0) bank = mix(deep * (1.0 - night * 0.55), bank, 0.42);
+        refl = mix(refl, bank, smoothstep(top * 1.25, top * 0.55, up) * step(0.001, tall) * 0.86 * (1.0 - smoothstep(fogNear, fogFar, dist + 90.0) * 0.9));
       }
       float depth = smoothstep(-3.4, clear, vWorld.z);
       vec3 tint = mix(shallow, deep, depth);

@@ -427,7 +427,7 @@ async function fish() {
   await a.until("__game.state().peers.length === 1");
 
   let seen = [];
-  for (let tries = 0; tries < 4; tries++) {
+  for (let tries = 0; tries < 5; tries++) {
     await a.key('Space', 'down'); await sleep(450);
     if (!tries) {
       check('누르고 있으면 힘이 모인다', (await a.state()).fishing.phase === 'charge', (await a.state()).fishing);
@@ -446,7 +446,7 @@ async function fish() {
     seen = await a.ev(autoplay(BY_KEY));
     const s = await a.state();
     if (s.fishing.phase === 'caught' && !s.fishing.fish.junk) break;
-    await sleep(400);
+    await sleep(700); // 놓친 뒤 0.45초는 버튼을 받지 않는다
   }
   const caughtState = await a.state();
   check('던지기 → 입질 → 당기기 → 잡기', caughtState.fishing.phase === 'caught', [seen, caughtState.fishing]);
@@ -552,6 +552,7 @@ async function phone() {
 
   await m.ev("document.getElementById('nick').value = '병식이'; __game.go('lake')");
   check('휴대폰: 채팅 서버 연결', await m.until('__game.state().online', 20000));
+  await m.until("__game.state().mode === 'field' && !document.getElementById('veil').classList.contains('on')", 8000); // 가림막이 덮고 있는 동안은 손가락을 받지 않는다
   check('조이스틱과 버튼이 보인다', await m.ev("['stick', 'btnFish', 'btnChat', 'btnEmote'].every(id => document.getElementById(id).offsetParent !== null)"));
 
   // 조이스틱으로 걷는 동안 다른 손가락으로 둘러본다
@@ -575,7 +576,11 @@ async function phone() {
   await m.shot('12-mobile-charge');
   await touch('touchEnd', []); await sleep(100);
   check('떼면 던진다', ['flying', 'waiting'].includes((await m.state()).fishing.phase), (await m.state()).fishing);
-  const caught = await m.ev(autoplay(BY_TOUCH));
+  let caught = await m.ev(autoplay(BY_TOUCH));
+  for (let i = 0; i < 3 && !caught.includes('caught'); i++) { // 놓치는 일도 있다. 다시 던진다
+    await sleep(700); await touch('touchStart', [f]); await sleep(450); await touch('touchEnd', []); await sleep(100);
+    caught = await m.ev(autoplay(BY_TOUCH));
+  }
   check('버튼으로 입질 → 당기기 → 잡기', has(caught, 'bite', 'reeling', 'caught'), caught);
   await sleep(500);
   await m.shot('13-mobile-catch');

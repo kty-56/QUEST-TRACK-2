@@ -129,8 +129,10 @@
         float turn = smoothstep(0.3, 0.7, abs(vNormal.x) / (abs(vNormal.x) + abs(vNormal.z) + 0.001)), wide = texture2D(vein, vec2(vAt.x + vAt.z, vAt.y * 2.0) * 0.0021).b;
         vec4 a = mix(skinAt(14.0, vAt.xy / 9.0), skinAt(14.0, vAt.zy / 9.0 + 0.4), turn), b = mix(skinAt(14.0, vAt.yx / 3.1), skinAt(14.0, vAt.yz / 3.1 + 0.3), turn);
         float h = ((a.a - 0.35) * 0.65 + (b.a - 0.35) * 0.35) * 1.54, hollow = 0.42 - h;
-        vec3 n = rough(normalize(vNormal), h, 0.9);
-        c = rock * a.rgb * 1.72 * (0.62 + dot(b.rgb, vec3(0.333)) * 0.68) * (0.78 + wide * 0.44) * vCol;
+        // 멀면 결이 점보다 작아 벽돌처럼 깨진다. 잔결은 지우고 세로로 흐르는 큰 결만 남긴다
+        float near_ = woodLine < -900.0 ? 1.0 : 1.0 - smoothstep(25.0, 80.0, distance(cameraPosition, vAt)), streak = texture2D(vein, vec2((vAt.x + vAt.z) * 0.011, vAt.y * 0.0016)).b;
+        vec3 n = rough(normalize(vNormal), h, 0.9 * near_);
+        c = rock * mix(vec3(0.58), a.rgb, 0.45 + 0.55 * near_) * 1.72 * (0.62 + mix(0.58, dot(b.rgb, vec3(0.333)), near_) * 0.68) * mix(0.5 + wide * 0.5 + streak * 0.5, 0.78 + wide * 0.44, near_) * vCol;
         c *= mix(vec3(1.0), vec3(0.34, 0.38, 0.34), smoothstep(1.5, 0.2, vAt.y + hollow * 1.6)); // 물에 젖는 밑동
         float tree = smoothstep(-0.03, 0.07, (woodLine - vAt.y) / 34.0 + hollow * 0.7 + (vNormal.y - 0.62) * 0.9);
         c = mix(c, texture2D(canopy, vAt.xz / 26.0 + vAt.y / 31.0).rgb * vCol, tree);
@@ -149,7 +151,7 @@
       #endif
       #ifdef MOLTEN
         c = molten(1.0 - abs(vUv.x), vUv.y * 0.006, vUv.x * 0.06 + 0.5) * (0.8 + heat * 0.35);
-        gl_FragColor = vec4(mix(c, vAir, vMelt * vMelt * 0.6), smoothstep(1.0, 0.8, abs(vUv.x)));
+        gl_FragColor = vec4(mix(c, vAir, vMelt * vMelt * 0.6), smoothstep(1.0, 0.7, abs(vUv.x) + texture2D(vein, vec2(vUv.y * 0.02 + vUv.x * 0.03, 0.3)).b * 0.3));
         return;
       #endif
       c = mix(c, vAir, vMelt);
@@ -378,7 +380,7 @@
   // ---- 산 ----
   // 실제 산맥을 고도 자료로 떠서 구운 그림(assets/world/peaks-*.webp)을 멀리 둥글게 두른다. top 은 그림 맨 위의 높이각(도)
   // 그림의 위 반은 색과 비침, 아래 반은 법선(오른쪽, 우리 쪽)과 용암과 거리
-  function skyline({ lamp, crag, heat }, id, top) {
+  function skyline({ lamp, crag, heat, cfg }, id, top) {
     const R = 400, low = -1.6, across = 96, up = 7, pos = [], uv = [], idx = [];
     for (let i = 0; i <= across; i++) for (let j = 0; j <= up; j++) {
       const a = (i / across * 2 - 1) * PI, e = mix(low, top, j / up) * PI / 180;
@@ -386,26 +388,30 @@
       if (i < across && j < up) { const k = i * (up + 1) + j; idx.push(k, k + up + 1, k + 1, k + 1, k + up + 1, k + up + 2); }
     }
     const map = Stuff.get('peaks-' + id), m = new THREE.ShaderMaterial({
-      uniforms: Object.assign({}, lamp, { map: { value: map }, time: Props.wind, heat, grain: Sky.grain }, crag && { vein: crag }), side: THREE.DoubleSide, transparent: true, depthWrite: false,
+      uniforms: Object.assign({}, lamp, { map: { value: map }, time: Props.wind, heat, grain: Sky.grain, mute: { value: cfg.far.mute || 0 } }, crag && { vein: crag }), side: THREE.DoubleSide, transparent: true, depthWrite: false,
       vertexShader: `${Sky.AIR} uniform vec3 gloom; uniform float grey; varying vec2 vUv; varying vec3 vAir, vOut;
         void main() {
           vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vec3 d = normalize(w.xyz - cameraPosition);
           vAir = mix(haze(d), gloom, grey * smoothstep(0.0, 0.2, d.y)); vOut = vec3(position.x, 0.0, position.z);
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
-      fragmentShader: `${LIGHT} uniform sampler2D map, vein, grain; uniform float time, heat, fogNear, fogFar; varying vec2 vUv; varying vec3 vAir, vOut;
+      fragmentShader: `${LIGHT} uniform sampler2D map, vein, grain; uniform float time, heat, fogNear, fogFar, mute; varying vec2 vUv; varying vec3 vAir, vOut;
         void main() {
           vec4 c = texture2D(map, vec2(vUv.x, min(vUv.y, 0.995) * 0.5)), g = texture2D(map, vec2(vUv.x, 0.5 + max(vUv.y, 0.005) * 0.5));
           if (c.a < 0.02) discard;
           vec2 q = g.rg * 2.0 - 1.0; vec3 o = normalize(vOut), n = vec3(-o.z, 0.0, o.x) * q.x - o * q.y; n.y = sqrt(max(0.02, 1.0 - dot(q, q)));
           float cloud = smoothstep(0.34, 0.6, texture2D(grain, vec2(vUv.x * 2.6 + time * 0.0011, g.a * 0.7 + vUv.y * 0.25)).b); // 구름 그늘이 비탈을 지나간다
-          vec3 lit = c.rgb * (light(n, side) - sunLight * max(0.0, dot(n, side) * 0.82 + 0.18) * cloud * 0.42);
+          vec3 hue = mix(c.rgb, vec3(dot(c.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.02, 1.0, 0.95), mute); // 얼룩덜룩한 산은 색을 눌러 멀어 보이게
+          vec3 lit = hue * (light(n, side) - sunLight * max(0.0, dot(n, side) * 0.82 + 0.18) * cloud * 0.42);
           float far = 140.0 + 330.0 * g.a, melt = 1.0 - exp(-pow(far / 560.0, 1.3)) * (1.0 - 0.96 * smoothstep(fogNear, fogFar * 1.45, far));
           lit = mix(lit, vAir, melt);
           #ifdef LAVA
             float flow = texture2D(vein, vec2(vUv.x * 60.0, vUv.y * 5.0 - time * 0.006)).b * 0.75 + texture2D(vein, vec2(vUv.x * 130.0, vUv.y * 11.0 - time * 0.011)).b * 0.55;
-            vec3 fire = mix(vec3(0.42, 0.05, 0.02), mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.74, 0.26), smoothstep(0.3, 0.75, flow)), smoothstep(0.05, 0.7, g.b * (0.55 + flow)));
-            lit = mix(lit, fire * (0.9 + heat * 0.35), smoothstep(0.12, 0.5, g.b) * (1.0 - melt * 0.35)) + vec3(0.9, 0.2, 0.04) * smoothstep(0.0, 0.4, g.b) * heat * 0.4;
+            float crust = texture2D(grain, vec2(vUv.x * 22.0, vUv.y * 0.9)).b * 0.6 + texture2D(grain, vec2(vUv.x * 44.0 + 0.3, vUv.y * 2.1)).b * 0.4; // 식어서 검게 굳은 자리
+            float arm = smoothstep(0.4738, 0.4748, vUv.x) * smoothstep(0.36, 0.39, vUv.y), leg = smoothstep(0.4570, 0.4590, vUv.x) * (1.0 - smoothstep(0.4698, 0.4712, vUv.x)) * smoothstep(0.40, 0.43, vUv.y);
+            float live = g.b * (1.0 - arm) * (1.0 - leg) * smoothstep(0.17, 0.30, vUv.y + (crust - 0.5) * 0.12) * smoothstep(0.24, 0.56, crust);
+            vec3 fire = mix(vec3(0.42, 0.05, 0.02), mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.74, 0.26), smoothstep(0.3, 0.75, flow)), smoothstep(0.05, 0.7, live * (0.55 + flow)));
+            lit = mix(lit, fire * (0.9 + heat * 0.35), smoothstep(0.12, 0.5, live) * (1.0 - melt * 0.35)) + vec3(0.9, 0.2, 0.04) * smoothstep(0.0, 0.4, live) * heat * 0.4;
           #endif
           gl_FragColor = vec4(lit, c.a);
         }`
@@ -452,10 +458,10 @@
 
     // 땅: 물가의 모래와 자갈, 풀밭, 나무 밑의 어두운 흙
     const ds = f.bare ? [-34, -20, -8, 0, 8, 20, 36, 56, 84, 112] : [-4, -1.4, -.3, .5, 1.6, 3.2, 6, 10, 16, 26, 38, 54, 74, 96, 118], n = low ? 110 : 230;
-    const pos = [], col = [], index = [], sand = tone(cfg.sand, .8), grass = tone(cfg.grass[1], .9), floor = snow ? grass : cfg.desert ? tone(cfg.sand, .96) : blend(tone(cfg.grass[1], .4), tone(kindTone(cfg), .8), .5);
+    const pos = [], col = [], index = [], sand = f.bare ? tone(cfg.floor.field[2]) : tone(cfg.sand, .8), grass = tone(cfg.grass[1], .9), floor = snow ? grass : cfg.desert ? tone(cfg.sand, .96) : blend(tone(cfg.grass[1], .4), tone(kindTone(cfg), .8), .5);
     for (let i = 0; i <= n; i++) ds.forEach((d, j) => {
       const a = (i / n * 2 - 1) * SPAN, [x, y, z] = spot(a, d), v = .85 + noise(x * .3, z * .3) * .3;
-      const c = blend(blend(d < .3 ? sand.map(v => v * .66) : sand, grass, step(.8, 3.6, d + (noise(a * 60, 3) - .5) * 3)), floor, step(4, cfg.desert ? 7 : 10, d));
+      const c = blend(blend(d < .3 && !f.bare ? sand.map(v => v * .66) : sand, grass, step(.8, 3.6, d + (noise(a * 60, 3) - .5) * 3)), floor, step(4, cfg.desert ? 7 : 10, d));
       pos.push(x, y, z); col.push(...c.map(k => k * v));
       if (i < n && j < ds.length - 1) { const p = i * ds.length + j, q = p + ds.length; index.push(p, q, p + 1, q, q + 1, p + 1); }
     });
@@ -501,7 +507,7 @@
     if (f.vent) { // 산에서 호수로 흘러드는 용암
       const p = [], uv = [], c = [], idx = [], n = 46;
       for (let i = 0; i <= n; i++) {
-        const d = 104 - i / n * 105, a = f.vent[0] * PI / 180 + (noise(i * .075, 5.5) - .5) * .07 * step(-8, 40, d) + .012, w = (1.5 + noise(i * .3, 2.2) * 1.6 + step(24, 0, d) * 2.2) / f.shore;
+        const d = 104 - i / n * 105, a = f.vent[0] * PI / 180 + (noise(i * .075, 5.5) - .5) * .07 * step(-8, 40, d) + .012, w = (1.2 + noise(i * .3, 2.2) * 1.1 + step(16, 0, d) * 1.1) / f.shore;
         for (const s of [-1, 0, 1]) { const [x, y, z] = spot(a + s * w, d); p.push(x, Math.max(y, -.1) + (s ? .15 : .75), z); uv.push(s, d); c.push(1, 1, 1); }
         if (i < n) for (const k of [i * 3, i * 3 + 1]) idx.push(k, k + 1, k + 3, k + 1, k + 4, k + 3);
       }
@@ -1061,7 +1067,7 @@
       list.push(cloth(n, m, (a, b) => hull(mix(u0, u1, a), b * 2 - 1), (a, b) => { const u = mix(u0, u1, a), row = Math.floor(b * m * .999), rag = noise(row * 3.7, 2) * .16, edge = tear > 0 ? u1 - rag : u0 + rag; if ((tear > 0 ? u > edge : u < edge) || (noise(u * 26 + 7, row * .55 + 3) > .74 && b > .08 && b < .92)) return null; const band = Math.abs(b - .5) > .39 ? 1.3 : 1; return tone(wood(row * 7), (.95 + noise(u * 60, row) * .55) * band); }, SKINS.board));
       for (let u = u0 + .015; u < u1 - .01; u += .036) for (let k = -9; k < 9; k++) { const a = hull(u, k / 9.4, .16), b = hull(u, (k + 1) / 9.4, .16); list.push(P.limb(a, b, .13, .13, '#3a2d20', 5)[0]); }
       list.push(cloth(Math.round(n * .8), 9, (a, b) => { const u = mix(u0, u1, a), w = beam(u) * .95; return [(u - .5) * L, sheer(u) - .9, (b * 2 - 1) * w]; }, (a, b) => { const u = mix(u0, u1, a), row = Math.floor(b * 9); return (tear > 0 ? u > u1 - .05 - noise(row, 7) * .1 : u < u0 + .05 + noise(row, 7) * .1) || noise(u * 40, row * 1.3) > .8 ? null : tone('#6a563e', .9 + noise(row * 3, u * 9) * .5); }, SKINS.board));
-      for (const s of [-1, 1]) for (let u = u0 + .02; u < u1 - .03; u += .012) if (noise(u * 80, s + 4) > .22) { const p = hull(u, s); list.push(P.part(P.box(.1, .75, .1), '#4d3b2a', p[0], p[1] + .35, p[2])); }
+      for (const s of [-1, 1]) { const rag = noise((s < 0 ? 0 : m - 1) * 3.7, 2) * .16; for (let u = u0 + .02; u < u1 - .03; u += .012) if ((tear > 0 ? u < u1 - rag : u > u0 + rag) && noise(u * 80, s + 4) > .22) { const p = hull(u, s); list.push(P.part(P.box(.1, .75, .1), '#4d3b2a', p[0], p[1] + .35, p[2])); } }
       return list;
     };
     const mast = (x, y, h, r, yards, lean = 0) => {
@@ -1069,7 +1075,7 @@
       for (const [k, wide, sail] of yards) { const Y = y + h * k; list.push(P.part(P.cyl(.09, .09, wide, 7), '#4a3a28', x + .3, Y, 0, PI / 2 + lean, 0, 0)); if (sail) list.push(cloth(low ? 14 : 26, low ? 12 : 22, (a, b) => { const w = (a - .5) * wide * (.94 + b * .08); return [x + .35 + Math.sin(b * 2.7) * 1.15 * (1 - Math.pow(a * 2 - 1, 2) * .5), Y - b * sail - Math.sin(a * PI) * .3 * b, w + (Y - y) * 0 + Math.tan(lean) * 0]; }, (a, b) => (noise(a * 7 + x, b * 6 + k * 9) > .69 || b > .72 + noise(a * 11 + k * 5, 3) * .42 || (Math.abs(a - .62) < .02 + b * .05 && b > .3) ? null : tone('#b9ae97', .62 + noise(a * 15, b * 13) * .5 - Math.abs(a - .5) * .2)), SKINS.cloth)); }
       return list;
     };
-    const rope = (a, b) => P.limb(a, b, .025, .025, '#2f2820', 4)[0];
+    const rope = (a, b) => P.limb(a, b, .055, .055, '#2f2820', 4)[0];
     // 고물 쪽: 뒤가 들려 창이 보인다
     const stern = half(0, .56, 1), panes = [];
     stern.push(P.part(P.box(8.4, 2.6, 7.6), '#57432f', -12.7, 4.2), P.part(P.box(6.2, 2.3, 7), '#4f3c2a', -13.9, 6.5), P.part(P.box(9, .3, 8.2), '#6f5a41', -12.6, 5.6), P.part(P.box(6.8, .3, 7.6), '#6f5a41', -13.8, 7.75), P.part(P.box(.4, .34, 8.4), '#a07c3e', -17, 5.5), P.part(P.box(.4, .34, 7.8), '#a07c3e', -17.05, 7.7));

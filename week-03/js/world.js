@@ -17,7 +17,7 @@
       wood: [['maple', .3, '#b5682c', '#9c4428', '#c0903a'], ['maple', .22, '#bd8a34', '#a87a2e', '#8a8238'], ['birch', .16, '#b89a3c'], ['oak', .12, '#7a7a38', '#8f7c34'], ['fir', .2, '#37472c'], ['bush', .1, '#8f6a30', '#7a6a34']], tall: 1.1,
       water: { deep: '#1f525a', shallow: '#5da393', amp: .03, flow: [.75, .05] },
       grass: ['#8f9a45', '#7d8a38', '#aaa64e'], sand: '#bfae8a', bed: '#4a5646',
-      far: { top: 23.71, shore: 96, lift: 5, bare: true, hills: [4, 12], gap: [13, 15], vista: [6, 13], seed: 4 },
+      far: { top: 23.71, shore: 96, lift: 5, bare: true, hills: [4, 12], gap: [13, 15], vista: [6, 13], seed: 4, mute: .55 },
       reeds: 70, lilies: 0, trees: 330, boat: '#8a4f3a', farBank: true, stones: 26, bridge: true, litter: ['#d9822b', '#c04a2c', '#e0b840', '#b8652a']
     },
     reservoir: {
@@ -161,7 +161,7 @@
   let target = { x: 0, z: -12 }, hookDist = 10, phase = 'idle', foe = null, trophy = null;
   let drops, sparks, trail, rings = [], crowns = [], drifts = [], storm, flies, birds, butterflies, shadows = [], lurker, litter, smoke = [], smokeAt = [], schools = [], plume = null, papers = null, halos = null;
   let fires = [], ember, lamps = [], lampSpots = [], glow_ = null, spins = [], beam, floaters = [], crewAt = null, leapers = [], nextLeap = 3;
-  let post = null, frames = 0, scale = 1, mist = [], skyState;
+  let post = null, frames = 0, scale = 1, stale = true, mist = [], skyState;
   let swarm = null, guide = null, called = { school: null, beacon: null }, thrown = false, aimAt = null; // called: 밖에서 켜 둔 표시
   const flightFrom = new THREE.Vector3(), flash = new THREE.Color(0, 0, 0), plain = { value: 0 }, hidden = [];
   const peers = new Map();
@@ -313,19 +313,20 @@
       floaters.push({ o: s, y: 0, roll: .06, k: .8, drift: 1 });
     }
     if (cfg.stones) {
-      const stones = [], foam = new THREE.MeshLambertMaterial({ map: ART.foam(), transparent: true, opacity: .55, depthWrite: false });
+      const stones = [], foam = new THREE.MeshLambertMaterial({ map: ART.foam(), transparent: true, opacity: .35, depthWrite: false });
       for (let i = 0; i < cfg.stones; i++) {
         const x = (rnd() < .5 ? -1 : 1) * (9 + rnd() * 30), z = -9 - rnd() * 24, s = .35 + rnd() * .9;
         stones.push({ x, y: 0, z, s, ry: rnd() * 7 });
+        rocky.push([x, z, s]);
+        if (z < -15) continue; // 먼 돌의 거품은 흰 점선으로만 보인다
         const ring = new THREE.Mesh(new THREE.PlaneGeometry(s * 3, s * 3), foam);
         ring.rotation.x = -PI / 2;
-        rocky.push([x, z, s]);
         ring.position.set(x + s * .2, .05, z);
         ring.scale.x = 1.25;
         ring.renderOrder = 1;
         scene.add(ring);
       }
-      scene.add(P.scatter(P.rock(), P.lit(), stones));
+      scene.add(Rocks.scatter(stones.map(o => Object.assign(o, { y: -.06, h: .85, c: new THREE.Color(.95, .94, .9) })), { near: 24, slices: 4, shadow: false, low: quality === 'low' }));
     }
     if (cfg.bridge) {
       const b = P.bridge(38);
@@ -1038,8 +1039,38 @@
   // ---- 내 찌와 물고기 ----
   const fishLength = fish => (fish && fish.cm ? clamp(.52 + fish.cm / 100 * .95, .55, 3) : .55);
   const artOf = fish => { const k = fish && Object.values(DATA.fish).flat().find(k => k.name === fish.name); return k && DATA.paint(k.art, fish.mut); };
+  // 물고기 몸은 한 번만 만든다. 기다리는 동안 물속에 아주 작게 미리 그려 두고, 물 때와 들어 올릴 때 그대로 쓴다. 그래야 그 순간에 멈칫하지 않는다
+  let spare = null;
+  const tagOf = fish => fish && [fish.name, fish.mut || '', fish.shiny ? 1 : 0].join();
+  function keepBody(tag, g) {
+    if (spare) Props.dispose(spare.g);
+    spare = { tag, g };
+  }
+  function ready(fish) {
+    const art = artOf(fish), tag = tagOf(fish);
+    if (spare && spare.tag === tag) return;
+    if (art && (Breed.BODY[art.shape] || (art.form || {}).pat)) later(.25, () => { Breed.skin(art); });
+    later(.4, () => {
+      if (phase !== 'waiting' || (spare && spare.tag === tag)) return;
+      const g = modelOf(fish, .002);
+      g.position.set(target.x, -.4, target.z);
+      g.traverse(o => { o.frustumCulled = false; });
+      scene.add(g);
+      keepBody(tag, g);
+    });
+  }
   function modelOf(fish, length) {
     const art = artOf(fish);
+    if (spare && spare.tag === tagOf(fish)) {
+      const { g } = spare, u = g.userData.skin;
+      spare = null;
+      g.scale.setScalar(art ? length : length * .8);
+      g.position.set(0, 0, 0);
+      g.rotation.set(0, 0, 0);
+      g.traverse(o => { o.frustumCulled = true; });
+      if (u) { u.uSwim.value = 1; u.uPhase.value = u.uBend.value = 0; u.uRim.value.setScalar(0); }
+      return g;
+    }
     if (art) return Props.fish3d(art, length, fish.shiny);
     const junk = fish && DATA.junk.find(j => j.name === fish.name);
     return Props.junk3d(junk ? junk.shape : 'boot', length * .8);
@@ -1057,7 +1088,7 @@
     g.rotation.order = 'YZX';
     scene.add(g);
     const dx = target.x - c.x, dz = target.z - c.z, d = Math.hypot(dx, dz) || 1;
-    foe = { g, len, junk: !artOf(fish), x: b.x, y: -.3, z: b.z, yaw: 0, roll: 0, pitch: 0, lat: 0, v: 0, y: -.3, tilt: Math.random() < .5 ? -1 : 1, speed: 0, ph: 0, spray: 0, was: 0, dx: dx / d, dz: dz / d, nx: c.x + dx * .1, nz: Math.min(-5.3, c.z - 2.6) };
+    foe = { g, len, tag: tagOf(fish), junk: !artOf(fish), x: b.x, y: -.3, z: b.z, yaw: 0, roll: 0, pitch: 0, lat: 0, v: 0, y: -.3, tilt: Math.random() < .5 ? -1 : 1, speed: 0, ph: 0, spray: 0, was: 0, dx: dx / d, dz: dz / d, nx: c.x + dx * .1, nz: Math.min(-5.3, c.z - 2.6) };
   }
 
   function fight(f, dt) {
@@ -1270,7 +1301,7 @@
   function event(name, f) {
     const b = bobber.position;
     if (name === 'cast') { target = aim(f.dist); thrown = true; if (trophy) putAway(); }
-    else if (name === 'land') { splash(target.x, target.z, .9); b.set(target.x, 0, target.z); bobAt.y = -.45; bobAt.v = -1.5; ring(target.x, target.z, .6, .7); }
+    else if (name === 'land') { splash(target.x, target.z, .9); b.set(target.x, 0, target.z); bobAt.y = -.45; bobAt.v = -1.5; ring(target.x, target.z, .6, .7); ready(f.fish); }
     else if (name === 'nibble') { splash(b.x, b.z, .16); ring(b.x, b.z, .34); }
     else if (name === 'bite') { splash(b.x, b.z, .75); ring(b.x, b.z, .9); shake = .2; flex.kick = .4; }
     else if (name === 'hook') { hookDist = Math.max(1, f.dist); splash(b.x, b.z, 1.05); shake = .32; }
@@ -1279,7 +1310,7 @@
     else if (name === 'dodge') { shimmer(foe ? A.set(foe.x, .4, foe.z) : b, 16, '#9fe8ff', .9, 1.2); flex.kick = -.4; }
     else if (name === 'tired') { splash(b.x, b.z, .6); flex.kick = -.3; }
     else if (name === 'tease') { bobAt.v += 1.5; flex.kick = .32; water.ripple(b.x, b.z, .55); ring(b.x, b.z, .42); spray(b.x, .05, b.z, 5, 1, .5, .03); hand.rx += .07; }
-    else if (name === 'spook' || name === 'early') { splash(b.x, b.z, name === 'early' ? .5 : .35); hand.rx += .1; Object.assign(lurker, { of: false, yaw: lurker.yaw + PI, x: lurker.x + Math.cos(lurker.yaw + PI) * 1.4, z: lurker.z - Math.sin(lurker.yaw + PI) * 1.4 }); }
+    else if (name === 'spook' || name === 'early') { if (name === 'early') ready(f.fish); splash(b.x, b.z, name === 'early' ? .5 : .35); hand.rx += .1; Object.assign(lurker, { of: false, yaw: lurker.yaw + PI, x: lurker.x + Math.cos(lurker.yaw + PI) * 1.4, z: lurker.z - Math.sin(lurker.yaw + PI) * 1.4 }); }
     else if (name === 'snap') {
       splash(b.x, b.z, .8); shake = .55; flex.kick = -1.2;
       ropeMode = 'loose'; ropeLen = 2.4; ropeFresh = false;
@@ -1654,6 +1685,7 @@
   function caught(fish) {
     if (trophy) endTrophy();
     const tier = tierOf(fish), from = foe ? new THREE.Vector3(foe.x, -.2, foe.z) : bobber.position.clone();
+    if (foe && foe.tag === tagOf(fish)) { keepBody(foe.tag, foe.g); foe = null; } // 줄 끝에 있던 그 몸을 그대로 들어 올린다
     release(false);
     trail.clear();
     const cm = realCm(fish), big = !fish.junk && cm > 105, color = colorOf(fish);
@@ -2117,6 +2149,7 @@
     baseFov = camera.aspect < 1 ? 84 : 68;
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
+    stale = true;
   }
 
   // 이 장소가 쓰는 사진 재료. [이름, 이어 붙이는 무늬인지]
@@ -2158,7 +2191,7 @@
     leapers = [];
     called = { school: null, beacon: null };
     thrown = false;
-    trophy = foe = null;
+    trophy = foe = spare = null;
     acts = [];
     nextBolt = bolt = 0;
     nextLeap = clock + 2;
@@ -2500,6 +2533,7 @@
 
   function render() {
     if (!scene) return;
+    stale = false;
     if (raw) rehearse();
     draw(false);
     if (waiting.length && frames > 5) for (const done of waiting.splice(0)) done();
@@ -2559,7 +2593,8 @@
     },
     // 그리는 해상도(1 이 그 화질의 제 해상도). 빠르기에 맞춰 pace.js 가 정한다
     get fine() { return scale; },
-    set fine(k) { if (k === scale) return; scale = k; if (scene) resize(); },
+    set fine(k) { if (k === scale) return; scale = k; if (!scene) return; const fov = camera.fov; resize(); camera.fov = fov; camera.updateProjectionMatrix(); },
+    get stale() { return stale; }, // 크기가 바뀌고 아직 다시 그리지 않았다
     spent: () => meter.take(),
     // 다음에 여는 장소부터 쓸 화질
     regrade(q) { next = null; quality = q; },

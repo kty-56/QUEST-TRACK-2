@@ -118,7 +118,7 @@
   }
 
   // ---- 도감 ----
-  const WHEN = { night: '밤', day: '낮', dawn: '새벽', dusk: '해 질 녘' };
+  const WHEN = { night: '밤에만', day: '낮에만', dawn: '새벽에만', dusk: '해 질 녘에만' };
   const SKY = { rain: '비 올 때', clear: '맑을 때', cloudy: '흐릴 때', fog: '안개 낄 때' };
   const habits = (k, p) => [k.when && WHEN[k.when], k.weather && (p.snow && k.weather === 'rain' ? '눈 올 때' : SKY[k.weather]), k.far && '멀리 던지기', k.lv && `Lv.${k.lv}부터`].filter(Boolean);
   let dexPlace = 'all', dexPick = '', dexMut = '';
@@ -158,7 +158,7 @@
       // 잡힐 수 있는 크기 가운데 내 기록이 어디쯤인지
       const at = Math.max(0, Math.min(1, (got.maxCm - k.minCm) / (k.maxCm - k.minCm))), scale = el('div', 'scale');
       scale.style.setProperty('--at', at * 100 + '%');
-      box.append(with_(el('div', 'size'), with_(scale, el('b', '', DATA.long(got.maxCm))), with_(el('p'), el('span', '', DATA.long(k.minCm)), el('em', '', `내 기록은 ${DATA.grades[DATA.gradeOf(k.name, got.maxCm)].name} 크기`), el('span', '', DATA.long(k.maxCm)))));
+      box.append(with_(el('div', 'size'), with_(scale, el('b', '', DATA.long(got.maxCm))), with_(el('p'), el('span', '', DATA.long(k.minCm)), el('em', '', `내 기록 (${DATA.grades[DATA.gradeOf(k.name, got.maxCm)].name})`), el('span', '', DATA.long(k.maxCm)))));
     }
     const when = habits(k, p);
     box.append(with_(el('dl'), row('나오는 때', when.length ? when.join(', ') : '언제나'), got && row('잡은 수', `${got.count}마리`), got && style && row(style.name, style.tip), got && got.shiny && row('반짝이', '낚은 적 있음')));
@@ -227,13 +227,13 @@
       const g = now[kind], cost = Progress.upgradeCost(kind, g.id, g.plus), next = cost === null ? null : Progress.stats(kind, g.id, g.plus + 1), lack = free || cost === null ? 0 : Num.lack(save.coins, cost);
       const go = mark(button('', () => onUpgrade(kind, g.id), 'buy big' + (lack > 0 ? ' poor' : '')), { upgrade: kind });
       if (cost === null) { go.disabled = true; go.append(el('span', '', '끝까지 강화했어')); }
-      else go.append(icon('up'), el('span', '', `+${g.plus + 1} 로 강화`), coin(cost));
+      else go.append(icon('up'), el('span', '', `+${g.plus + 1} 강화`), coin(cost));
       const perks = [5, Progress.MAX_PLUS].map(n => [n, Progress.perk(kind, n)]).filter(p => p[1]);
       with_(bench, with_(el('div', 'bench-top'), art(FishArt.item(kind, used)), with_(el('div'), with_(el('h4', '', g.name), plusTag(g.plus)), used.desc && el('p', '', used.desc),
         with_(el('span', 'pips'), ...Array.from({ length: Progress.MAX_PLUS }, (_, i) => el('i', [i < g.plus && 'on', (i + 1) % 5 === 0 && 'key'].filter(Boolean).join(' ')))))),
       with_(el('div', 'stats'), ...STATS[kind].map(s => statRow(kind, s, g[s[0]], next ? next[s[0]] : undefined))),
       gifts(used).length ? with_(el('p', 'traits'), ...gifts(used).map(t => el('span', '', t))) : null,
-      with_(el('ul', 'perks'), ...perks.map(([n, t]) => with_(el('li', g.plus >= n ? 'on' : ''), el('b', '', `+${n}`), el('span', '', t)))),
+      with_(el('ul', 'perks'), ...perks.map(([n, t]) => with_(el('li', g.plus >= n ? 'on' : ''), el('b', '', `+${n}부터`), el('span', '', t)))),
       with_(el('div', 'bench-act'), aimAt(go, aim === 'forge:' + kind), lack > 0 && el('small', '', `${won(lack)} 코인 더 모으면 돼`)));
     } else {
       const traits = kind === 'bait' ? baitTraits(used) : [];

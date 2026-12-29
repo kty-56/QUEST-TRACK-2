@@ -377,7 +377,7 @@
   const drawer = on => { $('hud').classList.toggle('menu-open', on); $('btnMenu').setAttribute('aria-expanded', on); };
   function fit() {
     const small = isTouch() || innerWidth < 760;
-    zoom = small ? (Math.min(innerWidth, innerHeight) > 600 ? 1.2 : 1) : Math.max(.8, Math.min(2.4, innerHeight / 860, innerWidth / 1240)) * scale;
+    zoom = small ? (Math.min(innerWidth, innerHeight) > 600 ? 1.2 : 1) : Math.max(.8, Math.min(.92, innerWidth / 1240), Math.min(2.4, innerHeight / 860, innerWidth / 1240)) * scale;
     document.documentElement.style.setProperty('--zoom', zoom.toFixed(3));
     if (document.body.classList.contains('compact') === small) return;
     document.body.classList.toggle('compact', small);

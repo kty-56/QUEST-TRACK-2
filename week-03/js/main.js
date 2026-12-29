@@ -263,9 +263,9 @@
   // 다 찬 과제와 새 업적, 이룬 할 일을 챙겨 주고 알린다
   function settle() {
     const { quests, achievements } = Progress.settle(save), goals = Guide.settle(save);
-    for (const q of quests) UI.toast(`과제 완료: ${Progress.questText(q)} +${won(q.reward)}`, 'gold');
-    for (const a of achievements) UI.toast(`업적: ${a.name} +${won(a.reward)}`, 'gold');
-    for (const g of goals) UI.toast(`할 일 완료: ${g.text} +${won(g.coin)}`, 'gold');
+    for (const q of quests) UI.toast(`과제 완료: ${Progress.questText(q)} +${won(q.reward)} 코인`, 'gold');
+    for (const a of achievements) UI.toast(`업적: ${a.name} +${won(a.reward)} 코인`, 'gold');
+    for (const g of goals) UI.toast(`할 일 완료: ${g.text} +${won(g.coin)} 코인`, 'gold');
     if (goals.length) Sound.play('level');
   }
   const won = n => n.toLocaleString('ko-KR');
@@ -421,6 +421,7 @@
     if (Pages.tab() === 'settings') openPanel('admin');
   }
 
+  const met = new Set(); // 들어왔다고 이미 알린 사람
   function onMessage(m) {
     if (m.kind === 'ask') return answer();
     if (m.kind === 'admin') {
@@ -437,11 +438,11 @@
     const known = room.list().find(p => p.id === m.id);
     if (!room.receive(m, Date.now())) return;
     if (m.kind === 'pose' && !known) {
-      UI.chat('', `${m.nick} 들어옴`);
+      if (!met.has(m.id)) { met.add(m.id); UI.chat('', `${m.nick} 들어옴`); }
       World.setPeers(folk());
       sendPose(true); // 새로 온 사람이 나를 바로 보게
     }
-    if (m.kind === 'bye' && known) UI.chat('', `${known.nick} 나감`);
+    if (m.kind === 'bye') { met.delete(m.id); if (known) UI.chat('', `${known.nick} 나감`); }
     if (m.kind === 'chat') {
       UI.chat(m.nick, m.text);
       World.bubble(m.id, m.text);
@@ -570,9 +571,12 @@
     } catch (e) { if (e.name !== 'AbortError') UI.toast(url); } // 복사가 막힌 브라우저에서는 주소를 보여 준다
   }
 
+  const unphoto = () => document.body.classList.remove('photo'); // 풍경만 보기를 끝낸다
+
   // ---- 채팅 · 감정표현 ----
   function openChat() {
     if (lesson) return;
+    unphoto();
     letGo();
     show('chatEntry', true);
     UI.wake();
@@ -707,12 +711,13 @@
   // ---- 창 ----
   function openPanel(tab) {
     if (gated) return;
+    unphoto();
     freeMouse();
     if (!panelOpen()) { letGo(); Sound.play('open'); }
     Progress.quests(save);
     const task = lesson ? null : Guide.goal(save);
     Pages.open(tab, {
-      save, room: power().room, gear, level: admin ? Infinity : level, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
+      save, room: power().room, gear, level, settings, contest, board: ranked(board), best: ranked(best), market, onSet: set,
       goal: task, aim: lesson ? 'sell:all' : task ? task.at : '', lesson: !!lesson,
       touch: control === 'touch', canScale: !document.body.classList.contains('compact'), nick,
       inField: mode === 'field', place: mode === 'field' ? place.id : '', school: id => Env.school(Date.now(), id),
@@ -900,6 +905,7 @@
     Pages.close();
     Sound.play('close');
     point();
+    if (mode === 'menu') menu();
     catchMouse();
   }
 
@@ -939,7 +945,9 @@
     }
     storage.setItem(PLACE_SLOT, id);
     mode = 'field';
+    unphoto();
     room.clear();
+    met.clear();
     board = new Map();
     best = new Map();
     World.load(id);
@@ -1112,13 +1120,13 @@
         ...(r.fresh ? [`돌연변이 도감에 ${DATA.mutOf(r.mut).name} 추가 (${Progress.mutsSeen(save).size}/${DATA.muts.length})`] : []),
         ...(r.trait ? [`${DATA.traitOf(r.trait).name} 녀석: ${DATA.traitOf(r.trait).tip}`] : []),
         ...(extra && !fish.junk ? [`연속 ${combo}마리, 값 +${extra}%`] : []),
-        ...goals.map(g => `할 일 완료: ${g.text} +${won(g.coin)}`),
-        ...r.quests.map(q => `과제 완료: ${Progress.questText(q)} +${won(q.reward)}`),
-        ...r.achievements.map(a => `업적: ${a.name} +${won(a.reward)}`)
+        ...goals.map(g => `할 일 완료: ${g.text} +${won(g.coin)} 코인`),
+        ...r.quests.map(q => `과제 완료: ${Progress.questText(q)} +${won(q.reward)} 코인`),
+        ...r.achievements.map(a => `업적: ${a.name} +${won(a.reward)} 코인`)
       ], mine && { price: Progress.price(mine, market), run: sellFresh });
       fresh = mine && mine.u;
       if (free) World.catchSpot(free.x, free.y);
-      if (r.sold) UI.toast(`살림망이 꽉 차서 ${josa(r.sold.name, '을', '를')} 팔았어 +${r.sold.coins}`);
+      if (r.sold) UI.toast(`살림망이 꽉 차서 ${josa(r.sold.name, '을', '를')} 팔았어 +${r.sold.coins} 코인`);
       if (r.levelUp && level !== Infinity) cardTimer = setTimeout(() => { UI.levelUp(r.levelUp, r.unlocks); Sound.play('levelup'); }, 900);
       else if (r.quests.length || goals.length) Sound.play('level');
     }, showAt);
@@ -1130,7 +1138,7 @@
 
   // 방금 잡은 것을 카드에서 바로 판다 (F)
   function sellFresh() {
-    if (!fresh) return;
+    if (!fresh || $('catch').classList.contains('hidden')) return; // 카드가 떠 있을 때만
     const got = Progress.sell(save, fresh, market);
     fresh = null;
     if (!got.count) return;
@@ -1301,7 +1309,7 @@
     if (e.code === 'KeyF') return sellFresh();
     if (e.code === 'KeyT' && lesson) return endLesson(false);
     if (e.code === 'KeyH' && !e.repeat && !lesson) {
-      if (document.body.classList.toggle('photo') && !photo.told) { photo.told = true; UI.toast('H 를 다시 누르면 돌아와'); }
+      if (document.body.classList.toggle('photo')) UI.toast('H 를 다시 누르면 돌아와');
       return;
     }
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
@@ -1310,7 +1318,6 @@
     if (e.code.startsWith('Arrow')) e.preventDefault();
     keys[e.code] = true;
   });
-  const photo = { told: false };
   document.addEventListener('keyup', e => {
     const had = keys[e.code];
     delete keys[e.code];
@@ -1329,7 +1336,7 @@
 
   // ---- 마우스 ----
   // 낚시터에서는 늘 잡혀 있다. 창을 열면 풀리고 닫으면 스스로 다시 잡힌다. Q 로 풀었다 잡았다 한다
-  let letting = false, clicked = false, tries = 0;
+  let letting = false, locked = false, clicked = false, tries = 0;
   function freeMouse(byHand) {
     if (!document.pointerLockElement) return;
     freed = !!byHand;
@@ -1383,8 +1390,10 @@
     faces();
   });
   document.addEventListener('pointerlockchange', () => {
-    const on = !!document.pointerLockElement, ours = letting;
-    letting = false;
+    // 잡히자마자 Q 를 누르면 '잡혔다' 는 알림이 풀린 뒤에 온다. 잡힌 걸 본 적이 없으면 Esc 로 풀린 게 아니다
+    const on = !!document.pointerLockElement, ours = letting || !locked;
+    if (!on) letting = false;
+    locked = on;
     tries = 0;
     faces();
     if (on) {
@@ -1483,6 +1492,7 @@
     if (tell.scale) { World.fine = tell.scale; if (fitting()) { eased = tell.scale; refit(q); eased = 1; } }
     else if (!fitting()) return;
     else if (tell.better) roomier = true; // 다음 장소를 열 때 올린다
+    else if (mode === 'field' && ['charge', 'flying', 'bite', 'reeling'].includes(fishing.phase)) return; // 싸우는 중에는 미룬다. 조금 뒤에 또 물어본다
     else {
       eased = Math.min(1, pace.scale * 1.2);
       cap = Pace.LADDER.indexOf(q) - 1;
@@ -1512,7 +1522,7 @@
       rod: gear.rod, reel: gear.reel, god: powers(), size: size(), floatColor: gear.float.color, showcase: !playing
     });
     // 창이 덮고 있을 때는 뒤 풍경을 한 번 걸러 그린다
-    if (!paused || (skipped = !skipped)) World.render();
+    if (!paused || World.stale || (skipped = !skipped)) World.render();
     if (playing) {
       const touch = control === 'touch', tell = fishing.phase === 'reeling' ? Guide.tell(fishing, !!lesson || save.stats.total < 5) : null, spec = ask(tell);
       UI.meters(fishing, tell, touch);
