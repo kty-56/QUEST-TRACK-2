@@ -148,7 +148,7 @@
   const GRADES = {
     low: { ratio: 1, samples: 1, lite: true, bare: true, shade: 0, mirror: 0, turns: 2, fine: .42, sharp: 2 },
     mid: { ratio: 1.25, samples: 1, lite: true, shade: 1536, mirror: .32, turns: 3, fine: .7, sharp: 2 },
-    high: { ratio: 1.6, samples: 1, shade: 2048, mirror: .44, turns: 2, fine: 1, sharp: 4 },
+    high: { ratio: 1.6, samples: 1, shade: 1536, mirror: .36, turns: 3, fine: 1, sharp: 4 },
     best: { ratio: 2, samples: 4, shade: 4096, mirror: .85, turns: 1, fine: 1, sharp: 8 }
   };
   const finger = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches), grade = () => GRADES[quality] || GRADES.high;
@@ -1934,7 +1934,7 @@
 
   let tall = EYE; // 지금 내 눈높이
   const bulk = s => clamp(Number(s.size) || 1, .1, 30);
-  const groundY = (x, z) => (Controls.onDock({ x, z }) ? Controls.deck() : z < Controls.SHORE ? .06 : LAND); // 물 위를 걷는 관리자도 있다
+  const groundY = (x, z) => (Controls.onDock({ x, z }) ? Controls.deck() : z < Controls.SHORE ? .06 : Controls.foot({ x, z }, LAND)); // 물 위를 걷는 관리자도 있다
   const floorY = (c, god) => (god.ghost ? Math.max(groundY(c.x, c.z), height(c.x, c.z)) : groundY(c.x, c.z)); // 유령은 언덕 위로도 오른다
 
   // 세상의 자리를 그 사람 몸 기준으로
@@ -2077,6 +2077,7 @@
     renderer = new THREE.WebGLRenderer({ canvas, antialias: finger && q === 'low', powerPreference: 'high-performance' });
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
+    renderer.debug.checkShaderErrors = false; // 재질마다 그래픽카드의 답을 기다리느라 멈칫한다
     clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e5);
     renderer.clippingPlanes = [clip]; // 늘 한 장을 켜 둬야 재질을 다시 만들지 않는다
     camera = new THREE.PerspectiveCamera(70, 1, .08, 900);
@@ -2162,6 +2163,7 @@
     nextBolt = bolt = 0;
     nextLeap = clock + 2;
     frames = 0; // 새 해의 그림자 지도를 첫 장면부터 그린다
+    raw = true;
 
     sky = Sky.create(quality, { snow: cfg.snow, aurora: cfg.aurora, mood: cfg.mood });
     scene.add(sky.dome);
@@ -2206,10 +2208,25 @@
     tackle({ rod: heldRod, reel: heldReel });
     scene.add(camera);
     // 첫 물고기가 튈 때 멈칫하지 않게 재질을 미리 만들어 둔다
-    const warm = Props.fish3d(DATA.fish.lake[0].art, .01);
+    warm = Props.fish3d(DATA.fish.lake[0].art, .01);
     scene.add(warm);
-    renderer.compile(scene, camera);
-    Props.dispose(warm);
+  }
+
+  // 장소를 연 뒤 첫 장면에서, 숨어 있거나 등 뒤에 있는 것까지 전부 한 번 그려 둔다.
+  // 그래야 돌아다니다가 처음 보는 것이 나올 때마다 재질과 그림을 준비하느라 끊기지 않는다. 가림막 뒤에서 한다
+  let raw = false, warm = null, waiting = [];
+  function rehearse() {
+    const was = [];
+    scene.traverse(o => { if (o.isLight || o.isScene) return; was.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; });
+    draw(true);
+    for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
+    if (warm) { scene.remove(warm); Props.dispose(warm); warm = null; }
+    raw = false;
+    frames = 0;
+  }
+  // 막 연 장소가 매끄럽게 돌기 시작하면 끝나는 약속. 탭이 뒤에 있어서 안 그리더라도 1.5초면 끝낸다
+  function settled() {
+    return new Promise(done => { waiting.push(done); setTimeout(done, 1500); });
   }
 
   // ---- 살아 움직이는 풍경 ----
@@ -2483,8 +2500,13 @@
 
   function render() {
     if (!scene) return;
+    if (raw) rehearse();
+    draw(false);
+    if (waiting.length && frames > 5) for (const done of waiting.splice(0)) done();
+  }
+  function draw(all_) {
     // 그림자와 물에 비친 풍경을 번갈아 새로 그린다
-    const { turns } = grade(), turn = frames % turns, all = turns < 2 || frames < 3;
+    const { turns } = grade(), turn = frames % turns, all = all_ || turns < 2 || frames < 3;
     meter.begin();
     frames++;
     scene.updateMatrixWorld();
@@ -2517,7 +2539,7 @@
   const SEEN = new THREE.Vector3(), seenAt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, ahead: false }));
   let seenNext = 0;
   root.World = {
-    init, ready, load, update, render, look: turn, event, caught, peerCatch, monster, setPeers, bubble, emote,
+    init, ready, load, settled, update, render, look: turn, event, caught, peerCatch, monster, setPeers, bubble, emote,
     // 새 화질의 재료를 다 받은 다음에 갈아 끼운다. 그동안은 지금 화면이 그대로 돈다
     async setQuality(q) {
       if (!scene) { quality = q; return; }

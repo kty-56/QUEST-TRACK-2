@@ -22,12 +22,12 @@
   }
 
   // 걸을 수 있는 곳: 물가 땅과, 물로 뻗은 발판. 발판은 장소마다 다르다
-  // ways = [x1, z1, x2, z2, 반너비, 끝이 둥근지] 토막들, y = 밟는 높이, boat = 배를 매 두는 자리
+  // ways = [x1, z1, x2, z2, 반너비, 끝이 둥근지] 토막들, y = 밟는 높이, slope = 뭍에서 오르는 비탈의 길이, boat = 배를 매 두는 자리
   const SPOTS = {
     lake: { y: .46, ways: [[5.5, -3.2, 5.5, -10.4, 1], [5.5, -9.6, 1.4, -9.6, .85]], boat: [8.1, -7.2] },
     river: { y: .4, ways: [[3.1, -3.2, 3.9, -4.8, .75, 1], [3.9, -4.8, 5.2, -6.2, .75, 1], [5.2, -6.2, 6.1, -8.2, .75, 1], [5.7, -9.2, 7, -9.5, 1.5, 1]], boat: [9.1, -6.8] },
     reservoir: { y: .5, ways: [[5.5, -3.2, 5.5, -7.3, .6], [3.4, -8.9, 7.6, -8.9, 1.7]], boat: [9.4, -8.4] },
-    sea: { y: .66, ways: [[5.5, -3.2, 5.5, -11.4, 1.6]], boat: [8.9, -7.6] },
+    sea: { y: .66, slope: 1.5, ways: [[5.5, -3.2, 5.5, -11.4, 1.6]], boat: [8.9, -7.6] },
     blossom: { y: .5, ways: [[5.5, -3.2, 5.5, -6, .8], [3.6, -7.8, 7.4, -7.8, 1.9]], boat: [9.3, -7.8] },
     glacier: { y: .34, ways: [[2.6, -3.2, 3.2, -7.4, 2.2, 1], [6, -3.2, 6, -8, 2, 1]], boat: [10.4, -8] },
     reef: { y: .56, ways: [[5.5, -3.2, 5.5, -9.4, .7], [3.8, -11, 7.2, -11, 1.7]], boat: [8.3, -7.4] },
@@ -52,6 +52,8 @@
   const onDock = p => p.z < SHORE && gap(p) < 1e-9;
   const onLand = p => p.z >= SHORE && p.z <= 16 && Math.abs(p.x) <= 18;
   const deck = () => spot.y;
+  // 뭍의 높이 land 에서 발판까지 비탈을 얼마나 올라왔는지로 셈한 발밑 높이
+  const foot = (p, land) => { const [x, , , , half] = spot.ways[0], k = spot.slope && Math.abs(p.x - x) <= half ? Math.max(0, Math.min(1, 1 - (p.z - SHORE) / spot.slope)) : 0; return land + (spot.y - land) * k; };
   // 발판 밑에 못 들어가게 옆으로 m 만큼 밀어낸 자리 (감아 올리는 고기)
   function shove(p, m) {
     let { x, z } = p;
@@ -142,7 +144,7 @@
     return spots[0].far <= BOAT.reach ? { x: spots[0].x, z: spots[0].z } : null;
   }
 
-  const Controls = { BOAT, SPOTS, SHORE, use, block, open, gap, deck, shove, tip, dodge, afloat, sail, landing, roam, resolve, stick, keys, walk, onDock };
+  const Controls = { BOAT, SPOTS, SHORE, use, block, open, gap, deck, foot, shove, tip, dodge, afloat, sail, landing, roam, resolve, stick, keys, walk, onDock };
   if (typeof module !== 'undefined') module.exports = Controls;
   else root.Controls = Controls;
 })(this);

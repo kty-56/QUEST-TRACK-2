@@ -1446,6 +1446,26 @@ test('화질 고르기: 빠른 컴퓨터는 높음, 느릴수록 낮은 화질, 
   assert.strictEqual(Pace.guess(Pace.REF * 1.3, full), 'mid');
   assert.strictEqual(Pace.guess(99, full), 'low');
 });
+test('처음 해상도: 빠르면 그대로, 빠듯하면 여유를 두고 조금 낮게, 못 쟀으면 그대로', () => {
+  assert.strictEqual(Pace.start(0, 1.44e6, 'high'), 1);
+  assert.strictEqual(Pace.start(1, 1.44e6, 'high'), 1);
+  const tight = Pace.start(Pace.REF, 1.44e6, 'high');
+  assert.ok(tight >= .8 && tight < .95, String(tight));
+  for (const q of Pace.LADDER) for (const ms of [.5, 3, 6, 99]) { const s = Pace.start(ms, 2e6, q); assert.ok(s >= .5 && s <= 1, `${q} ${ms} ${s}`); }
+});
+test('해상도 조절: 평균은 괜찮아도 한 장면씩 자꾸 빠지면 내린다', () => {
+  const p = Pace.create('high');
+  let now = 0, n = 0, told = null;
+  while (now < 8000 && !told) { const gap = n++ % 9 === 0 ? 33.3 : 16.67; now += gap; told = p.step(gap, 15.5, now); }
+  assert.ok(told && told.scale < 1, JSON.stringify(told));
+});
+test('등대 발판의 비탈: 뭍에서 발판까지 발밑이 이어서 올라가고, 옆이나 다른 곳은 그대로', () => {
+  Controls.use('sea');
+  const at = z => Controls.foot({ x: 5.5, z }, .25);
+  assert.strictEqual(at(0), .25); assert.ok(at(-2.6) > .3 && at(-2.6) < Controls.deck()); assert.ok(Math.abs(at(Controls.SHORE) - Controls.deck()) < 1e-9);
+  assert.strictEqual(Controls.foot({ x: 0, z: -3 }, .25), .25);
+  Controls.use('lake'); assert.strictEqual(at(-3), .25);
+});
 
 // 장면을 넣어 보며 돌리는 가짜 컴퓨터. cost(해상도 배율) 는 그래픽카드가 쓰는 시간, sync 는 화면이 새로 그려지는 간격
 function drive(pace, cost, seconds, { sync = 16.67, seen = true, from = 0 } = {}) {

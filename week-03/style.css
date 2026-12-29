@@ -131,8 +131,6 @@ h1 { font: 400 clamp(40px, calc(4.4 * var(--vw)), 62px)/1.12 var(--head); text-s
 #accGuest { min-height: 44px; margin-top: 8px; }
 
 #places { position: relative; display: flex; flex-direction: column; padding-left: 34px; --row: clamp(40px, calc((100 * var(--vh) - 330px) / var(--n, 7)), 60px); }
-.place.later { display: none; }
-.more-places { margin: 7px 0 0 8px; color: var(--mist); font-size: 13.5px; }
 .place { height: var(--row); justify-content: flex-start; gap: 14px; text-align: left; padding: 0 12px 0 8px; background: none; border: 0; border-radius: 7px; white-space: normal; }
 .place + .place::before { content: ""; position: absolute; left: 42px; right: 12px; height: 1px; margin-top: calc(var(--row) * -1); background: var(--line); }
 @media (hover: hover) { .place:hover:not(:disabled) { background: rgba(255, 255, 255, .1); } }
@@ -150,7 +148,7 @@ h1 { font: 400 clamp(40px, calc(4.4 * var(--vw)), 62px)/1.12 var(--head); text-s
 /* 컴퓨터에서 낚시터가 한 화면에 다 안 들어가면 목록만 민다 */
 @media (min-width: 900px) and (min-height: 560px) {
   body:not(.compact) #menu:not(.gated, .fresh) #places { --row: clamp(50px, calc((100 * var(--vh) - 360px) / var(--n, 7)), 60px); max-height: calc(100 * var(--vh) - 366px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--ink), .4) transparent; }
-  body:not(.compact) #menu :is(.place, .more-places) { flex: none; }
+  body:not(.compact) #menu .place { flex: none; }
   body:not(.compact) #menu .line { bottom: auto; height: calc(var(--row) * var(--n)); }
 }
 /* 낚싯줄과 찌: 고른 낚시터 옆으로 찌가 미끄러진다 */
@@ -1227,7 +1225,7 @@ body.touch input:not([type=range]) { min-height: 44px; font-size: 16px; } /* 16p
   /* 목록이 길어도 왼쪽 단추는 그대로 두고 목록만 민다 */
   #menu:not(.gated, .fresh) .menu-col { height: 100%; }
   #menu:not(.gated, .fresh) #places { min-height: 0; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
-  #menu .place, #menu .more-places { flex: none; }
+  #menu .place { flex: none; }
   #menu .line { left: 17px; bottom: auto; height: calc(var(--row) * var(--n)); }
   .menu-tools { flex-wrap: wrap; }
   .menu-tools button { flex: 1 0 28%; padding: 4px 2px; }

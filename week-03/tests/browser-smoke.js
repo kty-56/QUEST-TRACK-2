@@ -226,6 +226,18 @@ async function first() {
 async function hands() {
   const p = await player('손'), room = newRoom(), X = 480, Y = 230, tab = 'Pages.tab()', locked = '!!document.pointerLockElement';
   await enter(p, '손맛', room, '&quality=low');
+  // 레벨이 모자란 곳도 전부 보이되 잠겨 있고, 눌러도 안 들어가진다
+  const shut = await p.ev("[...document.querySelectorAll('#places button')].map(b => [b.offsetHeight > 20, b.classList.contains('locked'), DATA.places.find(q => q.id === b.dataset.place).lv > 1])");
+  check('낚시터가 전부 보이고, 레벨이 모자란 곳만 잠겨 있다', shut.every(([seen, lock, high]) => seen && lock === high) && shut.some(r => r[1]), shut);
+  await p.shot('09-places');
+  await p.ev("document.querySelector('#places button.locked').click()"); await sleep(1500);
+  check('잠긴 곳은 눌러도 안 들어가진다', (await p.state()).mode === 'menu');
+  // 등대 바다: 뭍에서 정면으로 걸어 방파제 위로 올라간다
+  await p.ev("__game.go('sea')"); await p.until("__game.state().mode === 'field'"); await sleep(1200);
+  await p.ev("World.stand(5.5, 1); World.look(World.position().yaw / .0024, 0)");
+  await p.key('KeyW', 'down'); const up = await p.until("__game.state().pos.z < -5", 5000); await p.key('KeyW', 'up');
+  check('등대 바다의 방파제로 걸어서 올라간다', up, (await p.state()).pos);
+  await p.send('Page.reload'); await sleep(500); await p.until(`!!window.__game && !document.getElementById('boot')`, 40000);
   await p.press('#start');
   check('시작을 누르면 마우스가 바로 잡힌다', await p.until(`__game.state().mode === 'field' && ${locked}`, 9000), [(await p.state()).mode, await p.ev(locked)]);
   for (const [code, name] of [['KeyM', 'map'], ['KeyV', 'bag'], ['KeyN', 'shop'], ['KeyG', 'gear'], ['KeyC', 'look'], ['KeyB', 'dex'], ['KeyJ', 'quests'], ['KeyL', 'rank']]) {

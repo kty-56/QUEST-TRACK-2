@@ -22,10 +22,9 @@
     text('startWord', fresh ? '낚시 시작' : '이어서 낚시');
     text('startPlace', fresh ? '하는 법은 가서 알려 줄게' : from.name);
     $('start').onclick = e => { if (e.detail) e.currentTarget.blur(); onPick(from.id); };
-    const shut = DATA.places.filter(p => level < (p.lv || 1)); // 다음에 열릴 곳 하나만 보여 주고 나머지는 몇 곳인지만 알린다
     const rows = DATA.places.map(p => {
       const list = DATA.fish[p.id], got = Progress.found(save, p.id), locked = level < (p.lv || 1);
-      const b = button('', () => { float(b); onPick(p.id); }, locked ? `place locked${p === shut[0] ? '' : ' later'}` : 'place');
+      const b = button('', () => { float(b); onPick(p.id); }, locked ? 'place locked' : 'place');
       b.dataset.place = p.id;
       const right = el('span', 'place-side');
       if (locked) right.append(icon('lock'), el('b', '', `Lv.${p.lv}`));
@@ -37,8 +36,8 @@
       return b;
     });
     const line = with_(el('i', 'line'), floatArt(save.use.float));
-    $('places').style.setProperty('--n', DATA.places.length - Math.max(0, shut.length - 1));
-    $('places').replaceChildren(...rows, ...(shut.length > 1 ? [el('p', 'more-places', `레벨을 올리면 ${shut.length - 1}곳이 더 열려`)] : []), line);
+    $('places').style.setProperty('--n', DATA.places.length);
+    $('places').replaceChildren(...rows, line);
     float(rows.find(b => b.dataset.place === from.id));
     wallet(save);
   }

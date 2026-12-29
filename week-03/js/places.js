@@ -469,7 +469,7 @@
     sea(K) {
       const { R } = K, y = .66;
       K.box('concrete', '#a9a598', 3.3, 2.6, 8.7, 5.5, y - 1.3, -7.15); K.box('concrete', '#b3afa2', 3.42, .16, 8.8, 5.5, y - .08, -7.15);
-      K.box('concrete', '#a9a598', 3.3, 1, 1.6, 5.5, y - .56, -2.7, .12); // 뭍에서 오르는 비탈
+      K.box('concrete', '#a9a598', 3.3, 1, 1.6, 5.5, y - .56, -2.7, .12).pass = true; // 뭍에서 오르는 비탈. 밟고 지나가는 것이라 막지 않는다
       for (const z of [-4.6, -7.4, -10.2]) for (const s of [-1, 1]) K.at(5.5 + s * 1.36, y, z, 0, () => { K.cyl('rust', '#6b4a38', .1, .13, .26, 0, .13, 0); K.cyl('rust', '#6b4a38', .16, .13, .06, 0, .28, 0); });
       K.rope('#c4b48e', [6.86, y + .2, -7.4], [8.1, .5, -7.5], .16, .026); K.coil('#c4b48e', 6.4, y, -8.3, .24);
       for (const z of [-5.6, -8.6]) for (const h of [.1]) Object.assign(K.put('plain', '#26282a', new THREE.TorusGeometry(.27, .1, 7, 18), 7.24, h, z, 0, PI / 2), { smooth: true }); // 뱃전이 닿는 폐타이어
@@ -690,6 +690,7 @@
   function barriers(list, id) {
     const out = [], box = new THREE.Box3(), size = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3(), foot = (Controls.SPOTS[id] || Controls.SPOTS.lake).y;
     for (const p of list) {
+      if (p.pass) continue;
       p.geo.computeBoundingBox(); box.copy(p.geo.boundingBox).getSize(size).multiply(e.setFromMatrixScale(p.m));
       const world = box.clone().applyMatrix4(p.m); world.getCenter(c);
       const floor = c.z < -3.4 ? foot : LAND;

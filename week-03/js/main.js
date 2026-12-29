@@ -166,20 +166,26 @@
   const move = () => frozen() ? { fwd: 0, side: 0 } : (stick.fwd || stick.side ? stick : Controls.keys(keys));
   // 자동 화질: 처음 켤 때 컴퓨터의 빠르기를 재서 정하고 기억한다. 휴대폰은 늘 가벼운 것
   // cap: 렉 때문에 내린 뒤에는 그 위로 저절로 올리지 않는다
-  let fit = 'high', cap = 2, roomier = false;
+  let fit = 'high', cap = 2, roomier = false, eased = 1; // eased: 다음에 시작할 해상도
   const quality = () => params.get('quality') || (settings.quality === 'auto' ? (coarse ? 'low' : fit) : settings.quality);
   const points = () => { const wide = Math.min(window.devicePixelRatio || 1, 1.6); return Math.round(window.innerWidth * window.innerHeight * wide * wide); };
   const fitting = () => settings.quality === 'auto' && !coarse && !params.has('quality');
   function measure() {
     if (!fitting()) return;
     const kept = stored(FIT_SLOT, {});
-    if (!Pace.LADDER.includes(kept.q) || !(Math.abs(Math.log(kept.p / points())) < .35) || !(Date.now() - kept.at < 12096e5)) return refit(Pace.guess(Pace.probe(), points()));
-    fit = kept.q;
     if (kept.cap >= 0) cap = kept.cap;
+    if (!Pace.LADDER.includes(kept.q) || !(kept.s > 0) || !(Math.abs(Math.log(kept.p / points())) < .35) || !(Date.now() - kept.at < 12096e5)) return probe();
+    fit = kept.q;
+    eased = kept.s;
+  }
+  function probe() {
+    const ms = Pace.probe(), q = Pace.LADDER[Math.min(cap, Pace.LADDER.indexOf(Pace.guess(ms, points())))];
+    eased = Pace.start(ms, points(), q);
+    refit(q);
   }
   function refit(q) {
     fit = q;
-    storage.setItem(FIT_SLOT, JSON.stringify({ q, cap, p: points(), at: Date.now() }));
+    storage.setItem(FIT_SLOT, JSON.stringify({ q, s: eased, cap, p: points(), at: Date.now() }));
   }
   // 한참 넉넉했으면 다시 재 보고 한 단계 올린다. 가림막 뒤에서 부른다
   function climb() {
@@ -187,6 +193,7 @@
     roomier = false;
     const up = Pace.LADDER.indexOf(fit) + 1;
     if (up > cap || Pace.LADDER.indexOf(Pace.guess(Pace.probe(), points())) < up) return;
+    eased = .85;
     refit(Pace.LADDER[up]);
     World.regrade(quality());
   }
@@ -799,7 +806,7 @@
       onSize: (to, n, wide) => command('size', to, JSON.stringify({ n, m: 10 }), wide),
       onReset() { if (!admin) return; want = ''; setGod({ tier: 0, cm: 0, giant: false, shiny: false, mut: '', trait: '', many: 1 }); openPanel('admin'); },
       onSend: id => command('warp', '', JSON.stringify({ place: id }), true),
-      onGo(id) { closePanel(); go(id); },
+      onGo(id) { closePanel(); go(id, true); },
       onForge() {
         if (!admin) return;
         for (const kind of ['rod', 'reel']) for (const x of DATA[kind + 's']) if (x.forge && save.own[kind].includes(x.id)) save.plus[`${kind}:${x.id}`] = DATA.MAX_PLUS;
@@ -908,17 +915,17 @@
   }
 
   // ---- 낚시터 옮기기 ----
-  // force: 관리자가 부르면 레벨이 모자라도 간다
+  // force: 관리자 창에서 고르거나 관리자가 부르면 레벨이 모자라도 간다. 지도와 첫 화면에서는 관리자도 레벨을 본다
   function go(id, force) {
     if (gated) return;
     if (Date.now() < kickedUntil) return UI.toast('관리자가 내보냈어. 잠시 뒤에 다시 들어와', 'bad');
     const next = DATA.places.find(p => p.id === id);
-    if (!force && !admin && level < next.lv) return UI.toast(`${josa(next.name, '은', '는')} Lv.${next.lv}부터 갈 수 있어`, 'bad');
+    if (!force && level < next.lv) return UI.toast(`${josa(next.name, '은', '는')} Lv.${next.lv}부터 갈 수 있어`, 'bad');
     Sound.unlock();
     const mine = ++trip; // 가림막이 도는 사이에 또 누르면 마지막 것만
     return UI.fade(() => {
       climb();
-      return World.ready(id).then(() => { if (mine === trip) enter(next); });
+      return World.ready(id).then(() => { if (mine !== trip) return null; enter(next); return World.settled(); });
     });
   }
 
@@ -1465,7 +1472,7 @@
 
   // ---- 루프 ----
   // 버벅이면 먼저 해상도를 낮추고, 여유가 생기면 도로 올린다. 다 낮춰도 버벅이면 화질을 한 단계 내린다
-  let smooth = 16.7, pace = null, eased = 1; // eased: 화질을 내린 직후에 시작할 해상도
+  let smooth = 16.7, pace = null;
   function watch(raw, now) {
     if (raw < 400) smooth += (raw - smooth) * .05; // 장소를 불러올 때의 긴 멈춤은 뺀다
     const q = quality(), spent = World.spent();
@@ -1473,11 +1480,11 @@
     if (!pace || pace.of !== q) { pace = Object.assign(Pace.create(q, eased), { of: q }); pace.rest(now, 3000); World.fine = pace.scale; eased = 1; }
     const tell = pace.step(raw, spent, now);
     if (!tell) return;
-    if (tell.scale) World.fine = tell.scale;
+    if (tell.scale) { World.fine = tell.scale; if (fitting()) { eased = tell.scale; refit(q); eased = 1; } }
     else if (!fitting()) return;
     else if (tell.better) roomier = true; // 다음 장소를 열 때 올린다
     else {
-      eased = pace.scale * 1.2;
+      eased = Math.min(1, pace.scale * 1.2);
       cap = Pace.LADDER.indexOf(q) - 1;
       refit(Pace.LADDER[cap]);
       World.setQuality(quality());

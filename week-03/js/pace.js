@@ -6,17 +6,17 @@
   const LADDER = ['low', 'mid', 'high', 'best'];
   const FLOOR = { low: .5, mid: .64, high: .7, best: .7 }; // 이보다 흐리게는 안 그린다. 그래도 느리면 화질을 내린다
   const SPAN = 1000, SLOW = 18.6, GOAL = 13.4;
-  // 높음 화질의 한 장면이 1600×900 에서 12ms 걸리는 컴퓨터가 시험 그림에 쓰는 시간, 화질마다 드는 품
-  const REF = 4.2, FULL = 12, PIXELS = 1.44e6, COST = { high: 1, mid: .66 };
+  // 이 셰이더에 REF ms 가 걸리는 컴퓨터가 1600×900 한 장면에 쓰는 시간: 화질마다 [해상도와 상관없이 드는 것, 점의 수만큼 드는 것]
+  const REF = 4.2, PIXELS = 1.44e6, COST = { high: [5.5, 8.5], mid: [4.5, 7], low: [3, 4.2] }, AIM = 11.5; // AIM: 16.7ms 에 꽉 채우지 않고 남겨 둬야 안 끊긴다
   const round = v => Math.round(v * 50) / 50, mid = list => { const s = list.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
 
-  // 시험 그림에 걸린 시간과 그릴 점의 수로 알맞은 화질을 고른다. 못 쟀으면 높음부터 해 본다
-  // 조금 모자란 것은 해상도를 내려서 맞추면 되니 19.5ms 까지는 그 화질로 둔다
-  function guess(ms, pixels) {
-    if (!(ms > 0)) return 'high';
-    const need = FULL * ms / REF * pixels / PIXELS;
-    return need * COST.high <= 19.5 ? 'high' : need * COST.mid <= 19.5 ? 'mid' : 'low';
+  // 시험 그림에 걸린 시간과 그릴 점의 수로 알맞은 화질과 처음 해상도를 고른다. 못 쟀으면 높음부터 해 본다
+  function fitted(ms, pixels, q) {
+    const [flat, each] = COST[q], k = ms / REF;
+    return Math.min(1, Math.sqrt(Math.max(0, AIM - flat * k) / (each * k * pixels / PIXELS)));
   }
+  const guess = (ms, pixels) => (!(ms > 0) || fitted(ms, pixels, 'high') >= .8 ? 'high' : fitted(ms, pixels, 'mid') >= .64 ? 'mid' : 'low');
+  const start = (ms, pixels, q) => (ms > 0 && COST[q] ? Math.max(FLOOR[q], round(fitted(ms, pixels, q))) : 1);
 
   // 한 장면마다 step 을 부른다. 바꿀 것이 있을 때만 돌려준다: { scale } 해상도, { worse } 화질을 한 단계 내릴 때, { better } 화질을 올려도 될 만큼 오래 넉넉했을 때
   function create(quality, start = 1) {
@@ -30,9 +30,10 @@
       if (now - from < SPAN || gaps.length < 8) return null;
       // 어쩌다 한 번 멈칫한 것은 빼고 셈한다. 해상도를 내린다고 나아지지 않는다
       const sorted = gaps.slice().sort((a, b) => a - b), usual = sorted.slice(0, sorted.length - Math.ceil(sorted.length * .05)), mean = usual.reduce((a, b) => a + b, 0) / usual.length, g = mid(spent), even = sorted[Math.floor(sorted.length * .9)] - sorted[Math.floor(sorted.length * .1)] < 3.5;
+      const missed = sorted.filter(v => v > 25).length / sorted.length; // 평균은 괜찮아도 자꾸 한 장면씩 빠지면 끊겨 보인다
       from = now; gaps = []; spent = []; sinceUp++;
       if (capped) { if (even && Math.abs(mean - 33.3) < 1.5) return null; capped = false; }
-      const slow = mean > SLOW, busy = slow && (!g || g > 11);
+      const slow = mean > SLOW || (mean < 26 && missed > .08), busy = slow && (!g || g > 11);
       if (busy) {
         easy = 0;
         if (scale === 1) whole = mean;
@@ -48,7 +49,7 @@
       late = 0;
       if (slow) { calm = 0; return mean > 26 && ++stuck >= 5 && top > 0 ? (stuck = 0, { worse: true }) : null; } // 그래픽카드는 노는데 느리다
       stuck = 0;
-      if (++calm < wait) return null;
+      if (++calm < wait || (scale < 1 && g > 12.5 && calm < wait * 5)) return null; // 빠듯하면 올리지 않고 오래 지켜본다
       if (scale < 1) {
         const can = Math.min(1, round(scale + .08));
         sinceUp = 0;
@@ -86,7 +87,7 @@
     } catch (e) { return 0; }
   }
 
-  const Pace = { LADDER, guess, create, probe, REF };
+  const Pace = { LADDER, guess, start, create, probe, REF };
   if (typeof module !== 'undefined') module.exports = Pace;
   else root.Pace = Pace;
 })(this);
