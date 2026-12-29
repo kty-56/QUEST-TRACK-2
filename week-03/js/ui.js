@@ -72,7 +72,7 @@
   }
 
   // ---- 지금 할 일 ----
-  const KEY_OF = { map: 'M', bag: 'V', shop: 'N', gear: 'G', dex: 'B', quests: 'J', rank: 'L' };
+  const KEY_OF = { map: 'M', bag: 'V', shop: 'N', gear: 'G', look: 'C', dex: 'B', quests: 'J', rank: 'L' };
   let goalId = '';
   function goal(g, quests) {
     const box = $('goal'), near = quests.slice().sort((a, b) => b.have / b.need - a.have / a.need).slice(0, g ? 1 : 3);
