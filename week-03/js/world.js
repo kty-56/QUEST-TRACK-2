@@ -1,163 +1,166 @@
 // 1인칭 낚시터 (Three.js r128). 물은 -z 쪽, 걸을 수 있는 물가는 z >= -3.4 와 부두.
 (function (root) {
   'use strict';
-  const PI = Math.PI, EYE = 1.65, LAND = .25, DECK = .46;
+  const PI = Math.PI, EYE = 1.65, LAND = .25;
 
   const PLACES = {
     lake: {
+      floor: { field: ['lawn', 2.8, '#5f6241'], shore: ['pebble', 2.4, '#8b857a'], trail: ['soil', 2.4, '#665b3d'] }, turf: { short: [0, 0, 1, 5], tall: [3, 4, 5, 1] }, logs: [[-14.6, .8, 1.4, .2], [10.8, .7, 1.25, -.5]], twigs: 1,
+      wood: [['fir', .34, '#3a4a2c'], ['slim', .26, '#36462d'], ['pine', .14, '#46552f'], ['birch', .14, '#7b8a45'], ['oak', .12, '#5a6a35', '#667540'], ['bush', .1, '#4f6032', '#5b6a38']], tall: 1.15,
       water: { deep: '#123f4f', shallow: '#3f8f85', amp: .022, flow: [0, 0] },
       grass: ['#688846', '#54733c', '#8b9a50'], sand: '#c2ad80', bed: '#3d4f3c',
-      pines: [['#2b5537', '#346340', '#40724a'], ['#335c42', '#3f6d4d', '#4b7d57']], pineShare: .65,
-      leaves: [['#547f3c', '#6a9145'], ['#47703a', '#5f8443']],
-      far: {
-        shore: 104, hills: [5, 21], gap: [-20, 17], birch: .16, birchTone: ['#8bab52', '#a3bd60'], belt: [208, 372], low: 34, rock: '#77838f', snow: 50, line: 34,
-        peaks: [[-21, 292, 92, 74], [-33, 300, 66, 60], [-9, 322, 62, 56], [14, 300, 60, 66], [33, 290, 78, 70], [62, 300, 70, 80], [-64, 300, 74, 84], [150, 290, 80, 90]]
-      },
+      far: { top: 22.42, shore: 104, hills: [2, 10], gap: [-20, 17] },
       reeds: 110, lilies: 80, trees: 360, boat: '#3f6f8f', cabin: [-27, 9, .7], ducks: true
     },
     river: {
+      floor: { field: ['leaffall', 2.6, '#7d6038'], shore: ['cobble', 2.6, '#8d8272'], trail: ['soil', 2.4, '#6b5c44'] }, turf: { short: [0, 5, 2, 0], tall: [4, 5, 2, 1], ink: '#75703a', gold: '#a5813e', thick: .7, bloom: .4 }, logs: [[-8.4, .9, 1.2, .5]], twigs: 1, moss: .15,
+      wood: [['maple', .3, '#b5682c', '#9c4428', '#c0903a'], ['maple', .22, '#bd8a34', '#a87a2e', '#8a8238'], ['birch', .16, '#b89a3c'], ['oak', .12, '#7a7a38', '#8f7c34'], ['fir', .2, '#37472c'], ['bush', .1, '#8f6a30', '#7a6a34']], tall: 1.1,
       water: { deep: '#1f525a', shallow: '#5da393', amp: .03, flow: [.75, .05] },
       grass: ['#8f9a45', '#7d8a38', '#aaa64e'], sand: '#bfae8a', bed: '#4a5646',
-      pines: [['#3b5f3c', '#487047', '#558052']], pineShare: .25,
-      leaves: [['#d9822b', '#eaa23a'], ['#bf4a2e', '#d9632f'], ['#d6ae35', '#e9c94e'], ['#6b8f3a', '#81a646']],
-      far: {
-        shore: 96, lift: 5, bare: true, hills: [10, 24], gap: [13, 15], belt: [208, 372], low: 30, rock: '#8a8580', snow: 66, line: 46, seed: 4,
-        peaks: [[15, 300, 84, 76], [29, 310, 62, 60], [0, 320, 58, 60], [-24, 296, 66, 70], [-48, 300, 74, 80], [64, 300, 66, 80], [170, 300, 70, 90]]
-      },
+      far: { top: 23.71, shore: 96, lift: 5, bare: true, hills: [4, 12], gap: [13, 15], vista: [6, 13], seed: 4 },
       reeds: 70, lilies: 0, trees: 330, boat: '#8a4f3a', farBank: true, stones: 26, bridge: true, litter: ['#d9822b', '#c04a2c', '#e0b840', '#b8652a']
     },
     reservoir: {
+      floor: { field: ['dry', 2.6, '#857c56'], shore: ['mud', 2.8, '#66573f'], trail: ['grit', 2.4, '#94876c'] }, turf: { short: [0, 1, 5, 2], tall: [3, 1, 5, 2], ink: '#66703a', gold: '#93894c', bloom: .5 }, logs: [[12.4, .5, 1.1, -.5]], twigs: 0.5,
+      wood: [['pine', .42, '#46552f'], ['oak', .36, '#64753a', '#727f42'], ['laurel', .22, '#55663a'], ['bush', .1, '#6a7038', '#7d7c44']], tall: 1.05,
       water: { deep: '#2e4a37', shallow: '#73905f', amp: .012, flow: [0, 0] },
       grass: ['#9d9558', '#85864a', '#b0a266'], sand: '#b59f74', bed: '#44492f',
-      pines: [['#4c6238', '#5a7141', '#69804b']], pineShare: .15,
-      leaves: [['#e2a1b6', '#f0bccb'], ['#7c9a47', '#93ae55'], ['#8f9e48', '#a8b458']],
-      far: {
-        shore: 116, bare: true, hills: [6, 18], gap: [-8, 18], belt: [208, 372], low: 26, rock: '#8f857d', snow: 99, line: 70, seed: 9,
-        peaks: [[-9, 300, 62, 80], [-30, 310, 50, 70], [18, 310, 48, 80], [44, 300, 58, 80], [-70, 300, 56, 90], [160, 300, 60, 90]]
-      },
+      far: { top: 12.76, shore: 116, bare: true, hills: [3, 9], gap: [-8, 18], seed: 9 },
       reeds: 420, lilies: 110, trees: 260, boat: '#5d6d45', dam: true, cabin: [29, 11, -.8], heron: true, litter: ['#f3c3d0', '#f7d6de', '#eeb2c3']
     },
     sea: {
+      floor: { field: ['dry', 2.8, '#8f8a62'], shore: ['sand', 3, '#a8946f'], trail: ['sand', 3.4, '#b3a07b'] }, turf: { short: [2, 1, 2, 0], tall: [2, 3, 2, 2], ink: '#727640', gold: '#9c8f55', thick: .8, bloom: .6 }, logs: [[-9.6, 1.4, 1.1, .15]], twigs: 0.4,
+      wood: [['blown', 1, '#3d4b2e'], ['bush', .1, '#5a6638']], tall: 1.05,
       water: { deep: '#0b4368', shallow: '#32aaa6', amp: .15, flow: [.1, .3] },
       grass: ['#9ba45a', '#87944c', '#b3ae66'], sand: '#d2b981', bed: '#6d7a62',
-      pines: [['#33603f', '#3f704a', '#4c8056']], pineShare: 1,
-      leaves: [['#5b8a45', '#70a04e']],
-      far: { belt: [150, 378], low: 0, rock: '#8a8478', snow: 999, line: 60, seed: 14, peaks: [[-31, 262, 40, 66], [-22, 290, 27, 50], [24, 318, 30, 54], [-58, 230, 34, 48]] },
+      far: { top: 10.5, seed: 14 },
       reeds: 0, lilies: 0, trees: 110, beach: true, lighthouse: [33, -27], sailboat: true, breakwater: true
     },
     glacier: {
+      floor: { field: ['snow', 3.2], shore: ['pebble', 2.6, '#808890'], trail: ['snow', 2.4, '#b9c6d2'] }, turf: { short: [2, 2, 2, 2], tall: [2, 2, 2, 2], ink: '#868069', gold: '#9a9278', thick: .055, tufts: .4 },
+      wood: [['snowfir', .8, '#34443a'], ['slim', .2, '#2f3f36'], ['bush', .06, '#8a8f86']], tall: 1.15,
       water: { deep: '#0f3f58', shallow: '#63b2c4', amp: .014, flow: [0, 0] },
       grass: ['#e6eef6', '#d6e2ee', '#f4f8fb'], tuft: ['#b9a878', '#cdbf97', '#968d68'], sand: '#dfe8f0', bed: '#4b7f93',
-      pines: [['#24483f', '#2d564a', '#386355'], ['#2a4f49', '#345e55', '#406c61']], pineShare: 1,
-      leaves: [['#e4edf5', '#d3e0ea']],
-      far: {
-        shore: 104, hills: [3, 13], gap: [4, 22], belt: [196, 374], low: 54, rock: '#5d6f86', snow: 4, line: -40, seed: 21,
-        peaks: [[-27, 286, 128, 84], [-9, 326, 92, 66], [15, 300, 122, 78], [35, 292, 92, 70], [58, 300, 104, 80], [-56, 290, 100, 80], [180, 290, 110, 90]]
-      },
+      far: { top: 24.42, shore: 104, hills: [1, 6], gap: [4, 22], seed: 21 },
       reeds: 0, lilies: 0, trees: 330, boat: '#a8483a', cabin: [-25, 6, .95], snow: true, aurora: 1
     },
     reef: {
+      floor: { field: ['lawn', 2.8, '#696c45'], shore: ['ripple', 3.2, '#ddcfb2'], trail: ['ripple', 3.6, '#e2d5ba'] }, turf: { short: [0, 1, 0, 5], tall: [3, 4, 3, 5], ink: '#687a3a', gold: '#8c8c48' },
+      wood: [['palm', 1, '#66753a'], ['bush', .1, '#4f6a34', '#5f7a3c']],
       water: { deep: '#0b7fa3', shallow: '#56dccb', amp: .06, flow: [.08, .16], clear: -25, reef: true },
       grass: ['#8aa347', '#74923c', '#a8b45c'], sand: '#f8eed6', bed: '#efe6c4', stone: 1.45,
-      palms: [['#6f9a3c', '#86ad48'], ['#5f8a3a', '#7ca044'], ['#84983f', '#a0ad55']], leaves: [['#5d8f3e', '#7aa84c']], tall: 1.35,
+      tall: 1.35,
       grove: [[-10.6, -1.9, 1.5, 1.9], [-13.4, .2, 1.8, 2.6], [-15.6, -1.4, 1.35, 1.2], [11.6, -1.2, 1.55, 1.1], [14.6, .8, 1.85, .3], [-9.2, 5.6, 1.6, 3.4], [9.8, 6.4, 1.7, -.4]],
-      far: { belt: [170, 378], low: 0, rock: '#a39880', snow: 999, line: 70, seed: 23, peaks: [[-52, 270, 46, 80], [33, 300, 52, 84], [46, 280, 34, 60], [4, 330, 24, 62]] },
+      far: { top: 14.4, seed: 23 },
       stacks: [[-26, 116, 25, 15, 1.3], [-34, 134, 34, 20, 4.2], [-18.5, 150, 17, 10, 2.6], [15, 170, 30, 17, 5.1], [24, 132, 20, 11, 3.4], [36, 142, 33, 19, 6.3]], cays: [[-6, 78, 9], [-37, 45, 8], [31, 54, 9]],
       reeds: 0, lilies: 0, trees: 170, boat: '#e2a13c', beach: true, sailboat: true, coral: true, shoal: ['#ffd84a', '#2f86c9', '#f0b62c'],
       mood: { zenith: ['#3f8fe6', .3, .1], middle: ['#8fd0ee', .3, .1], horizon: ['#ffe9cf', .3, .1], away: ['#ffe6d6', .28, .1] }
     },
     volcano: {
+      floor: { field: ['ash', 2.8, '#4b4340'], shore: ['grit', 2.4, '#4a4644'], trail: ['lichen', 3.2, '#48413e'] }, turf: { short: [2, 2, 2, 2], tall: [2, 2, 2, 2], ink: '#4b4738', gold: '#5f573f', thick: .1, tufts: .7 }, logs: [[-13, .8, 1.2, .3]], twigs: 0.5,
+      wood: [['dead', 1, '#3c3633']],
       water: { deep: '#0c3035', shallow: '#23665f', amp: .014, flow: [0, 0], ember: -11 },
       grass: ['#3b3534', '#2d2928', '#4a423e'], tuft: ['#6d5b45', '#584836', '#80694c'], sand: '#454140', bed: '#23292a', stone: .4,
-      pines: [['#2b2523', '#3a322e', '#463c36']], dead: true, barren: true, tall: 1.15,
+      barren: true, tall: 1.15,
       grove: [[-12.4, -.6, 1.35, .6], [-15.8, 1.4, 1.7, 2.1], [12.6, .6, 1.45, 3.2], [16.4, -.8, 1.7, 1.4], [-10.5, 7, 1.3, 4]],
-      far: {
-        shore: 104, hills: [3, 12], gap: [-11, 24], belt: [186, 386], low: 34, rock: '#4b4346', snow: 999, line: -999, seed: 31, vent: [-11, 276, 88, 132],
-        peaks: [[24, 300, 62, 80], [38, 310, 78, 90], [-44, 300, 70, 84], [-62, 300, 84, 90], [66, 300, 70, 80], [160, 300, 70, 90]]
-      },
+      far: { top: 16.62, shore: 104, hills: [2, 6], gap: [-11, 24], seed: 31, vent: [-11, 276, 88, 132] },
       reeds: 0, lilies: 0, trees: 150, boat: '#6d3a30', shoal: ['#f2a27a', '#7a2f2a', '#c8553a'], steam: [[-9, -9.5, 1.5], [-17, -14, 2.2], [13.5, -12, 1.9], [3, -21, 2.4]],
       mood: { zenith: ['#6f6f96', .42, .2], middle: ['#c8a6a4', .42, .3], horizon: ['#ff9d68', .42, .75], away: ['#d99a8a', .42, .5], shade: ['#c9a59c', .4, .35] }
     },
     blossom: {
+      floor: { field: ['lawn', 2.8, '#666942'], shore: ['pebble', 2.2, '#9a9182'], trail: ['grit', 2.2, '#b3a587'] }, turf: { short: [0, 0, 1, 0], tall: [3, 5, 1, 3], ink: '#70803c', gold: '#93934a', bloom: 1.5 }, twigs: .4,
+      wood: [['cherry', .6, '#e8ccd6', '#f2e0e6', '#dfb6c4'], ['cherry', .32, '#f0dfe4', '#ecd2da'], ['pine', .08, '#46552f'], ['bloomBush', .1, '#5a6c38', '#66763c']],
       water: { deep: '#2c5a5c', shallow: '#7fb09a', amp: .008, flow: [.05, 0] },
       grass: ['#8aa552', '#75934a', '#a5b765'], sand: '#cbb893', bed: '#5a6650',
-      pines: [['#3f6b45', '#4d7a50', '#5b8a5a']], pineShare: .06, leaves: [['#f3a6c0', '#fbd0dd'], ['#ee94b4', '#f8c0d2'], ['#f8c9d8', '#feeaf0']], tall: 1.12,
+      tall: 1.12,
       grove: [[-10.4, -.9, 1.35, 1], [-13.6, 1.4, 1.6, 3], [11.4, -.4, 1.4, 2], [14.8, 1.2, 1.7, 5], [-9.4, 6.5, 1.4, 4], [-14.8, -26.6, 1.25, 2], [-8.2, -28.4, 1.1, 0]],
-      far: {
-        shore: 92, lift: 4, bare: true, hills: [6, 17], gap: [6, 18], belt: [190, 372], low: 34, rock: '#8f8a86', snow: 999, line: 110, seed: 12,
-        peaks: [[9, 300, 88, 130], [-15, 320, 72, 120], [33, 300, 66, 110], [-42, 300, 80, 120], [58, 300, 70, 110]]
-      },
+      far: { top: 21.76, shore: 92, lift: 4, bare: true, hills: [3, 8], gap: [6, 18], vista: [8, 8], seed: 12 },
       reeds: 60, lilies: 60, trees: 300, boat: '#8a4a3c', farBank: true, pond: true, isle: [-11.5, -25.5, 6.4],
       block: [[-11.6, -25, 5.3], [-18, -25, 2.2], [-21, -25, 2.4], [-18, -2, 3.6], [-27, -7, 8.4], [-28, -13, 6.2], [-27.5, -18.5, 6], [-26, -22.5, 7], [-27, -30, 6.6], [16, -2, 3.6], [26, -7, 9], [27.5, -13.5, 6.4], [27, -20, 7.4], [27, -25, 7.6], [28, -30.5, 6.8]], litter: ['#f8c4d4', '#fde3ea', '#f3a9c1'], petals: true, shoal: ['#f6efe4', '#e2553a', '#e2553a'],
       mood: { horizon: ['#ffe2e4', .34, .1], away: ['#f6dcea', .3, .1], middle: ['#a9cdf0', .2, 0] }
     },
     swamp: {
+      floor: { field: ['mire', 2.8, '#50492f'], shore: ['mud', 2.8, '#3f3323'], trail: ['mud', 2.4, '#4b3d2a'] }, turf: { short: [5, 4, 0, 4], tall: [3, 4, 3, 5], ink: '#55622f', gold: '#75703a', bloom: .3 }, logs: [[-4.9, 1, 1.05, .35], [12, .5, 1.35, -.4], [-13.4, .6, 1.5, .3]], twigs: 1, moss: .5,
+      wood: [['mire', 1, '#4a5632', '#566238'], ['bush', .1, '#4a5a30', '#55643a']],
       water: { deep: '#1c2a18', shallow: '#56643a', amp: .008, flow: [.02, 0] },
       grass: ['#5c6b34', '#4b5a2e', '#74803f'], sand: '#6b5d44', bed: '#2c3320', stone: .62,
-      pines: [['#3a4a2c', '#46583a', '#526544']], mires: [['#4f6636', '#637c42'], ['#445b35', '#58703f'], ['#5d6c38', '#76854a']], leaves: [['#4f6636', '#637c42']], tall: 1.5, wade: [[-14.5, -13, 1.9], [17, -14.5, 2], [-19.5, -19.5, 2.2], [23, -20.5, 2.2], [-24.5, -12, 2], [14.5, -25, 1.8], [-13.5, -26, 1.8], [25.5, -11, 1.9], [-23, -28.5, 2.1], [20.5, -30.5, 2]],
+      tall: 1.5, wade: [[-14.5, -13, 1.9], [17, -14.5, 2], [-19.5, -19.5, 2.2], [23, -20.5, 2.2], [-24.5, -12, 2], [14.5, -25, 1.8], [-13.5, -26, 1.8], [25.5, -11, 1.9], [-23, -28.5, 2.1], [20.5, -30.5, 2]],
       block: [[-14.5, -13, 2.3], [17, -14.5, 2.4], [-19.5, -19.5, 2.6], [23, -20.5, 2.6], [-24.5, -12, 2.4], [14.5, -25, 2.2], [-13.5, -26, 2.2], [25.5, -11, 2.3], [-23, -28.5, 2.5], [20.5, -30.5, 2.4], [-15.5, -1.5, 4], [-22, -1.5, 4.6], [14.5, -1.5, 4], [21, -1.5, 4.8], [-27, -2.5, 3.6], [27.5, -3.4, 3.6]],
       grove: [[-11.8, -.6, 1.7, 1], [13.2, .4, 1.8, 2], [-15.5, 4, 2, 4]],
-      far: { shore: 84, hills: [0, 3], belt: [180, 372], low: 7, rock: '#5d6650', snow: 999, line: 90, seed: 41, peaks: [] },
+      far: { shore: 84, hills: [0, 3], seed: 41 },
       reeds: 420, lilies: 190, trees: 330, boat: '#54482f', plain: true, flies: 420, mist: .85, shoal: ['#c9c48a', '#5f6a35', '#8a8648'],
       mood: { zenith: ['#7f967c', .55, .25], middle: ['#a5b38a', .6, .35], horizon: ['#d6d3a0', .55, .4], away: ['#b4bd94', .55, .4], shade: ['#b3c092', .5, .35], dim: .74, fog: [18, 230, .3] }
     },
     cave: {
+      floor: { field: ['rock', 3, '#4c5163'], shore: ['grit', 2.6, '#565d73'], trail: ['cliff', 3.4, '#4a4e60'] }, turf: { thick: 0 },
       water: { deep: '#0c4a78', shallow: '#2ed4cf', amp: .01, flow: [0, 0], clear: -27, wood: '#5f7fd8', tall: 9 },
       grass: ['#3a3f55', '#30354a', '#454b63'], sand: '#5d6277', bed: '#3f6f8a', stone: .72,
-      pines: [['#2b2f45', '#343a55', '#3e4666']], dead: true, barren: true, cave: true, far: {}, reeds: 0, lilies: 0, trees: -1, boat: '#4a5f8a', mist: .16, block: [[-15.5, -20, 4.4], [19, -25, 5.4], [-30.5, -12, 5.2], [31, -13, 5.4], [-25, -37, 6.6], [-28, -28.5, 1.8], [-17, -2.2, 2.8], [16, -2.2, 3], [26, -2.2, 3]], shoal: ['#9ff2ff', '#5a86ff', '#c58bff']
+      barren: true, cave: true, far: {}, reeds: 0, lilies: 0, trees: -1, boat: '#4a5f8a', mist: .16, block: [[-15.5, -20, 4.4], [19, -25, 5.4], [-30.5, -12, 5.2], [31, -13, 5.4], [-25, -37, 6.6], [-28, -28.5, 1.8], [-17, -2.2, 2.8], [16, -2.2, 3], [26, -2.2, 3]], shoal: ['#9ff2ff', '#5a86ff', '#c58bff']
     },
     oasis: {
+      floor: { field: ['dry', 2.8, '#8f8456'], shore: ['ripple', 3.4, '#cfa673'], trail: ['ripple', 3.8, '#d9b17e'] }, turf: { short: [2, 0, 1, 2], tall: [3, 2, 3, 2], ink: '#737a3c', gold: '#9c8c50', thick: .5, bloom: .5 },
+      wood: [['date', 1, '#6c7850'], ['bush', .1, '#75803f', '#8a8a4e']],
       water: { deep: '#0b6f80', shallow: '#62d6c0', amp: .012, flow: [.02, 0], clear: -19 },
       grass: ['#8a9a48', '#76883c', '#a8a85a'], tuft: ['#9aa050', '#b8ac68', '#7f8f42'], sand: '#e6c48a', bed: '#cdb98a', stone: 1.12, hue: [1.18, .94, .68], pebble: '#b89468',
-      pines: [['#6f8a3c', '#86a048', '#98b054']], palms: [['#6f9238', '#8aa846'], ['#5f8236', '#7c9a40'], ['#86903e', '#a4a852']], leaves: [['#7f8f42', '#9aa050']], tall: 1.3,
+      tall: 1.3,
       grove: [[-10.8, -1.7, 1.45, 1.9], [-17.2, 2.4, 1.75, 2.6], [11.4, -1.3, 1.5, 1], [17.6, .6, 1.8, .2], [-9, 7, 1.5, 3.4], [-19, -23.6, 1.15, .8], [-11.2, -27.6, 1.25, 2.4], [-10, -23, .95, 4.6], [-17.8, -28.2, 1.05, 3.4]],
-      far: {
-        shore: 106, hills: [1, 7], belt: [168, 384], low: 0, sand: '#dcaa6c', rock: '#ad5c36', snow: 999, line: -999, seed: 17,
-        dunes: [[-30, 292, 66, 46], [-20, 318, 48, 40], [39, 300, 74, 44], [52, 310, 60, 60], [-62, 290, 70, 60], [2, 336, 38, 30], [150, 300, 70, 70]], peaks: []
-      },
+      far: { top: 21.39, shore: 106, hills: [1, 7], belt: [168, 384], sand: '#dcaa6c', seed: 17 },
       reeds: 70, lilies: 24, trees: 150, boat: '#b8623a', desert: true, wonder: 'oasis', isle: [-14.5, -24.5, 7.4], shoal: ['#ffd98a', '#d9743a', '#3f9aa8'],
       mood: { zenith: ['#2f7fd8', .35, .05], middle: ['#8cc4e8', .3, .05], horizon: ['#ffe0b0', .42, .1], away: ['#f8d8b0', .4, .1], shade: ['#e8d0a8', .2, 0], stars: 1.75 }
     },
     temple: {
+      floor: { field: ['moss', 2.6, '#5c6636'], shore: ['cobble', 2.4, '#7f7c68'], trail: ['paving', 2.6, '#7d7a62'] }, turf: { short: [5, 0, 4, 0], tall: [4, 4, 5, 3], ink: '#5a7034', gold: '#7a8040' }, twigs: .5, moss: .55,
+      wood: [['jungle', .5, '#465630', '#53643a'], ['laurel', .3, '#3f5029'], ['palm', .2, '#5b6c36'], ['bush', .1, '#465a2e', '#55683a']],
       water: { deep: '#0c5560', shallow: '#4cc4b0', amp: .012, flow: [.02, .02], clear: -20 },
       grass: ['#5f8a44', '#4c7638', '#7c9c50'], sand: '#cfc6a8', bed: '#8fb0a0', stone: 1.3, pebble: '#a8a496',
-      pines: [['#2f5f3c', '#3b7048', '#4a8054']], pineShare: .08, leaves: [['#3f7a3c', '#5a944a'], ['#34683a', '#4c8446'], ['#5c8c40', '#78a452']], tall: 1.25,
+      tall: 1.25,
       grove: [[-17.4, -.8, 1.5, 1], [-20, 4, 1.8, 3], [17.6, .8, 1.6, 2], [-9.6, 8, 1.5, 4]],
-      far: {
-        shore: 118, hills: [8, 26], gap: [-2, 12], belt: [200, 376], low: 30, rock: '#8b938a', snow: 999, line: 108, seed: 52,
-        peaks: [[-24, 280, 118, 44], [-34, 296, 92, 40], [21, 286, 126, 46], [31, 306, 98, 44], [44, 290, 112, 48], [-50, 290, 100, 50], [2, 330, 74, 60], [70, 300, 90, 60], [160, 300, 90, 80]]
-      },
+      far: { top: 17.26, shore: 118, hills: [3, 11], gap: [-2, 12], seed: 52 },
       reeds: 60, lilies: 70, trees: 330, boat: '#6f8a80', wonder: 'temple', mist: .3, shoal: ['#c9f2e4', '#2f8f86', '#e8c25a'],
       block: [[-13, -13.5, 1], [15, -14, 1], [-13.4, -21.5, 1.05], [15.6, -22.5, 1.05], [-20, -27, 2.2], [22.5, -28.5, 2.2], [-14, -31, 1.1], [16.4, -32.5, 1.1]],
       mood: { zenith: ['#3f8ea0', .4, .15], middle: ['#9ad0c8', .4, .15], horizon: ['#f6ecc4', .45, .2], away: ['#cfe6cc', .42, .2], shade: ['#bfe0cc', .3, .15], fog: [60, 330, .1] }
     },
     wreck: {
+      floor: { field: ['dry', 2.6, '#6d6a4e'], shore: ['sand', 3, '#7d7462'], trail: ['grit', 2.8, '#81776a'] }, turf: { short: [2, 1, 2, 2], tall: [2, 3, 2, 2], ink: '#666444', gold: '#857a56', thick: .7, bloom: 0 }, logs: [[11.6, .9, 1.3, -.2]], twigs: 0.3,
+      wood: [['blown', .55, '#36432f'], ['dead', .45, '#6a625a'], ['bush', .1, '#5a5f44']],
       water: { deep: '#0c2830', shallow: '#3c6c6a', amp: .21, flow: [.16, .42] },
       grass: ['#6c7450', '#5a6344', '#828660'], tuft: ['#8a8460', '#76724e', '#9c946c'], sand: '#8d8470', bed: '#3f4a46', stone: .52,
-      pines: [['#33483c', '#3e5546', '#4a6150']], pineShare: 1, leaves: [['#5a6a48', '#6c7a54']],
-      far: { belt: [150, 378], low: 0, rock: '#4a5054', snow: 999, line: -999, seed: 77, peaks: [[-44, 262, 58, 46], [30, 300, 74, 40], [38, 280, 46, 34], [58, 260, 66, 50], [6, 340, 40, 40]] },
+      far: { top: 12.28, seed: 77 },
       stacks: [[24, 78, 17, 8, 1.7], [30, 96, 26, 11, 4.6], [-37, 72, 14, 8, 2.9], [11, 128, 20, 12, 6.1], [-6, 150, 15, 13, 3.3]], crag: '#50565a',
       reeds: 0, lilies: 0, trees: 34, boat: '#7a4a34', beach: true, wonder: 'wreck', jetsam: true, thunder: true, mist: .34, shoal: ['#a8b8b4', '#4a5c60', '#c8a05a'],
       block: [[24.4, -25.6, 2], [21.6, -24, 2.3], [18.8, -22.4, 2.4], [16, -20.9, 2.2], [13.4, -19.4, 1.4]],
       mood: { zenith: ['#46585f', .62, .3], middle: ['#7d8f90', .62, .35], horizon: ['#c2c4a8', .6, .35], away: ['#94a39e', .62, .35], shade: ['#9fb0ac', .45, .25], dim: .92, fog: [34, 270, .24], cloud: [.82, 1.4, .4] }
     },
     cloud: {
+      floor: { field: ['lawn', 2.8, '#78804f'], shore: ['grit', 2.2, '#cfcad2'], trail: ['paving', 2.6, '#c6c1bc'] }, turf: { short: [0, 0, 1, 0], tall: [1, 3, 5, 1], ink: '#7f944e', gold: '#a3a860', bloom: 1.6 },
+      wood: [['cherry', .4, '#e6dcf2', '#d8ccec'], ['birch', .35, '#b8c08a'], ['cherry', .25, '#f4ecdc', '#eee0c8'], ['bush', .1, '#66794a', '#7d8a58']],
       water: { deep: '#3f8fc0', shallow: '#b4e6ee', amp: .01, flow: [.02, .01], clear: -22 },
       grass: ['#9cc070', '#86ac5e', '#b8d088'], sand: '#d0cbd8', bed: '#c4dcea', stone: 1.75, hue: [1, .98, 1.04], pebble: '#a8a4b4',
-      pines: [['#6fa080', '#86b494', '#a0c8aa']], pineShare: .3, leaves: [['#a8cc8a', '#c4dea4'], ['#c8b4ec', '#e2d2f8'], ['#92bc80', '#b0d29a']], tall: 1.05,
+      tall: 1.05,
       grove: [[-18.4, 1.6, 1.4, 1], [19, 3, 1.5, 3], [-9.4, 7.4, 1.3, 4]],
       far: { hills: [0, 0] }, reeds: 40, lilies: 60, trees: 90, boat: '#f0ece2', wonder: 'heaven', wonderSky: true, mist: .5, shoal: ['#ffffff', '#8ab8f0', '#f6c8e0'],
       mood: { zenith: ['#5a9cf0', .5, .05], middle: ['#b4dcfa', .5, .1], horizon: ['#ffeedd', .6, .2], away: ['#e8f0ff', .6, .2], shade: ['#e6ecfa', .3, .1], fog: [54, 190, .16], stars: 1.4 }
     }
   };
 
-  let renderer, camera, quality = 'high', clip, clock = 0, still = { matches: false }, pointScale = 500, dayLight = 1;
+  // 화질마다 다른 것. ratio: 화면의 점보다 촘촘히 그리는 한도, samples: 0 이면 마무리 효과 없이 바로 그린다,
+  // shade: 그림자 지도의 크기, mirror: 물에 비친 그림의 크기, turns: 그림자와 비친 그림을 몇 장면에 한 번 새로 그리는지, fine: 물결 그물
+  const GRADES = {
+    low: { ratio: 1, samples: 1, lite: true, bare: true, shade: 0, mirror: 0, turns: 2, fine: .42, sharp: 2 },
+    mid: { ratio: 1.25, samples: 1, lite: true, shade: 1536, mirror: .32, turns: 3, fine: .7, sharp: 2 },
+    high: { ratio: 1.6, samples: 1, shade: 2048, mirror: .44, turns: 2, fine: 1, sharp: 4 },
+    best: { ratio: 2, samples: 4, shade: 4096, mirror: .85, turns: 1, fine: 1, sharp: 8 }
+  };
+  const finger = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches), grade = () => GRADES[quality] || GRADES.high;
+  // 휴대폰의 그래픽카드는 여러 점으로 그려 계단을 지우는 것(antialias)이 싸고, 컴퓨터의 내장 그래픽은 그게 전체 시간의 절반이다
+  if (finger) Object.assign(GRADES.low, { samples: 0 });
+  let renderer, meter, camera, quality = 'high', clip, clock = 0, still = { matches: false }, pointScale = 500, dayLight = 1;
   let scene, place, cfg, sky, water, land, sunLight, hemi, aura;
   let yaw = 0, pitch = 0, shake = 0, lean = 0, baseFov = 70, hooked = 0, released = false, spot = null;
   let gear, cradle, heldRod = null, heldReel = null, bobber, bobberTop, line, alarm, marker, burst;
   let target = { x: 0, z: -12 }, hookDist = 10, phase = 'idle', foe = null, trophy = null;
   let drops, sparks, trail, rings = [], crowns = [], drifts = [], storm, flies, birds, butterflies, shadows = [], lurker, litter, smoke = [], smokeAt = [], schools = [], plume = null, papers = null, halos = null;
-  let fire, lamps = [], glows = [], windows, beam, floaters = [], crewAt = null, leapers = [], nextLeap = 3;
+  let fires = [], ember, lamps = [], lampSpots = [], glow_ = null, spins = [], beam, floaters = [], crewAt = null, leapers = [], nextLeap = 3;
   let post = null, frames = 0, scale = 1, mist = [], skyState;
   let swarm = null, guide = null, called = { school: null, beacon: null }, thrown = false, aimAt = null; // called: 밖에서 켜 둔 표시
   const flightFrom = new THREE.Vector3(), flash = new THREE.Color(0, 0, 0), plain = { value: 0 }, hidden = [];
@@ -257,61 +260,35 @@
 
   // ---- 구조물 ----
   function structures(rnd) {
-    const P = Props, D = Controls.DOCK;
-    scene.add(P.dock(D));
-    lamps = [];
-    glows = [];
-    for (const [x, z, light] of [[D.x + D.half + .05, -4, 0], [D.x - D.half - .05, -10.3, 1]]) {
-      const l = P.lantern();
-      l.group.position.set(x, light ? .1 : LAND - .05, z);
-      scene.add(l.group);
-      glows.push(l.glow);
-      if (light) {
-        const point = new THREE.PointLight(0xffc873, 0, 13, 2);
-        point.position.set(x, 1.7, z);
-        scene.add(point);
-        lamps.push(point);
-      }
-    }
+    const P = Props, site = Places.build(place, { scene, rnd, height, low: quality === 'low' });
+    fires = site.fires;
+    spins = site.spins;
+    glow_ = site.glow;
+    smokeAt.push(...site.smoke);
+    // 불빛과 등불. 빛의 수가 바뀌면 재질을 전부 다시 만들게 되니 어디서나 셋만 두고, 등불 둘은 가까운 등으로 옮겨 다닌다
+    ember = new THREE.PointLight(0xff8a3c, 0, 11, 2);
+    if (fires[0]) ember.position.set(fires[0].x, fires[0].y + 1.1, fires[0].z);
+    scene.add(ember);
+    lampSpots = site.lamps;
+    lamps = [0, 1].map(() => { const l = new THREE.PointLight(0xffc873, 0, 13, 2); l.userData = { at: -1, k: 0 }; scene.add(l); return l; });
 
-    const camp = P.campfire();
-    camp.group.position.set(-6.5, LAND, 3);
-    const warm = new THREE.PointLight(0xff8a3c, .5, 11, 2);
-    warm.position.set(-6.5, 1.3, 3);
-    scene.add(camp.group, warm);
-    fire = { flame: camp.flame, light: warm, x: -6.5, z: 3 };
-    smokeAt.push([-6.5, 1.1, 3, .5]);
-    for (const [x, z, r] of [[-8.1, 3.4, 1.35], [-6, 4.6, .15]]) {
-      const log = P.bench(cfg.snow);
-      log.position.set(x, LAND, z);
-      log.rotation.y = r;
-      scene.add(log);
-    }
-
-    floaters = [];
+    floaters = site.floats.map(f => ({ o: f.mesh, y: f.at.y, roll: f.roll, k: f.k }));
     schools = [];
     boat.mesh = P.skiff(cfg.boat || '#e9e4d6');
     scene.add(boat.mesh);
     moor();
-    rocky = (cfg.block || []).slice();
-    windows = null;
-    if (cfg.cabin) {
-      const c = P.cabin(cfg.snow), [x, z, ry] = cfg.cabin;
-      c.group.position.set(x, height(x, z) - .1, z);
-      c.group.rotation.y = ry;
-      scene.add(c.group);
-      windows = c.glass;
-      smokeAt.push([x + Math.cos(ry) * 1.2, height(x, z) + 4.8, z - Math.sin(ry) * 1.2, 1]);
-    }
+    rocky = (cfg.block || []).concat(site.solid);
+    Controls.block(site.walls);
     for (const [x, z, big] of cfg.steam || []) smokeAt.push([x, .1, z, big]);
     creatures(rnd);
     if (cfg.snow) icescape(rnd);
     if (cfg.coral) tropics(rnd);
     papers = halos = null;
     if (cfg.pond) garden(rnd);
-    if (land.wonder) halos = [halo(land.wonder.lights, land.wonder.tint, cfg.wonder === 'heaven' ? 2.2 : 3.4)];
+    if (site.lamps.length) halos = (halos || []).concat(halo(site.lamps.concat(site.fires.filter(f => f.size > .5).map(f => [f.x, f.y + .35, f.z])), cfg.wonder === 'heaven' ? 0xffe2a8 : 0xff9f4c, 1.7));
+    if (land.wonder) halos = (halos || []).concat([halo(land.wonder.lights, land.wonder.tint, cfg.wonder === 'heaven' ? 2.2 : 3.4)]);
     if (cfg.jetsam) flotsam(rnd);
-    if (land.cave) halos = [0, 1].map(k => halo(land.cave.halos.filter(o => (o.ink.r > .45) === !!k).map(o => [o.p.x, o.p.y, o.p.z]), k ? 0x7a3ad8 : 0x1f7fd0, 9));
+    if (land.cave) halos = (halos || []).concat([0, 1].map(k => halo(land.cave.halos.filter(o => (o.ink.r > .45) === !!k).map(o => [o.p.x, o.p.y, o.p.z]), k ? 0x7a3ad8 : 0x1f7fd0, 9)));
     beam = null;
     if (cfg.lighthouse) {
       const [x, z] = cfg.lighthouse, l = P.lighthouse();
@@ -323,16 +300,10 @@
         const a = rnd() * 7, r = rnd() * 6;
         rocks.push({ x: x + Math.cos(a) * r, y: .7 - r * .17 - rnd() * .3, z: z + Math.sin(a) * r, s: .9 + rnd() * 1.2, ry: rnd() * 7, rx: rnd() });
       }
-      scene.add(P.scatter(P.rock(), P.lit(), rocks));
+      scene.add(Rocks.scatter(rocks, { shadow: false, low: true, slices: 1 }));
     }
     if (cfg.breakwater) {
-      const rocks = [];
       for (let t = 0; t <= 1; t += .1) rocky.push([-13 - t * 24, -5 - t * 17, 1.9]);
-      for (let i = 0; i < 150; i++) {
-        const t = rnd();
-        rocks.push({ x: -13 - t * 24 + (rnd() - .5) * 2.4, y: -.1 + rnd() * .55, z: -5 - t * 17 + (rnd() - .5) * 2.4, s: .55 + rnd() * .7, ry: rnd() * 7, rx: rnd() });
-      }
-      scene.add(P.scatter(P.rock(), P.lit(), rocks, quality !== 'low'));
     }
     if (cfg.sailboat) {
       const s = P.sailboat();
@@ -444,7 +415,7 @@
     }
     for (let i = 0; i < 46; i++) { // 물가에 밀려온 살얼음
       const x = (rnd() < .5 ? -1 : 1) * (7.6 + rnd() * 24);
-      if (Math.abs(x - Controls.DOCK.x) < 2.4) continue;
+      if (Controls.gap({ x, z: -5 }) < .8) continue;
       far.push({ x, y: .02, z: -3.9 - rnd() * 2.6, s: .22 + rnd() * .6, h: .5, ry: rnd() * 7 });
     }
     scene.add(P.scatter(P.floe(), ice, far, quality !== 'low'));
@@ -1099,9 +1070,7 @@
     o.lat += o.v * dt;
     let tx = o.nx + (target.x - o.nx) * k - o.dz * o.lat, tz = o.nz + (target.z - o.nz) * k + o.dx * o.lat;
     tz = Math.min(-4.9, Math.max(cfg.farBank ? -34 : -44, tz));
-    // 부두 밑으로 들어가지 않게
-    const D = Controls.DOCK;
-    if (tz > D.end - .6 && Math.abs(tx - D.x) < 2.1) tx = D.x + (tx < D.x ? -2.1 : 2.1);
+    ({ x: tx, z: tz } = Controls.shove({ x: tx, z: tz }, .9)); // 발판 밑으로 들어가지 않게
     const px = o.x, pz = o.z;
     o.x = toward(o.x, tx, 7, dt); o.z = toward(o.z, tz, 7, dt);
     const vx = (o.x - px) / dt, vz = (o.z - pz) / dt;
@@ -1394,13 +1363,13 @@
   const room = () => (cfg.cave ? { far: -29, len: 15 } : cfg.pond ? { far: -27, len: 17 } : cfg.farBank ? { far: -30, len: 21 } : { far: -74, len: 60 });
   // 진짜 크기대로 보이다가 24m 를 넘으면 천천히 커져서 60m 에서 멈춘다
   function hugeLength(cm) { const m = cm / 100; return Math.min(room().len, m <= 24 ? m : 24 + 7.8 * Math.log10(m / 24)); }
-  // 보는 쪽 먼 물에서 바위·섬·부두와 안 겹치는 자리. turn 은 화면 가운데에서 비켜 설 만큼(라디안)
+  // 보는 쪽 먼 물에서 바위·섬·발판과 안 겹치는 자리. turn 은 화면 가운데에서 비켜 설 만큼(라디안)
   function openWater(len, turn = 0) {
-    const c = camera.position, far = room().far, away = 9 + len * (camera.aspect < 1 ? 1.15 : .92) + Math.max(0, c.y - 3) * .9, look = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    const c = camera.position, tip = Controls.tip(), far = room().far, away = 9 + len * (camera.aspect < 1 ? 1.15 : .92) + Math.max(0, c.y - 3) * .9, look = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     let best = null;
     for (const a of [0, .3, -.3, .6, -.6, .95, -.95, 1.4, -1.4]) {
       const way = clamp(look, -1.25, 1.25) + turn + a, z = clamp(c.z - Math.cos(way) * away, far, -9 - len * .25), side = Math.max(6, coast(z) - len * .4), x = clamp(c.x - Math.sin(way) * away, -side, side);
-      let bad = Math.abs(a) + Math.max(0, 5 + len * .5 - Math.hypot(x - c.x, z - c.z)) * .3 + Math.max(0, 4 + len * .3 - Math.hypot(x - Controls.DOCK.x, z - Controls.DOCK.end)) * .2;
+      let bad = Math.abs(a) + Math.max(0, 5 + len * .5 - Math.hypot(x - c.x, z - c.z)) * .3 + Math.max(0, 4 + len * .3 - Math.hypot(x - tip.x, z - tip.z)) * .2;
       for (const [rx, rz, r] of rocky.concat(cfg.isle ? [cfg.isle] : [])) if (Math.abs(rz - z) < r + 2 + len * .1 && Math.abs(rx - x) < r + len * .42) bad += 1.2;
       if (!best || bad < best.bad) best = { x, z, bad };
     }
@@ -1965,7 +1934,7 @@
 
   let tall = EYE; // 지금 내 눈높이
   const bulk = s => clamp(Number(s.size) || 1, .1, 30);
-  const groundY = (x, z) => (Controls.onDock({ x, z }) ? DECK : z < -3.4 ? .06 : LAND); // 물 위를 걷는 관리자도 있다
+  const groundY = (x, z) => (Controls.onDock({ x, z }) ? Controls.deck() : z < Controls.SHORE ? .06 : LAND); // 물 위를 걷는 관리자도 있다
   const floorY = (c, god) => (god.ghost ? Math.max(groundY(c.x, c.z), height(c.x, c.z)) : groundY(c.x, c.z)); // 유령은 언덕 위로도 오른다
 
   // 세상의 자리를 그 사람 몸 기준으로
@@ -2105,7 +2074,7 @@
   // ---- 화면 만들기 ----
   function init(canvas, q) {
     quality = q;
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: q === 'low', powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: finger && q === 'low', powerPreference: 'high-performance' });
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e5);
@@ -2115,11 +2084,33 @@
     still = { get matches() { return document.documentElement.classList.contains('calm'); } }; // 설정의 '화면 흔들림'
     window.addEventListener('resize', resize);
     Sky.bake(renderer);
+    meter = stopwatch();
+  }
+
+  // 그래픽카드가 한 장면에 쓴 시간을 가끔 잰다. 알려 주지 않는 브라우저에서는 늘 0
+  function stopwatch() {
+    const gl = renderer.getContext(), ext = renderer.capabilities.isWebGL2 && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    let asked = null, open = false;
+    return {
+      begin() { if (!ext || asked || frames % 7) return; asked = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, asked); open = true; }, // 7: 번갈아 그리는 일이 고루 걸리게
+      end() { if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); open = false; } },
+      take() { // 새로 잰 값이 있으면 한 번만 준다
+        if (!asked || open) return 0;
+        const lost = gl.getParameter(ext.GPU_DISJOINT_EXT);
+        if (!lost && !gl.getQueryParameter(asked, gl.QUERY_RESULT_AVAILABLE)) return 0;
+        const ms = lost ? 0 : gl.getQueryParameter(asked, gl.QUERY_RESULT) / 1e6;
+        gl.deleteQuery(asked);
+        asked = null;
+        return ms;
+      }
+    };
   }
 
   function resize() {
-    const own = window.devicePixelRatio || 1;
-    renderer.setPixelRatio(quality === 'low' ? Math.min(own, 1) : (quality === 'best' ? Math.max(1.5, Math.min(own, 2)) : Math.min(own, 1.6)) * scale); // 최고: 화면보다 촘촘히 그려 줄인다
+    // 최고: 화면보다 촘촘히 그려 줄인다. 휴대폰은 화면이 촘촘해서 낮음이라도 조금 더 또렷하게
+    const own = window.devicePixelRatio || 1, most = finger ? Math.max(1.5, grade().ratio) : grade().ratio;
+    renderer.setPixelRatio((quality === 'best' ? Math.max(1.5, Math.min(own, most)) : Math.min(own, most)) * scale);
+    if (post) post.crisp.value = .6 + (1 - scale) * 1.1;
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
     baseFov = camera.aspect < 1 ? 84 : 68;
@@ -2127,6 +2118,17 @@
     camera.updateProjectionMatrix();
   }
 
+  // 이 장소가 쓰는 사진 재료. [이름, 이어 붙이는 무늬인지]
+  const needs = id => { const c = PLACES[id] || PLACES.lake; return [['skins'], ['rocks'], ...(c.wood ? [['leaves'], ['tufts']] : []), ...Floor.need(c).map(n => [n, true]), ...(c.far.top ? [['peaks-' + (PLACES[id] ? id : 'lake')]] : [])]; };
+  // 재료를 다 받을 때까지 기다린다. step 은 받은 만큼(0~1)
+  let next = null;
+  function ready(id, step, q = next || quality) {
+    Stuff.small = q === 'low';
+    Stuff.sharp = Math.min((GRADES[q] || GRADES.high).sharp, renderer.capabilities.getMaxAnisotropy());
+    const list = needs(id);
+    let n = 0;
+    return Promise.all(list.map(([name, tile]) => Stuff.load(name, tile).then(() => step && step(++n / list.length))));
+  }
   function load(id) {
     if (scene) {
       scene.remove(camera);
@@ -2137,14 +2139,19 @@
       Props.dispose(scene);
       sunLight.shadow.dispose();
     }
-    place = id;
-    cfg = PLACES[id] || PLACES.lake;
+    place = PLACES[id] ? id : 'lake';
+    cfg = PLACES[place];
+    Controls.use(id);
+    Stuff.trim(needs(id).map(n => n[0]));
+    Clad.frost.value = cfg.snow ? 1 : 0;
+    Clad.moss.value = cfg.moss || 0;
     scene = new THREE.Scene();
+    scene.autoUpdate = false; // 자리 계산은 한 장면에 한 번만 (render)
     scene.fog = new THREE.Fog(0xbfe0ee, 70, 330);
     renderer.shadowMap.enabled = quality !== 'low';
-    const samples = quality === 'low' ? 0 : quality === 'best' ? 4 : 1;
-    if (post && post.samples !== samples) { post.dispose(); post = null; }
-    if (samples && !post) post = Post.create(renderer, samples);
+    const G = grade();
+    if (post && post.of !== G) { post.dispose(); post = null; }
+    if (G.samples && !post) post = Object.assign(Post.create(renderer, G), { of: G });
     resize();
     peers.clear();
     leapers = [];
@@ -2161,7 +2168,7 @@
     hemi = new THREE.HemisphereLight(0xffffff, 0x666655, .7);
     sunLight = new THREE.DirectionalLight(0xffffff, .8);
     sunLight.castShadow = quality !== 'low';
-    sunLight.shadow.mapSize.setScalar(quality === 'best' ? Math.min(4096, renderer.capabilities.maxTextureSize) : 2048);
+    sunLight.shadow.mapSize.setScalar(Math.min(G.shade || 2048, renderer.capabilities.maxTextureSize));
     Object.assign(sunLight.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 });
     sunLight.shadow.bias = -.0006;
     sunLight.shadow.normalBias = .03;
@@ -2169,11 +2176,11 @@
     aura = new THREE.PointLight(0xffffff, 0, 5, 1.6);
     scene.add(hemi, sunLight, sunLight.target, aura);
 
-    water = Water.create(Object.assign({ sky, wood: cfg.desert ? '#a8885a' : cfg.far.shore && !cfg.dam ? cfg.pines[0][0] : cfg.dam ? '#8a8272' : null, tall: cfg.far.shore ? .06 + cfg.far.hills[1] / cfg.far.shore : 0, mirror: quality === 'low' ? 0 : quality === 'best' ? .85 : .44 }, cfg.water));
+    water = Water.create(Object.assign({ sky, wood: cfg.desert ? '#a8885a' : cfg.far.shore && !cfg.dam ? cfg.wood[0][2] : cfg.dam ? '#8a8272' : null, tall: cfg.far.shore ? .06 + cfg.far.hills[1] / cfg.far.shore : 0, mirror: G.mirror, fine: G.fine }, cfg.water));
     scene.add(water.mesh);
     const rnd = seeded(id.length * 7919 + id.charCodeAt(0) * 131);
     smokeAt = [];
-    land = Scenery.create({ renderer, scene, cfg, sky, rnd, height, plain, LAND, low: quality === 'low', best: quality === 'best' });
+    land = Scenery.create({ renderer, scene, cfg, id: place, sky, rnd, height, plain, LAND, clear: Places.CLEAR[id] || [], low: quality === 'low', lite: !!G.lite, best: quality === 'best' });
     structures(rnd);
     atmosphere(rnd);
     signs();
@@ -2183,7 +2190,10 @@
     burst.renderOrder = 3;
     scene.add(burst);
 
-    camera.position.set(Math.random() * 14 - 11, LAND + EYE, Math.random() * 1.4); // 물가를 따라 넓게 흩어져야 옆 사람 낚싯대가 눈앞을 안 가린다
+    // 물가를 따라 넓게 흩어져야 옆 사람 낚싯대가 눈앞을 안 가린다. 바위나 의자 속에서 시작하지 않게 빈 자리를 고른다
+    let start;
+    for (let i = 0; i < 40; i++) { start = { x: Math.random() * 14 - 11, z: Math.random() * 1.4 }; if (Controls.open(start, .35)) break; }
+    camera.position.set(start.x, LAND + EYE, start.z);
     yaw = 0;
     pitch = -.09;
     phase = 'idle';
@@ -2316,12 +2326,14 @@
       });
       litter.mesh.instanceMatrix.needsUpdate = true;
     }
-    fire.flame.value = clock;
-    fire.light.intensity = (.35 + env.night * .9) * (1 + Math.sin(clock * 17) * .08 + Math.sin(clock * 29) * .05);
-    if (Math.random() < dt * (env.night ? 9 : 4)) { SPARK.setRGB(1, .55, .2); sparks.add(fire.x + (Math.random() - .5) * .3, .6, fire.z + (Math.random() - .5) * .3, (Math.random() - .3) * .4, .9 + Math.random(), (Math.random() - .5) * .4, SPARK, .035, 1.6, -.25, .4); }
-    for (const l of lamps) l.intensity = env.night * 1.3;
-    for (const g of glows) g.color.set(env.night ? '#ffd98c' : '#77745f');
-    if (windows) windows.color.set(env.night ? '#ffcf72' : cfg.snow ? '#e8b765' : '#3d4f58');
+    if (fires.length) {
+      ember.intensity = (.35 + env.night * .9) * Math.min(1, fires[0].size + .2) * (1 + Math.sin(clock * 17) * .08 + Math.sin(clock * 29) * .05);
+      const f = fires[Math.floor(Math.random() * fires.length)];
+      if (f.size > .5 && Math.random() < dt * (env.night ? 9 : 4)) { SPARK.setRGB(1, .55, .2); sparks.add(f.x + (Math.random() - .5) * .3, f.y + .5 * f.size, f.z + (Math.random() - .5) * .3, (Math.random() - .3) * .4, .9 + Math.random(), (Math.random() - .5) * .4, SPARK, .035, 1.6, -.25, .4); }
+    }
+    lightLamps(dt, env.night);
+    if (glow_) { glow_.color.set(env.night ? '#000000' : cfg.wonder === 'heaven' ? '#f6f4ee' : '#74797a'); glow_.emissive.set(env.night ? '#ffd48a' : '#000000'); }
+    for (const s of spins) s.mesh.rotation[s.axis] = clock * s.speed;
     if (beam) { beam.visible = env.night >= .6; beam.rotation.y = clock * .5; }
     for (const f of floaters) {
       const p = f.o.position;
@@ -2353,6 +2365,16 @@
         Props.dispose(o.mesh);
         leapers.splice(i, 1);
       }
+    }
+  }
+  // 등불 둘을 가장 가까운 등에 둔다. 자리를 옮길 때는 꺼졌다가 새 자리에서 켜진다
+  function lightLamps(dt, night) {
+    const c = camera.position, near = night ? lampSpots.map((p, i) => [Math.hypot(p[0] - c.x, p[2] - c.z), i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(p => p[1]) : [];
+    for (const l of lamps) {
+      const u = l.userData, stay = near.includes(u.at);
+      u.k = clamp(u.k + (stay ? 2 : -3) * dt, 0, 1);
+      if (!stay && u.k <= 0) { const free = near.find(i => !lamps.some(o => o.userData.at === i)); u.at = free === undefined ? -1 : free; if (u.at >= 0) l.position.set(...lampSpots[u.at]); }
+      l.intensity = night * 1.3 * u.k;
     }
   }
   const DUMMY = new THREE.Object3D();
@@ -2462,8 +2484,11 @@
   function render() {
     if (!scene) return;
     // 그림자와 물에 비친 풍경을 번갈아 새로 그린다
-    const turn = frames++ % 2 === 0, all = quality === 'best' || frames < 3;
-    renderer.shadowMap.needsUpdate = turn || all;
+    const { turns } = grade(), turn = frames % turns, all = turns < 2 || frames < 3;
+    meter.begin();
+    frames++;
+    scene.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate = turn === 0 || all;
     hidden.length = 0;
     hidden.push(gear.group, cradle, line, alarm, marker, flies, burst, sparks.mesh, trail.mesh, lurker.mesh, swarm.group, guide.group, ...land.hide);
     for (const d of drifts) hidden.push(d.mesh);
@@ -2474,13 +2499,14 @@
     for (const p of gusts) hidden.push(p.mesh);
     if (trophy && trophy.held) hidden.push(trophy.g);
     // 비친 풍경은 흐려서 구름과 땅의 잔결을 덜 그려도 티가 안 난다
-    if (!turn || all) {
+    if (turn === 1 || all) {
       plain.value = 1;
       water.reflect(renderer, scene, camera, hidden, clip);
       plain.value = 0;
     }
     if (post) post.render(scene, camera, skyState, clock);
     else renderer.render(scene, camera);
+    meter.end();
   }
 
   function turn(dx, dy) {
@@ -2491,10 +2517,16 @@
   const SEEN = new THREE.Vector3(), seenAt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, ahead: false }));
   let seenNext = 0;
   root.World = {
-    init, load, update, render, look: turn, event, caught, peerCatch, monster, setPeers, bubble, emote,
-    setQuality(q) {
+    init, ready, load, update, render, look: turn, event, caught, peerCatch, monster, setPeers, bubble, emote,
+    // 새 화질의 재료를 다 받은 다음에 갈아 끼운다. 그동안은 지금 화면이 그대로 돈다
+    async setQuality(q) {
+      if (!scene) { quality = q; return; }
+      next = q;
+      let at;
+      do { at = place; await ready(at); } while (at !== place && next === q);
+      if (next !== q) return;
       quality = q;
-      if (!scene) return;
+      next = null;
       const keep = [camera.position.clone(), yaw, pitch], on = called, { on: aboard, x, z, yaw: head } = boat;
       load(place);
       Object.assign(boat, { on: aboard, x, z, yaw: head });
@@ -2503,13 +2535,12 @@
       pitch = keep[2];
       called = on;
     },
-    // 화면이 버벅이면 그리는 해상도를 한 단계 낮춘다. 더 못 낮추면 false
-    coarser() {
-      if (scale < .65) return false;
-      scale *= .86;
-      resize();
-      return true;
-    },
+    // 그리는 해상도(1 이 그 화질의 제 해상도). 빠르기에 맞춰 pace.js 가 정한다
+    get fine() { return scale; },
+    set fine(k) { if (k === scale) return; scale = k; if (scene) resize(); },
+    spent: () => meter.take(),
+    // 다음에 여는 장소부터 쓸 화질
+    regrade(q) { next = null; quality = q; },
     // 카드가 뜬 뒤 물고기가 비켜 설 자리(화면 -1~1). 안 정하면 가로 화면은 왼쪽, 세로 화면은 위
     catchSpot(x, y) { spot = x === undefined || x === null ? null : { x, y }; },
     // 물고기 떼가 모인 자리와 걸어갈 자리의 표시. null 이면 치운다. 같은 값으로 자주 불러도 된다
