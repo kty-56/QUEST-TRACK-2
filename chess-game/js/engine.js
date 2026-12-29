@@ -1193,7 +1193,7 @@ function chessWorkerMain(create) {
     try {
       E.load(d.fen, d.moves);
       if (d.type === 'bot') self.postMessage({ type: 'bot', id: d.id, move: E.botThink(d.level, { seed: d.seed, clock: d.clock, info }).move });
-      else if (d.type === 'live') E.think({ ms: d.ms, lines: d.lines, info });
+      else if (d.type === 'live' || d.type === 'best') E.think({ ms: d.ms, lines: d.lines, depth: d.depth, info });
       else if (d.type === 'hint') self.postMessage({ type: 'hint', id: d.id, move: E.think({ ms: d.ms }).move });
       else {
         const r = E.analyze(d.move, d.ms);

@@ -67,6 +67,50 @@ function ladder(log, ply) {
   return `<figure class="ladder"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="깊이별 점수">${h}</svg><figcaption>깊이별 점수. ${turns ? `<i></i> 최선 수를 바꾼 깊이 (${turns}번)` : '처음부터 같은 수를 골랐어요'}</figcaption></figure>`;
 }
 
+/* ---------- 최선 수 창 ----------
+   내 차례(또는 지난 수를 볼 때)마다 좋은 수 3개와 이어질 수순을 알아서 읽는다.
+   판이 바뀌면 읽던 일꾼을 버리고, 새 일꾼을 미리 준비시켜 둔다 */
+let coach = null, coachKey = '', best = null, bestHover = -1; // best = {ply, d, running, why}
+function coachWorker() {
+  const w = makeWorker();
+  w.onmessage = ev => {
+    const d = ev.data; if (w !== coach || !best) return;
+    if (d.type === 'error') { best.why = '계산이 멈췄어요. 창을 껐다 켜면 다시 시작해요.'; best.running = false; return renderBest(); }
+    if (d.type !== 'info' || d.id !== best.ply) return;
+    best.d = d; best.running = d.kind !== 'done'; renderBest(); drawArrow();
+  };
+  w.onerror = e => { console.error('coach', e.message); };
+  return w;
+}
+function syncBest() { // render 끝에서 부른다
+  const on = OPT.best; document.body.classList.toggle('hasbest', on); $('#best').hidden = !on; $('#bBest').textContent = on ? '최선 수 끄기' : '최선 수 켜기'; $('#bBest').setAttribute('aria-pressed', on);
+  let why = '';
+  if (on && !setupOpen) { E.load(null, list(view)); if (E.result() || (G.end && view === G.moves.length)) why = '끝난 판이에요. 지난 수를 누르면 그때의 최선을 볼 수 있어요.'; else if (view === G.moves.length && turn() !== G.me) why = '봇이 두고 나면 바로 알려 줄게요.'; }
+  const key = !on || setupOpen ? '' : why || view + ':' + list(view).join();
+  if (key === coachKey) return;
+  const busy = best && best.running; coachKey = key; bestHover = -1;
+  if (!key) { if (coach) coach.terminate(); coach = null; best = null; return renderBest(); }
+  if (busy && coach) { coach.terminate(); coach = null; }
+  if (!coach) coach = coachWorker();
+  best = { ply: view, d: null, running: !why, why };
+  if (!why) coach.postMessage({ type: 'best', id: view, moves: list(view), ms: 10000, lines: 3, depth: 24 });
+  renderBest(); drawArrow();
+}
+const bestLines = () => OPT.best && best && !best.why && best.ply === view && best.d ? best.d.lines : [];
+const feel = p => p > 80 ? '크게 유리' : p > 58 ? '유리' : p >= 42 ? '비슷' : p >= 20 ? '불리' : '크게 불리';
+function renderBest() {
+  const el = $('#bestBody'); if (!OPT.best) return;
+  if (!best) { el.innerHTML = ''; return; }
+  if (best.why) { el.innerHTML = `<p class="empty">${best.why}</p>`; return; }
+  const d = best.d, mine = best.ply % 2 === G.me;
+  if (!d || !d.lines.length) { el.innerHTML = '<p class="empty thinking">좋은 수를 찾는 중</p>'; return; }
+  el.innerHTML = `<ol>${d.lines.map((l, i) => {
+    const s = sanLine(best.ply, l.pv, 7), m = s.match(/^\d+(?:\.|…) (\S+) ?(.*)$/) || ['', s, ''], mate = Math.abs(l.score) > E.MATE_NEAR, n = Math.ceil((E.MATE - Math.abs(l.score)) / 2);
+    const say = mate ? (l.score > 0 === mine ? `내가 ${n}수 안에 메이트` : `봇이 ${n}수 안에 메이트`) : '나에게 ' + feel(E.winPct(mine ? l.score : -l.score));
+    return `<li data-i="${i}" class="r${i}"><div><i>${i + 1}</i><strong>${m[1]}</strong><b>${scoreText(white(l.score, best.ply))}</b></div><em>${say}</em>${m[2] ? `<p>${m[2]}</p>` : ''}</li>`;
+  }).join('')}</ol><p class="bfoot">${best.running ? `더 읽는 중, 깊이 ${d.depth}` : `깊이 ${d.depth}까지 읽었어요`}</p>`;
+}
+
 /* ---------- 형세 그래프 (수 평가에서 나온 점수) ---------- */
 function gameGraph() {
   const n = G.moves.length; if (n < 4) return '';

@@ -11,6 +11,11 @@
 </head>
 <body>
 <main id="app">
+  <section id="best" aria-label="최선 수" hidden>
+    <header><h2>최선 수</h2><button id="bestClose" aria-label="최선 수 창 끄기" title="끄기">✕</button></header>
+    <div id="bestBody"></div>
+    <label><input type="checkbox" id="bestArrows"><span>판에 화살표 표시</span></label>
+  </section>
   <section class="table" aria-label="체스판">
     <div class="player" id="pTop"></div>
     <div class="boardrow">
@@ -38,7 +43,7 @@
     <div class="tools">
       <button id="bUndo">무르기</button><button id="bHint">힌트</button><button id="bFlip">판 돌리기</button>
       <button id="bSet">설정</button><button id="bHelp">표시 뜻</button><button id="bResign">기권</button>
-      <button id="bNew" class="primary">새 게임</button>
+      <button id="bBest">최선 수 끄기</button><button id="bNew" class="primary">새 게임</button>
     </div>
   </aside>
 </main>

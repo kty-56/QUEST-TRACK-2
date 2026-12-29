@@ -12,7 +12,7 @@ const LEVELS = [
 const SAVE = 'chess-game-v2', OLD_SAVE = 'chess-game-v1';
 const noteMs = () => G.clock ? 450 : 900;
 const ENDS = { checkmate: '체크메이트', stalemate: '스테일메이트로 무승부', insufficient: '말이 부족해서 무승부', threefold: '같은 판 3번 반복으로 무승부', fifty: '50수 규칙으로 무승부', resign: '기권', time: '시간 초과', timedraw: '시간은 다 됐지만 메이트할 말이 없어서 무승부' };
-const OPT = { sound: true, theme: 'slate', dots: true, think: true, coords: true };
+const OPT = { sound: true, theme: 'slate', dots: true, think: true, coords: true, best: true, bestArrows: true };
 
 let G = null;            // {level, me, seed, moves:[{m,san,note,book,left}], end, clock:{left:[ms,ms],inc}}
 let view = 0;            // 지금 보고 있는 수순 위치
@@ -169,7 +169,7 @@ function clearSel() { sel = -1; targets = []; }
 function pct(score, mover) { const w = E.winPct(score); return mover ? 100 - w : w; }
 function scoreText(cp) {
   if (Math.abs(cp) > E.MATE_NEAR) { const n = Math.ceil((E.MATE - Math.abs(cp)) / 2); return n ? (cp < 0 ? '-' : '') + 'M' + n : '#'; }
-  return (cp > 0 ? '+' : cp < 0 ? '-' : '') + (Math.abs(cp) / 100).toFixed(1);
+  return (cp >= 5 ? '+' : cp <= -5 ? '-' : '') + (Math.abs(cp) / 100).toFixed(1);
 }
 function render(anim) {
   if (!G) return;
@@ -209,7 +209,9 @@ function render(anim) {
   $('#bUndo').disabled = G.moves.length <= G.me; $('#bHint').disabled = !mine || hintBusy; $('#bHint').textContent = hintBusy ? '찾는 중' : '힌트';
   $('#bResign').disabled = !!G.end; 
   $('#nFirst').disabled = $('#nPrev').disabled = view === 0; $('#nNext').disabled = $('#nLast').disabled = live;
+  syncBest();
 }
+/* ---------- 말 움직임 ---------- */
 function slide(from, to, cap) {
   const el = $(`.p[data-s="${to}"]`); if (!el || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const [a, b] = xy(from), [c, d] = xy(to);
@@ -226,6 +228,11 @@ function drawArrow() {
   else if (eng && eng.running && OPT.think && eng.ply === view && eng.d && eng.d.lines.length) { // 엔진이 지금 가장 좋게 보는 수와 그 다음 응수
     const L = eng.d.lines; if (L[0].pv[1]) a.push([L[0].pv[1], 'reply', .55]);
     L.slice(1).forEach((l, i) => a.push([l.move, 'think', .4 - i * .12])); a.push([L[0].move, 'think', .9]);
+  }
+  else if (OPT.bestArrows) { // 최선 수 창의 수. 줄에 마우스를 올리면 그 줄의 다음 수까지
+    const L = bestLines(), h = L[bestHover];
+    if (h) { if (h.pv[2]) a.push([h.pv[2], 'good', .4]); if (h.pv[1]) a.push([h.pv[1], 'reply', .6]); a.push([h.move, 'good', 1]); }
+    else for (let i = L.length - 1; i >= 0; i--) if (E.winPct(L[0].score) - E.winPct(L[i].score) < 10) a.push([L[i].move, 'good', [.85, .42, .25][i]]);
   }
   el.innerHTML = a.map(x => arrowSvg(...x)).join('');
 }
@@ -374,7 +381,7 @@ const THEMES = { slate: ['청회색', '#e9e6dc', '#7489a0'], walnut: ['호두나
 $('#themes').innerHTML = Object.keys(THEMES).map(k => `<label><input type="radio" name="theme" value="${k}"><span><i style="--l:${THEMES[k][1]};--k:${THEMES[k][2]}">${pieceSvg(2)}${pieceSvg(12)}</i>${THEMES[k][0]}</span></label>`).join('');
 function applyOptions() {
   const t = THEMES[OPT.theme] || THEMES.slate, st = document.documentElement.style; st.setProperty('--light', t[1]); st.setProperty('--dark', t[2]);
-  boardEl.classList.toggle('nocoords', !OPT.coords);
+  boardEl.classList.toggle('nocoords', !OPT.coords); $('#bestArrows').checked = OPT.bestArrows;
 }
 function syncOptions() { const f = $('#setForm'); f.theme.value = OPT.theme; for (const k of ['sound', 'dots', 'think', 'coords']) f[k].checked = OPT[k]; }
 $('#setForm').onchange = e => { const x = e.target; OPT[x.name] = x.type === 'checkbox' ? x.checked : x.value; applyOptions(); save(); render(); if (x.name === 'sound' && OPT.sound) moveSound(); };
@@ -382,6 +389,11 @@ document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => showT
 function showTab(t) { document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $('#record').hidden = t !== 'record'; $('#engine').hidden = t !== 'engine'; renderEngine(); if (t === 'record') renderMoves(); }
 $('#eLive').onclick = () => { if (liveOn) stopLive(); else startLive(); renderEngine(); drawArrow(); };
 $('#graph').onclick = e => { const n = graphClick(e); if (n > 0) go(n); };
+function setBest(on) { OPT.best = on; save(); render(); }
+$('#bBest').onclick = () => setBest(!OPT.best); $('#bestClose').onclick = () => { setBest(false); $('#bBest').focus(); };
+$('#bestArrows').onchange = e => { OPT.bestArrows = e.target.checked; save(); drawArrow(); };
+$('#bestBody').addEventListener('mouseover', e => { const l = e.target.closest('li'), i = l ? +l.dataset.i : -1; if (i !== bestHover) { bestHover = i; drawArrow(); } });
+$('#bestBody').addEventListener('mouseleave', () => { bestHover = -1; drawArrow(); });
 $('#bCopy').onclick = async () => {
   const r = !G.end ? '*' : G.end.winner < 0 ? '1/2-1/2' : G.end.winner ? '0-1' : '1-0', me = '나', bt = '봇 ' + LEVELS[G.level][0];
   const t = `[White "${G.me ? bt : me}"]\n[Black "${G.me ? me : bt}"]\n[Result "${r}"]\n\n` + G.moves.map((x, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + x.san).join(' ') + ' ' + r;
