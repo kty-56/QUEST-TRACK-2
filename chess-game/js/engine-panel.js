@@ -97,6 +97,16 @@ function syncBest() { // render 끝에서 부른다
   renderBest(); drawArrow();
 }
 const bestLines = () => OPT.best && best && !best.why && best.ply === view && best.d ? best.d.lines : [];
+/* 이 수를 두면 붙을 표시(!!, !, ★ …)를 미리 매긴다. 얕게 읽었을 때는 자주 바뀌므로 깊이 8부터 */
+function bestKinds() {
+  const d = best && best.d; if (!d || (d.depth < 8 && best.running)) return [];
+  if (d.kinds) return d.kinds;
+  const L = d.lines, n = best.ply; E.load(null, list(n)); const count = E.legal().length;
+  return (d.kinds = L.map(l => {
+    const c = E.classify(l.move, { best: L[0].move, bestScore: L[0].score, secondScore: L[1] ? L[1].score : null, playedScore: l.score, legalCount: count }, capTo(n));
+    E.make(l.move); const b = isBook(n); E.undo(); return finalKind(c, n, b);
+  }));
+}
 const feel = p => p > 80 ? '크게 유리' : p > 58 ? '유리' : p >= 42 ? '비슷' : p >= 20 ? '불리' : '크게 불리';
 function renderBest() {
   const el = $('#bestBody'); if (!OPT.best) return;
@@ -104,10 +114,11 @@ function renderBest() {
   if (best.why) { el.innerHTML = `<p class="empty">${best.why}</p>`; return; }
   const d = best.d, mine = best.ply % 2 === G.me;
   if (!d || !d.lines.length) { el.innerHTML = '<p class="empty thinking">좋은 수를 찾는 중</p>'; return; }
+  const K = bestKinds();
   el.innerHTML = `<ol>${d.lines.map((l, i) => {
     const s = sanLine(best.ply, l.pv, 7), m = s.match(/^\d+(?:\.|…) (\S+) ?(.*)$/) || ['', s, ''], mate = Math.abs(l.score) > E.MATE_NEAR, n = Math.ceil((E.MATE - Math.abs(l.score)) / 2);
     const say = mate ? (l.score > 0 === mine ? `내가 ${n}수 안에 메이트` : `봇이 ${n}수 안에 메이트`) : '나에게 ' + feel(E.winPct(mine ? l.score : -l.score));
-    return `<li data-i="${i}" class="r${i}"><div><i>${i + 1}</i><strong>${m[1]}</strong><b>${scoreText(white(l.score, best.ply))}</b></div><em>${say}</em>${m[2] ? `<p>${m[2]}</p>` : ''}</li>`;
+    return `<li data-i="${i}" class="r${i}"><div><i>${i + 1}</i>${K[i] ? badgeSvg(K[i]) : ''}<strong>${m[1]}</strong><b>${scoreText(white(l.score, best.ply))}</b></div><em>${K[i] ? KINDS[K[i]].name + ', ' : ''}${say}</em>${m[2] ? `<p>${m[2]}</p>` : ''}</li>`;
   }).join('')}</ol><p class="bfoot">${best.running ? `더 읽는 중, 깊이 ${d.depth}` : `깊이 ${d.depth}까지 읽었어요`}</p>`;
 }
 

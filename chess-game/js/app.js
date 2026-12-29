@@ -57,20 +57,26 @@ function onWorker(ev) {
     return render();
   }
   const x = G.moves[d.id]; if (!x) return;
-  let kind = d.c.kind; const prev = d.id ? G.moves[d.id - 1].note : null;
-  if (x.book) kind = 'book';
-  else if ((kind === 'mistake' || kind === 'blunder') && prev && (prev.kind === 'blunder' || prev.kind === 'mistake' || prev.kind === 'miss') && d.c.winAfter >= 45) kind = 'miss';
+  const kind = finalKind(d.c, d.id, x.book);
   x.note = { kind, loss: d.c.loss, score: d.r.playedScore, best: d.r.best, bestSan: d.bestSan, bestScore: d.r.bestScore };
   noteAt = performance.now();
   if (d.id === G.moves.length - 1 && OPT.sound) noteSound(kind);
   save(); render(); step();
   if (G.end && !$('#over').hidden) showOver();
 }
+/* 엔진 등급에 정석과 '놓친 수'를 더한 최종 등급. n = 몇 번째 수인지 */
+function finalKind(c, n, book) {
+  const prev = n && G.moves[n - 1] ? G.moves[n - 1].note : null;
+  if (book) return 'book';
+  if ((c.kind === 'mistake' || c.kind === 'blunder') && prev && ['blunder', 'mistake', 'miss'].includes(prev.kind) && c.winAfter >= 45) return 'miss';
+  return c.kind;
+}
+const isBook = n => n < 24 && BOOK.has(E.posKey()) && (!n || G.moves[n - 1].book); // E 가 n 번째 수를 둔 직후일 때
+const capTo = n => { const p = n ? G.moves[n - 1].m : 0; return p && E.CAP(p) ? E.TO(p) : -1; };
 function askNotes() {
   for (let i = noteQueued; i < G.moves.length; i++) {
     if (G.moves[i].note) continue;
-    const p = i ? G.moves[i - 1].m : 0;
-    analyst.postMessage({ type: 'note', id: i, moves: list(i), move: G.moves[i].m, ms: noteMs(), prevCapTo: p && E.CAP(p) ? E.TO(p) : -1 });
+    analyst.postMessage({ type: 'note', id: i, moves: list(i), move: G.moves[i].m, ms: noteMs(), prevCapTo: capTo(i) });
   }
   noteQueued = G.moves.length;
 }
@@ -89,7 +95,7 @@ function push(m, animate) {
   if (G.clock && n) G.clock.left[n % 2] += G.clock.inc;
   E.load(null, list(n));
   const san = E.san(m); E.make(m);
-  const book = n < 24 && BOOK.has(E.posKey()) && (!n || G.moves[n - 1].book);
+  const book = isBook(n);
   G.moves.push({ m, san, book, note: null, left });
   const r = E.result(); if (r) G.end = r;
   view = G.moves.length; arrow = null; clearSel();
@@ -230,11 +236,15 @@ function drawArrow() {
     L.slice(1).forEach((l, i) => a.push([l.move, 'think', .4 - i * .12])); a.push([L[0].move, 'think', .9]);
   }
   else if (OPT.bestArrows) { // 최선 수 창의 수. 줄에 마우스를 올리면 그 줄의 다음 수까지
-    const L = bestLines(), h = L[bestHover];
-    if (h) { if (h.pv[2]) a.push([h.pv[2], 'good', .4]); if (h.pv[1]) a.push([h.pv[1], 'reply', .6]); a.push([h.move, 'good', 1]); }
-    else for (let i = L.length - 1; i >= 0; i--) if (E.winPct(L[0].score) - E.winPct(L[i].score) < 10) a.push([L[i].move, 'good', [.85, .42, .25][i]]);
+    const L = bestLines(), K = bestKinds(), h = L[bestHover];
+    if (h) { if (h.pv[2]) a.push([h.pv[2], 'good', .4]); if (h.pv[1]) a.push([h.pv[1], 'reply', .6]); a.push([h.move, 'good', 1, K[bestHover]]); }
+    else for (let i = L.length - 1; i >= 0; i--) if (E.winPct(L[0].score) - E.winPct(L[i].score) < 5) a.push([L[i].move, 'good', [.85, .42, .25][i], K[i]]);
   }
-  el.innerHTML = a.map(x => arrowSvg(...x)).join('');
+  el.innerHTML = a.map(x => arrowSvg(...x)).join('') + a.map(x => x[3] ? arrowBadge(x[0], x[3]) : '').join(''); // 배지는 모든 화살표 위에
+}
+function arrowBadge(m, kind) {
+  const [a, b] = xy(E.FROM(m)), [c, d] = xy(E.TO(m)), short = Math.hypot(c - a, d - b) < 1.5, k = short ? .42 : .52, z = short ? .36 : .46; // 화살표 가운데
+  return badgeSvg(kind).replace('<svg ', `<svg data-kind="${kind}" x="${a + .5 + (c - a) * k - z / 2}" y="${b + .5 + (d - b) * k - z / 2}" width="${z}" height="${z}" `);
 }
 function arrowSvg(m, cls, op) {
   const [a, b] = xy(E.FROM(m)), [c, d] = xy(E.TO(m)), dx = c - a, dy = d - b, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, t = cls === 'best' ? 1 : .8;

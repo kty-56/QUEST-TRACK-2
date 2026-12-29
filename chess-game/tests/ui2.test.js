@@ -16,7 +16,7 @@ require('./browser.js')(async ({ ok, ev, until, shot, click, clickOn, at, sq, se
   // 최선 수 창
   ok('내 차례면 최선 수 3개', await until('best&&best.ply===2&&best.d&&best.d.lines.length===3&&best.d.depth>5', 20000)); await ev('eng&&(eng.running=false),drawArrow(),0'); await shot('c1-best');
   ok('창의 수는 모두 둘 수 있는 수이고 점수 순서', await ev('(()=>{E.load(null,list(2));const l=E.legal(),b=best.d.lines;return b.every(x=>l.includes(x.move))&&b[0].score>=b[1].score&&b[1].score>=b[2].score&&new Set(b.map(x=>x.move)).size===3})()'));
-  ok('화살표 3개', await ev('$("#arrows").children.length') === 3);
+  ok('화살표와 목록에 같은 표시', await until('best.d.depth>=8&&document.querySelectorAll("#best .badge").length===3', 20000) && await ev('(()=>{const a=[...document.querySelectorAll("#arrows .badge")].map(x=>x.dataset.kind),k=bestKinds();return a.length>0&&a.every(x=>k.includes(x))})()')); await shot('c1-best');
   const li = await at('#best li:nth-child(2)'); await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: li[0], y: li[1] }); await sleep(80); ok('줄에 올리면 그 수순', await ev('bestHover===1&&$("#arrows .reply")!==null')); await shot('c2-hover'); await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
   await clickOn('#best label'); ok('화살표만 끄기', await ev('!OPT.bestArrows&&$("#arrows").children.length===0&&!$("#best").hidden')); await clickOn('#best label');
   const w0 = await ev('$("#board").offsetWidth'); await clickOn('#bestClose'); ok('✕로 끄기', await ev('$("#best").hidden&&coach===null&&$("#arrows").children.length===0&&$("#bBest").textContent==="최선 수 켜기"')); await shot('c3-off');
@@ -33,8 +33,11 @@ require('./browser.js')(async ({ ok, ev, until, shot, click, clickOn, at, sq, se
   ok('판 색 바뀜', (await ev('getComputedStyle(sqEls[0]).backgroundColor')) === 'rgb(165, 113, 74)', await ev('getComputedStyle(sqEls[0]).backgroundColor'));
   await cdp('Page.reload'); await sleep(600); await until('typeof G!=="undefined"&&G'); ok('설정이 남음', await ev('OPT.theme==="walnut"&&!OPT.coords'));
   await clickOn('#setupForm .primary');
+  // 미리 매긴 표시 = 실제로 뒀을 때의 표시
+  await setPos(['e4', 'e5', 'Nf3', 'd6', 'Bc4', 'Bg4', 'Nc3', 'g6']); ok('퀸 희생 !! 를 화살표에 미리 표시', await until('best&&best.ply===8&&best.d&&$("#arrows .badge[data-kind=brilliant]")!==null', 25000), await ev('best.d&&best.d.lines.map(l=>[E.uci(l.move),l.score])')); await shot('c5-brilliant');
+  await click(await sq('f3')); await click(await sq('e5')); await until('G.moves[8]&&G.moves[8].note', 9000); ok('두면 똑같이 !!', await ev('G.moves[8].note.kind') === 'brilliant');
   // 메이트가 있는 판에서는 메이트를 첫 줄에
-  await setPos(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6']); ok('한 수 메이트를 맨 위에', await until('best&&best.ply===6&&best.d&&E.uci(best.d.lines[0].move)==="h5f7"', 20000)); ok('훨씬 나쁜 수는 화살표로 권하지 않음', await ev('$("#arrows").children.length') === 1); ok('메이트라고 알려 줌', await until('$("#bestBody").textContent.includes("내가 1수 안에 메이트")')); await shot('c4-mate');
+  await setPos(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6']); ok('한 수 메이트를 맨 위에', await until('best&&best.ply===6&&best.d&&E.uci(best.d.lines[0].move)==="h5f7"', 20000)); ok('훨씬 나쁜 수는 화살표로 권하지 않음', await ev('document.querySelectorAll("#arrows .good").length') === 1); ok('메이트라고 알려 줌', await until('$("#bestBody").textContent.includes("내가 1수 안에 메이트")')); await shot('c4-mate');
   // 메이트 연출 + 그래프
   await setPos(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6']); await click(await sq('h5')); await click(await sq('f7'));
   ok('진 킹이 쓰러짐', await until('document.querySelector(".fallen")!==null')); await sleep(1100); ok('평가가 와도 킹은 누워 있음', await ev('document.querySelector(".fallen")!==null')); await shot('b6-fall'); ok('끝난 판에서는 멈춤', await ev('best&&!!best.why')); ok('결과와 그래프', await until('!$("#over").hidden&&$("#overCard .graph")!==null')); await until('G.moves[6].note'); await sleep(200); await shot('b7-over');
